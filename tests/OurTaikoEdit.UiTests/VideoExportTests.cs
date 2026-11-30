@@ -187,15 +187,15 @@ public class VideoExportTests
     [Fact]
     public void ABalloonsPopIsHeardOnceWithTheHitThatPopsItAndAKusudamasBreakingToo()
     {
-        // A balloon of 5 from 0 to 1, a kusudama of 4 from 2 to 3.
+        // A balloon of 5 from 0 to 1, a kusudama of 4 from 2 to 3; autoplay breaks each on its tail.
         var chart = new TjaLanguage().Analyze("TITLE:Pop\nBPM:120\nOFFSET:0\nBALLOON:5,4\nCOURSE:Oni\nLEVEL:8\n#START\n7000000080000000,\n9000000080000000,\n#END\n", 0).Chart!;
         var source = new VideoExportSource(chart, "Pop", "", 0, BranchRoute.Normal, Silence(6), HitSounds.Don(48000), HitSounds.Ka(48000), 1, 1);
         var (hits, _, _) = VideoExporter.Rehearse(source, Options());
-        var balloon = hits.Where(h => h.Pop == PopKind.None && h.At >= 0 && h.At < 1).OrderBy(h => h.At).ToList();
+        var balloon = hits.Where(h => h.Pop == PopKind.None && h.At >= 0 && h.At <= 1 + 1e-9).OrderBy(h => h.At).ToList();
         Assert.Equal(5, balloon.Count);
         var pop = Assert.Single(hits, h => h.Pop == PopKind.Balloon);
         Assert.Equal(balloon[^1].At, pop.At, 9);
-        var ball = hits.Where(h => h.Pop == PopKind.None && h.At >= 2 && h.At < 3).OrderBy(h => h.At).ToList();
+        var ball = hits.Where(h => h.Pop == PopKind.None && h.At >= 2 && h.At <= 3 + 1e-9).OrderBy(h => h.At).ToList();
         Assert.Equal(4, ball.Count);
         var broken = Assert.Single(hits, h => h.Pop == PopKind.Kusudama);
         // Heard when the breaking hit is judged, within a frame of it.

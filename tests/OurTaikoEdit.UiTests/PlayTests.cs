@@ -51,6 +51,35 @@ public class PlayTests
         Assert.Single(rig.Player.Pops);
     }
 
+    [Fact]
+    public void AutoPlayStrikesABalloonEvenlyAndPopsItOnItsTail()
+    {
+        // A balloon of 5 from 0 to 1: hits every 0.25 s, the fifth on the tail.
+        var chart = new TjaLanguage().Analyze("BPM:120\nOFFSET:0\nBALLOON:5\nCOURSE:Oni\nLEVEL:8\n#START\n7000000080000000,\n#END\n", 0).Chart!;
+        var rig = new Rig(chart: chart);
+        rig.Play.Auto = true;
+        rig.RunTo(0.9);
+        Assert.False(rig.Play.Session.Resolved[0]);
+        rig.RunTo(1.5);
+        Assert.True(rig.Play.Session.Resolved[0]);
+        Assert.Equal(5, rig.Play.Session.Rolls);
+        Assert.Equal(new double?[] { 0, 0.25, 0.5, 0.75, 1 }, rig.Player.Hits.Select(h => h.At).ToArray());
+        Assert.Equal(new[] { ((double?)1, false) }, rig.Player.Pops);
+    }
+
+    [Fact]
+    public void AutoPlayStrikesABalloonAtMostSixtyTimesASecond()
+    {
+        // A balloon of 100 from 0 to 1 would need 99 a second: 61 hits, unbroken.
+        var chart = new TjaLanguage().Analyze("BPM:120\nOFFSET:0\nBALLOON:100\nCOURSE:Oni\nLEVEL:8\n#START\n7000000080000000,\n#END\n", 0).Chart!;
+        var rig = new Rig(chart: chart);
+        rig.Play.Auto = true;
+        rig.RunTo(1.5);
+        Assert.Equal(61, rig.Play.Session.Rolls);
+        Assert.Equal(61, rig.Player.Hits.Count);
+        Assert.Empty(rig.Player.Pops);
+    }
+
     // A play on a clock the test moves; the song follows it once it has started.
     sealed class Rig
     {

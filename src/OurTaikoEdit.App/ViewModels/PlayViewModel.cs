@@ -20,9 +20,6 @@ public sealed partial class PlayViewModel : ViewModelBase
 {
     // The play starts this long before the place it was asked to start at.
     public const double LeadIn = 2;
-    // Auto play's drumroll and balloon hits a second (PlaySession.Advance).
-    const double AutoRollRate = 15;
-
     readonly IAudioPlayer? player;
     readonly Action back;
     readonly Func<double> seconds;
@@ -306,7 +303,7 @@ public sealed partial class PlayViewModel : ViewModelBase
             return false;
         }
         int hits = Session.AutoLongHitsBy(i, to);
-        while (aheadStrikes[i] < hits) Strike(i, note, note.Time + aheadStrikes[i] / AutoRollRate);
+        while (aheadStrikes[i] < hits) Strike(i, note, Session.AutoLongHitTime(i, aheadStrikes[i]));
         return to < note.EndTime && !(note.Kind == NoteKind.Balloon && aheadStrikes[i] >= note.BalloonHits);
     }
 

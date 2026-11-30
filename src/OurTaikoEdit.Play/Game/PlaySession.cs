@@ -355,7 +355,7 @@ namespace OurTaiko
             {
                 if (auto && time >= practiceStart)
                 {
-                    int expected = (int)(Math.Max(0, Math.Min(time, note.EndTime) - Math.Max(note.Time, practiceStart)) * 15) + 1;
+                    int expected = AutoLongHits(note, time, practiceStart);
                     while (!resolved[i] && longHits[i] < expected) HitLong(i, time);
                 }
                 if (time > note.EndTime && !resolved[i]) { resolved[i] = true; Version++; }
@@ -369,13 +369,43 @@ namespace OurTaiko
         }
 
         // How many hits Advance(time, true) will have made on long note `i` by `time`, counted from
-        // its start (the same 15 a second; a balloon stops at its count).
+        // its start (a balloon stops at its count).
         public int AutoLongHitsBy(int i, double time)
         {
             var note = Chart.Notes[i];
             if (!note.IsLong || note.Time > time || time < practiceStart) return 0;
-            int hits = (int)(Math.Max(0, Math.Min(time, note.EndTime) - Math.Max(note.Time, practiceStart)) * 15) + 1;
+            int hits = AutoLongHits(note, time, practiceStart);
             return note.IsBalloon && kusudamas[i] == null ? Math.Min(hits, note.BalloonHits) : hits;
+        }
+
+        // When autoplay makes hit `k` (from 0) on long note `i`.
+        public double AutoLongHitTime(int i, int k)
+        {
+            var note = Chart.Notes[i];
+            double start = Math.Max(note.Time, practiceStart);
+            return start + k / AutoLongRate(note, start);
+        }
+
+        public const double AutoRollRate = 15, AutoBalloonMaxRate = 60;
+
+        // Autoplay strikes a drumroll AutoRollRate times a second from its start (or the practice
+        // start), the first hit on the start. A balloon or kusudama is struck evenly so that its last
+        // needed hit lands on the tail, however slow that is, but never faster than AutoBalloonMaxRate
+        // (a denser one stays unbroken). A kusudama paces on its own count: two autoplay seats sharing
+        // one break it together on the tail. A count of 1 breaks on the first hit; 0 never breaks.
+        public static double AutoLongRate(ChartNote note, double start)
+        {
+            if (!note.IsBalloon || note.BalloonHits <= 1) return AutoRollRate;
+            double length = note.EndTime - start;
+            if (length <= 0) return AutoBalloonMaxRate;
+            return Math.Min(AutoBalloonMaxRate, (note.BalloonHits - 1) / length);
+        }
+
+        public static int AutoLongHits(ChartNote note, double time, double practiceStart)
+        {
+            double start = Math.Max(note.Time, practiceStart);
+            // The epsilon keeps a hit due exactly on a time (the tail above all) from rounding away.
+            return (int)(Math.Max(0, Math.Min(time, note.EndTime) - start) * AutoLongRate(note, start) + 1e-9) + 1;
         }
 
         public Judgment Hit(bool ka, double time)
