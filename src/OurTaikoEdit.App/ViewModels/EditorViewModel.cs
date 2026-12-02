@@ -62,6 +62,10 @@ public sealed partial class EditorViewModel : ViewModelBase
     public IReadOnlyList<string> Encodings => ChartFile.Encodings;
 
     [ObservableProperty] ChartAnalysis analysis = ChartAnalysis.Empty;
+    RoutePlaybackIndex? playbackIndex;
+    internal RoutePlaybackIndex PlaybackIndex => playbackIndex ??= new RoutePlaybackIndex(Analysis, Route);
+    partial void OnAnalysisChanged(ChartAnalysis value) => playbackIndex = null;
+    partial void OnRouteChanged(BranchRoute value) => playbackIndex = null;
     [ObservableProperty] int blockIndex;
     [ObservableProperty] bool isDirty;
     // Seconds on the audio's clock, as ChartNote.Time.

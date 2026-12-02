@@ -11,6 +11,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="OurTaikoEdit.UiTests" />
     <AvaloniaResource Include="Assets\**" Exclude="Assets\**\*.md" />
   </ItemGroup>
   <ItemGroup>

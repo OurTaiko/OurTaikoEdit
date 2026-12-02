@@ -29,11 +29,14 @@ public sealed class LaneView : Control
     EditorViewModel? editor;
     ScrollClockTimeline? clocks;
     TaikoChart? clocksOf;
+    LaneNoteRanges? noteRanges;
     readonly Typeface typeface = new(Ui.Font);
     readonly Typeface bold = new(Ui.Font, FontStyle.Normal, FontWeight.Bold);
     readonly Typeface mono = new(Ui.CodeFont, FontStyle.Normal, FontWeight.SemiBold);
     // Where notes were drawn in the last frame, for clicks.
     readonly List<(ChartNote Note, Point Center, double Radius)> drawn = new();
+
+    readonly List<(ChartNote Note, Point At, double Length)> texts = new();
 
     static readonly IBrush LaneBrush = new SolidColorBrush(Color.Parse("#313131"));
     static readonly IBrush StripBrush = new SolidColorBrush(Color.Parse("#6A6A6A"));
@@ -85,7 +88,12 @@ public sealed class LaneView : Control
             Label(ctx, Loc.T("LaneEmpty"), new Point(14, 12), 13, ChartPalette.Muted);
             return;
         }
-        if (!ReferenceEquals(chart, clocksOf)) { clocks = new ScrollClockTimeline(chart); clocksOf = chart; }
+        if (!ReferenceEquals(chart, clocksOf))
+        {
+            clocks = new ScrollClockTimeline(chart);
+            noteRanges = new LaneNoteRanges(chart.Notes);
+            clocksOf = chart;
+        }
         double now = editor.Playhead;
         var route = editor.Route;
 
@@ -129,8 +137,8 @@ public sealed class LaneView : Control
 
         // Notes, later ones under earlier ones; then their text, in its own layer above the notes
         // (the game's draw_notes second pass), again earlier over later.
-        var texts = new List<(ChartNote Note, Point At, double Length)>();
-        for (int i = chart.Notes.Count - 1; i >= 0; i--)
+        texts.Clear();
+        foreach (int i in noteRanges!.BackToFront(now, (-jx / s) - NoteSize, (b.Width - jx) / s + NoteSize / 2))
         {
             var n = chart.Notes[i];
             if (!Shown(chart, n.BranchId, n.Route, route) || !NoteScroll.Appeared(n, now)) continue;
@@ -179,13 +187,7 @@ public sealed class LaneView : Control
             readout += 13;
         }
         // The notes to hit on the shown route: how many the playhead has reached, of all of them.
-        int passed = 0, total = 0;
-        foreach (var n in chart.Notes)
-        {
-            if (n.IsLong || n.Kind is NoteKind.AdLib or NoteKind.Mine || !Shown(chart, n.BranchId, n.Route, route)) continue;
-            total++;
-            if (n.Time <= now) passed++;
-        }
+        var (passed, total) = editor.PlaybackIndex.HitsAt(now);
         Label(ctx, $"{chart.Course} ★{chart.Level} · {passed} / {total}", new Point(14, b.Height - 24), 11.5, Ui.Faint);
     }
 

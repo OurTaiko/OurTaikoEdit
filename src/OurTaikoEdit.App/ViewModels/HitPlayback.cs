@@ -36,9 +36,9 @@ public sealed class HitPlayback
         done = to;
         // After a hold-up, what was passed over is not all played at once.
         if (!on || to - from > 0.25) return;
-        foreach (var n in chart.Notes)
+        for (int i = RoutePlaybackIndex.After(chart.Notes, from, static n => n.Time); i < chart.Notes.Count; i++)
         {
-            if (n.Time <= from) continue;
+            var n = chart.Notes[i];
             if (n.Time > to) break;
             if (n.BranchId >= 0 && !(n.BranchId < chart.Branches.Count && chart.Branches[n.BranchId].ResolveRoute(route) == n.Route)) continue;
             if (n.IsLong || n.IsAdLib || n.IsMine) continue;

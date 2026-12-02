@@ -18,7 +18,7 @@ namespace OurTaikoEdit.App.Controls;
 // splits each measure by the chosen division. With a note tool, a click places a note on the
 // grid (rolls and balloons: drag to the end); a right click removes the note under the pointer.
 // Wheel scrolls, Ctrl/⌘ + wheel zooms.
-public sealed class TimelineView : Control
+public sealed class TimelineView : Decorator
 {
     const double HeaderWidth = 78, RulerHeight = 24, EventsHeight = 24;
 
@@ -57,8 +57,15 @@ public sealed class TimelineView : Control
     static readonly IPen BranchPen = new Pen(Ui.Solid(Ui.BranchColor, 0.85), 1.5);
     static readonly IPen JudgePen = new Pen(Ui.Solid(Ui.BranchColor, 0.85), 1.5) { DashStyle = new DashStyle(new double[] { 3, 3 }, 0) };
 
+    readonly TranslateTransform markerOffset = new();
+
     public TimelineView()
     {
+        Child = new PlayheadMarker
+        {
+            Width = 10, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
+            IsHitTestVisible = false, RenderTransform = markerOffset, IsVisible = false,
+        };
         ClipToBounds = true;
         Focusable = true;
         Cursor = new Cursor(StandardCursorType.Cross);
@@ -70,13 +77,20 @@ public sealed class TimelineView : Control
         if (editor != null) editor.PropertyChanged -= Changed;
         editor = DataContext as EditorViewModel;
         if (editor != null) editor.PropertyChanged += Changed;
+        PositionMarker();
         InvalidateVisual();
     }
 
     void Changed(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(EditorViewModel.Playhead) && editor != null) Follow(editor.Playhead, editor.IsPlaying);
-        if (e.PropertyName is nameof(EditorViewModel.Playhead) or nameof(EditorViewModel.Analysis) or nameof(EditorViewModel.Route)
+        if (e.PropertyName == nameof(EditorViewModel.Playhead) && editor != null)
+        {
+            double previousStart = viewStart;
+            Follow(editor.Playhead, editor.IsPlaying);
+            PositionMarker();
+            if (viewStart != previousStart) InvalidateVisual();
+        }
+        if (e.PropertyName is nameof(EditorViewModel.Analysis) or nameof(EditorViewModel.Route)
             or nameof(EditorViewModel.Division) or nameof(EditorViewModel.Tool) or nameof(EditorViewModel.Waveform)
             or nameof(EditorViewModel.SelectedNotes))
             InvalidateVisual();
@@ -208,12 +222,29 @@ public sealed class TimelineView : Control
         ctx.DrawLine(RowLine, new Point(0, RulerHeight), new Point(HeaderWidth, RulerHeight));
         ctx.DrawLine(RowLine, new Point(0, b.Height - EventsHeight), new Point(b.Width, b.Height - EventsHeight));
         ctx.DrawLine(RowLine, new Point(HeaderWidth - 0.5, 0), new Point(HeaderWidth - 0.5, b.Height));
+    }
 
-        // The playhead, with a grip in the ruler.
-        double px = XOf(editor.Playhead);
-        if (px >= HeaderWidth)
+    void PositionMarker()
+    {
+        double x = editor == null ? 0 : XOf(editor.Playhead);
+        markerOffset.X = x - 5;
+        Child!.IsVisible = editor != null && x >= HeaderWidth;
+    }
+
+    // Moving the marker leaves the waveform, notes, and grid in the retained scene.
+    sealed class PlayheadMarker : Control
+    {
+        static readonly StreamGeometry Grip = MakeGrip();
+
+        public override void Render(DrawingContext ctx)
         {
-            ctx.DrawLine(PlayheadPen, new Point(px, 0), new Point(px, b.Height));
+            ctx.DrawLine(PlayheadPen, new Point(5, 0), new Point(5, Bounds.Height));
+            ctx.DrawGeometry(ChartPalette.Playhead, null, Grip);
+        }
+
+        static StreamGeometry MakeGrip()
+        {
+            const double px = 5;
             var grip = new StreamGeometry();
             using (var g = grip.Open())
             {
@@ -224,7 +255,7 @@ public sealed class TimelineView : Control
                 g.LineTo(new Point(px - 4.5, 5));
                 g.EndFigure(true);
             }
-            ctx.DrawGeometry(ChartPalette.Playhead, null, grip);
+            return grip;
         }
     }
 
@@ -831,6 +862,7 @@ public sealed class TimelineView : Control
             viewStart = anchor - (p.X - HeaderWidth) / pixelsPerSecond;
         }
         else viewStart -= (e.Delta.Y + e.Delta.X) * 60 / pixelsPerSecond;
+        PositionMarker();
         e.Handled = true;
         InvalidateVisual();
     }

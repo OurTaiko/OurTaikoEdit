@@ -100,6 +100,7 @@ public sealed class PlayStage : Control
     readonly List<(ChartNote Note, Point At, double Length)> texts = new();
     ScrollClockTimeline? clocks;
     TaikoChart? clocksOf;
+    LaneNoteRanges? noteRanges;
     readonly Typeface heavy = new(Ui.Font, FontStyle.Normal, FontWeight.Black);
 
     static readonly IBrush Backdrop = new SolidColorBrush(Color.Parse("#A52C24"));
@@ -234,7 +235,12 @@ public sealed class PlayStage : Control
         var session = p.Session;
         var chart = p.Chart;
         double now = p.Time;
-        if (!ReferenceEquals(chart, clocksOf)) { clocks = new ScrollClockTimeline(chart); clocksOf = chart; }
+        if (!ReferenceEquals(chart, clocksOf))
+        {
+            clocks = new ScrollClockTimeline(chart);
+            noteRanges = new LaneNoteRanges(chart.Notes);
+            clocksOf = chart;
+        }
         var shift = JudgeShift.At(chart.JudgeMoves, now);
         double jx = JudgeX + shift.X, jy = JudgeY + shift.Y;
 
@@ -402,7 +408,7 @@ public sealed class PlayStage : Control
         int expression = session.NoteExpressionFrame(now);
         int balloon = BalloonShown(p, now) ? p.Balloon : -1;
         texts.Clear();
-        for (int i = chart.Notes.Count - 1; i >= 0; i--)
+        foreach (int i in noteRanges!.BackToFront(now, 300 - jx, StageWidth - jx + 96))
         {
             var n = chart.Notes[i];
             if (n.IsAdLib || !n.Display || !NoteScroll.Appeared(n, now) || p.HidesSkipped && session.Skipped[i] || !session.IsShown(n)) continue;
