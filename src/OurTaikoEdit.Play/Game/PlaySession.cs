@@ -148,7 +148,7 @@ namespace OurTaiko
             kusudamas = new Kusudama[chart.Notes.Count];
             for (int i = 0; i < chart.Notes.Count; i++)
                 if (chart.Notes[i].Kind == NoteKind.Kusudama) kusudamas[i] = new Kusudama(this, i);
-            var statistics = new ChartStatistics(chart);
+            var statistics = ShinuchiScoring.Of(chart);
             scoring = new ShinuchiScore(statistics);
             gauge = new SoulGauge(statistics.RouteNotes, chart.Course, chart.Level);
             branchCounter = new BranchCounter(branchFeed);
@@ -378,7 +378,8 @@ namespace OurTaiko
             return note.IsBalloon && kusudamas[i] == null ? Math.Min(hits, note.BalloonHits) : hits;
         }
 
-        // When autoplay makes hit `k` (from 0) on long note `i`.
+        // OurTaikoEdit: when autoplay makes hit `k` (from 0) on long note `i`, so that the editor
+        // and its video export can sound each strike ahead. Not in the game.
         public double AutoLongHitTime(int i, int k)
         {
             var note = Chart.Notes[i];

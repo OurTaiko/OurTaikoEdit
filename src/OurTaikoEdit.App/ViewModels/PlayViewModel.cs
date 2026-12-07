@@ -125,8 +125,10 @@ public sealed partial class PlayViewModel : ViewModelBase
         IAudioPlayer? player, double latency, bool hitSounds, Action back, Func<double>? seconds = null)
     {
         try { return (new PlayViewModel(chart, title, subtitle, from, route, player, latency, hitSounds, back, seconds), null); }
-        // The game's soul gauge knows the five courses only (not Tower or Dan).
+        // The game's score (the parser's ShinuchiScoring) and soul gauge know the five courses only
+        // (not Tower or Dan), and a branch without all its routes is played on a fixed one only.
         catch (NotSupportedException e) { return (null, e.Message); }
+        catch (ArgumentException e) when (e.ParamName == "chart" && SongInfo.DifficultyOf(chart.Course) == null) { return (null, e.Message); }
     }
 
     PlaySession NewSession()
