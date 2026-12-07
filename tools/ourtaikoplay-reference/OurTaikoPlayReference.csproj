@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- OurTaikoPlay's own judge, compiled from a checkout of OurTaikoPlay (read, never changed),
+       to check the all-courses video against the game: each course of a chart played by the
+       game's auto play alone, as the game does, and its results set beside the video's report.
+       Not part of OurTaikoEdit.slnx: it needs the game's sources, which are not in this repository.
+       How to run it: README.md beside this file.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS0067;CS0414;CS0649;CS8632</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <OurTaikoPlayCore>$(OurTaikoPlay)/Assets/OurTaiko/Runtime/Core</OurTaikoPlayCore>
+  </PropertyGroup>
+  <Target Name="NeedsOurTaikoPlay" BeforeTargets="CoreCompile">
+    <Error Condition="'$(OurTaikoPlay)' == '' Or !Exists('$(OurTaikoPlayCore)/PlaySession.cs')"
+           Text="Pass -p:OurTaikoPlay=&lt;a checkout of OurTaikoPlay&gt; (its Assets/OurTaiko/Runtime/Core/PlaySession.cs is compiled)." />
+  </Target>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <!-- The game's judge as it is in that checkout: the session and what it is made of. -->
+    <Compile Include="$(OurTaikoPlayCore)/PlaySession.cs;$(OurTaikoPlayCore)/BranchConditions.cs;$(OurTaikoPlayCore)/Kusudama.cs;$(OurTaikoPlayCore)/NoteExpression.cs;$(OurTaikoPlayCore)/ShinuchiScore.cs;$(OurTaikoPlayCore)/SoulGauge.cs;$(OurTaikoPlayCore)/SoulGaugeRules.cs;$(OurTaikoPlayCore)/TimingStatistics.cs;$(OurTaikoPlayCore)/PlaySettings.cs" LinkBase="OurTaikoPlay" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The parser version the game pins (Packages/manifest.json); this repository's submodule. -->
+    <ProjectReference Include="../../external/TJAParser/dotnet~/OurTaiko.TjaParser/OurTaiko.TjaParser.csproj" />
+  </ItemGroup>
+</Project>

@@ -10,8 +10,21 @@ public class SettingsTests : IDisposable
 {
     readonly string root = Path.Combine(Path.GetTempPath(), "ourtaikoedit-settings-" + Guid.NewGuid().ToString("N"));
 
-    // The mods' words are checked with the app's.
-    public SettingsTests() => OurTaikoEdit.Core.Mods.ModRegistry.Load(new OurTaikoEdit.Mods.ChartImage.ChartImageMod());
+    // The mods' words are checked with the app's. The all-courses video mod is built on the app
+    // itself, which this project does not reference, so its table is read from its source.
+    public SettingsTests()
+    {
+        OurTaikoEdit.Core.Mods.ModRegistry.Load(new OurTaikoEdit.Mods.ChartImage.ChartImageMod());
+        using var courseVideo = File.OpenText(Path.Combine(Root(), "src", "OurTaikoEdit.Mods.CourseVideo", "Strings.csv"));
+        Strings.Add(courseVideo);
+    }
+
+    static string Root()
+    {
+        string root = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(root, "OurTaikoEdit.slnx"))) root = Path.GetDirectoryName(root) ?? throw new DirectoryNotFoundException("OurTaikoEdit.slnx");
+        return root;
+    }
 
     public void Dispose()
     {
@@ -39,8 +52,7 @@ public class SettingsTests : IDisposable
     [Fact]
     public void EveryKeyAskedForIsInTheTable()
     {
-        string root = AppContext.BaseDirectory;
-        while (!File.Exists(Path.Combine(root, "OurTaikoEdit.slnx"))) root = Path.GetDirectoryName(root) ?? throw new DirectoryNotFoundException("OurTaikoEdit.slnx");
+        string root = Root();
         var asked = new List<(string Key, string File)>();
         foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.*", SearchOption.AllDirectories))
         {

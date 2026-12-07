@@ -15,6 +15,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/OurTaikoEdit.App/OurTaikoEdit.App.csproj" />
+    <!-- The all-courses video mod, tested as the app loads it (its scene registered by its Load). -->
+    <ProjectReference Include="../../src/OurTaikoEdit.Mods.CourseVideo/OurTaikoEdit.Mods.CourseVideo.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
@@ -22,4 +24,9 @@
     <!-- TJAAnalyzer's chart image, shared with the unit tests. -->
     <None Include="../OurTaikoEdit.Tests/Fixtures/wrapped_drumrolls.png" Link="Fixtures/wrapped_drumrolls.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- The copies of the app the tests start (OurTaikoEdit.exe here) find the mod where the app's
+       own build has it: Mods/CourseVideo next to them. -->
+  <Target Name="ShipCourseVideoToTests" AfterTargets="Build">
+    <Copy SourceFiles="$(OutDir)OurTaikoEdit.Mods.CourseVideo.dll;../../src/OurTaikoEdit.Mods.CourseVideo/mod.json" DestinationFolder="$(OutDir)Mods/CourseVideo/" SkipUnchangedFiles="true" />
+  </Target>
 </Project>
