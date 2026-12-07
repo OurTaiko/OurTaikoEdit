@@ -13,9 +13,9 @@ public sealed class AppSettings
 
     public const int MinVideoSide = 64, MaxVideoSide = 7680, MaxVideoFps = 240;
     // How a video is encoded: x264's presets, fastest first, or "none" (the frames as they are).
-    public const string DefaultVideoEncoding = "medium", NoVideoEncoding = "none";
+    public const string DefaultVideoEncoding = "medium", NoVideoEncoding = "none", HardwareVideoEncoding = "hardware";
     public static readonly string[] VideoEncodings =
-        { "ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow", "slower", "veryslow", NoVideoEncoding };
+        { "ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow", "slower", "veryslow", HardwareVideoEncoding, NoVideoEncoding };
 
     public static readonly IReadOnlyList<int> Divisions = new[] { 4, 8, 12, 16, 24, 32, 48, 64, 96, 192 };
 

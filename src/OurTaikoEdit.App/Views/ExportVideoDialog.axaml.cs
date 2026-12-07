@@ -65,6 +65,14 @@ public partial class ExportVideoDialog : Dialog
         WorkersBox.SelectedIndex = Math.Clamp(settings.VideoWorkers, 0, VideoWorkers.Choices);
         HitsBox.IsChecked = request.HitSounds;
         OutputBox.Text = WithExtension(request.SuggestedOutput);
+        if (request.Scenes.Count > 1)
+        {
+            ScenePanel.IsVisible = true;
+            SceneBox.ItemsSource = request.Scenes.Select(s => s.Name).ToList();
+            SceneBox.SelectedIndex = 0;
+            suggested = request.Scenes[0].SuggestedOutput;
+            SceneBox.SelectionChanged += (_, _) => ShowScene();
+        }
         // The one chosen before, else (it is gone) the one found where ffmpeg usually is.
         FfmpegBox.Text = VideoExporter.FindFfmpeg(settings.Ffmpeg) ?? VideoExporter.FindFfmpeg(null, Tools) ?? settings.Ffmpeg ?? "";
         ShowHint();
@@ -77,6 +85,23 @@ public partial class ExportVideoDialog : Dialog
             OutputBox.Text = WithExtension(request.SuggestedOutput);
         }
         else if (VideoExporter.FindFfmpeg(FfmpegBox.Text) == null) NoFfmpeg();
+    }
+
+    // The scene chosen (null: the app's own, the only one).
+    VideoSceneChoice? Scene => request != null && SceneBox.SelectedIndex >= 0 && SceneBox.SelectedIndex < request.Scenes.Count ? request.Scenes[SceneBox.SelectedIndex] : null;
+    string suggested = "";
+
+    // Another scene: its file suggested where the one before's still stands, its start, and why
+    // it cannot show this chart.
+    void ShowScene()
+    {
+        if (Scene is not { } scene) return;
+        if (OutputBox.Text == WithExtension(suggested)) OutputBox.Text = WithExtension(scene.SuggestedOutput);
+        suggested = scene.SuggestedOutput;
+        if (!scene.StartsAnywhere) RangeBox.SelectedIndex = 0;
+        RangeBox.IsEnabled = scene.StartsAnywhere;
+        ShowError(string.IsNullOrEmpty(scene.Unavailable) ? scene.Unavailable == null ? null : Loc.T("NothingToPlay") : scene.Unavailable);
+        ShowHint();
     }
 
     OurTaikoEdit.Core.Ffmpeg.FfmpegTools? Tools => request?.Tools;
@@ -152,6 +177,7 @@ public partial class ExportVideoDialog : Dialog
     static string EncodingName(string encoding) => encoding switch
     {
         VideoEncodings.None => Loc.T("VideoEncodingNone"),
+        VideoEncodings.Hardware => Loc.T("VideoEncodingHardware"),
         VideoEncodings.Default => Loc.F("VideoEncodingDefault", encoding),
         "ultrafast" or "superfast" or "veryfast" => Loc.F("VideoEncodingFast", encoding),
         "slow" or "slower" or "veryslow" => Loc.F("VideoEncodingSlow", encoding),
@@ -173,6 +199,8 @@ public partial class ExportVideoDialog : Dialog
     void ShowHint()
     {
         if (request == null) return;
+        // (Another scene's start is its own to say.)
+        Hint.IsVisible = Scene == null || SceneBox.SelectedIndex == 0;
         double start = FromPlayhead ? request.Playhead - PlayViewModel.LeadIn : request.Beginning;
         Hint.Text = Loc.F("VideoHint", start.ToString("0.0", CultureInfo.InvariantCulture));
         if (Raw && settings != null)
@@ -226,6 +254,7 @@ public partial class ExportVideoDialog : Dialog
     void Accept(object? sender, RoutedEventArgs e)
     {
         if (settings == null || request == null) { Close(null); return; }
+        if (Scene is { Unavailable: not null }) { ShowScene(); return; }
         string output = OutputBox.Text?.Trim() ?? "";
         if (output.Length == 0 || !Path.IsPathRooted(output)) { ShowError(Loc.T("VideoNeedOutput")); return; }
         output = WithExtension(output);
@@ -240,7 +269,7 @@ public partial class ExportVideoDialog : Dialog
         var (width, height, fps) = Chosen();
         settings.VideoWorkers = WorkersChosen;
         Close(new VideoExportOptions(output, width, height, fps, FromPlayhead, HitsBox.IsChecked == true, ffmpeg, Encoding,
-            VideoWorkers.Resolve(WorkersChosen, width, height)));
+            VideoWorkers.Resolve(WorkersChosen, width, height)) { Scene = Scene?.Id ?? VideoScenes.Play });
     }
 
     (int Width, int Height, int Fps) Chosen()

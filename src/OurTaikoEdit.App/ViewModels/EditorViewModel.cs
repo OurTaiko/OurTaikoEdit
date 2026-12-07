@@ -833,8 +833,16 @@ public sealed partial class EditorViewModel : ViewModelBase
         if (IsPlaying) TogglePlay();
         string folder = Project.Folder;
         string name = string.Join("_", (string.IsNullOrWhiteSpace(Analysis.Title) ? Project.Name : Analysis.Title).Split(Path.GetInvalidFileNameChars()));
+        var hitSounds = songHits ?? HitSoundSets.Load(Settings.HitSoundSet);
+        var pops = PopSounds.Load();
+        var source = new VideoExportSource(chart, Analysis.Title, chart.Subtitle, Playhead, Route, song, hitSounds.Don, hitSounds.Ka, Volume, Settings.HitVolume,
+            pops.Balloon, pops.Kusudama) { ChartText = Analysis.Text, ChartBlock = Analysis.Block };
+        // What the video may show: the play of this course, and what the mods add (VideoScenes).
+        var scenes = VideoScenes.All.Select(s => new VideoSceneChoice(s.Id, s.DisplayName,
+            Path.Combine(folder, $"{name} ({string.Join("_", s.FileTag(source).Split(Path.GetInvalidFileNameChars()))}).mp4"), s.StartsAnywhere,
+            s.Id == VideoScenes.Play ? null : s.Unavailable(source))).ToList();
         var request = new VideoExportRequest(Path.Combine(folder, $"{name} ({chart.Course}).mp4"), Playhead,
-            Math.Min(0, chart.Notes[0].Time - PlayViewModel.LeadIn), HitSounds) { Tools = ffmpegTools };
+            Math.Min(0, chart.Notes[0].Time - PlayViewModel.LeadIn), HitSounds) { Tools = ffmpegTools, Scenes = scenes };
         var options = await dialogs.ExportVideoAsync(Settings, request);
         if (options == null) return;
         Settings.VideoWidth = options.Width;
@@ -842,13 +850,8 @@ public sealed partial class EditorViewModel : ViewModelBase
         Settings.VideoFps = options.Fps;
         Settings.VideoEncoding = options.Encoding;
         Settings.Save();
-        // Checked against the play scene first: a course it cannot judge is said at once.
-        var (check, error) = PlayViewModel.Create(chart, Analysis.Title, chart.Subtitle, null, Route, null, 0, false, () => { });
-        if (check == null) { Message = Loc.F("CannotPlay", error); return; }
-        var hitSounds = songHits ?? HitSoundSets.Load(Settings.HitSoundSet);
-        var pops = PopSounds.Load();
-        var source = new VideoExportSource(chart, Analysis.Title, chart.Subtitle, Playhead, Route, song, hitSounds.Don, hitSounds.Ka, Volume, Settings.HitVolume,
-            pops.Balloon, pops.Kusudama) { ChartText = Analysis.Text, ChartBlock = Analysis.Block };
+        // Checked against the scene first: a course it cannot judge is said at once.
+        if (VideoScenes.Find(options.Scene)?.Unavailable(source) is { } why) { Message = Loc.F("CannotPlay", why); return; }
         try
         {
             bool finished = await dialogs.ProgressAsync(Loc.T("VideoTitle"), Loc.T("VideoPreparing"), (done, total) => Loc.F("VideoRendering", done, total),

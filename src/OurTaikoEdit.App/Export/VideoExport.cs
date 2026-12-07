@@ -18,13 +18,24 @@ namespace OurTaikoEdit.App.Export;
 // "none" for the frames as they are (an uncompressed MOV), and how many draw the frames at once
 // (VideoWorkers; 1: drawn here).
 public sealed record VideoExportOptions(string Output, int Width, int Height, int Fps, bool FromPlayhead, bool HitSounds, string Ffmpeg,
-    string Encoding = VideoEncodings.Default, int Workers = 1);
+    string Encoding = VideoEncodings.Default, int Workers = 1)
+{
+    // What the video shows (VideoScenes): the app's own play scene, or one a mod added.
+    public string Scene { get; init; } = VideoScenes.Play;
+    // What that scene is asked, as it reads it ("key=value;key=value"); the play scene takes none.
+    public string SceneArgs { get; init; } = "";
+    // The sound's rate in the file, in Hz (0: the song's own).
+    public int AudioRate { get; init; }
+    // Seconds over which the song fades out at the video's end (0: it stops as the video does).
+    public double FadeOut { get; init; }
+}
 
-// x264's presets, fastest first, and "none" (AppSettings.VideoEncodings). Slower ones make a
-// smaller file of the same quality.
+// x264's presets, fastest first, "hardware" (the graphics card's H.264 encoder where ffmpeg can
+// use one, else x264's default preset) and "none" (AppSettings.VideoEncodings). Slower presets
+// make a smaller file of the same quality.
 public static class VideoEncodings
 {
-    public const string Default = AppSettings.DefaultVideoEncoding, None = AppSettings.NoVideoEncoding;
+    public const string Default = AppSettings.DefaultVideoEncoding, None = AppSettings.NoVideoEncoding, Hardware = AppSettings.HardwareVideoEncoding;
     public static IReadOnlyList<string> All => AppSettings.VideoEncodings;
     public static string Normalize(string? encoding) => All.Contains(encoding) ? encoding! : Default;
     // The file's extension for an encoding: an MP4, or a MOV for frames not encoded.
@@ -35,10 +46,14 @@ public static class VideoEncodings
 public sealed record VideoExportSource(TaikoChart Chart, string Title, string Subtitle, double Playhead, BranchRoute Route,
     PcmAudio? Song, PcmAudio Don, PcmAudio Ka, double SongVolume, double HitVolume, PcmAudio? BalloonPop = null, PcmAudio? KusudamaPop = null)
 {
-    // The chart as written, and its block (course), for a drawer that reads it anew (a Web Worker);
-    // null when not known.
+    // The chart as written, and its block (course), for a drawer that reads it anew (a Web Worker)
+    // and for a scene that shows more of the file than this block; null when not known.
     public string? ChartText { get; init; }
     public int ChartBlock { get; init; }
+    // The song's length where the song itself is not handed over (a copy of the app drawing
+    // frames has no sounds); else the song's own.
+    public double SongSeconds { get; init; }
+    public double SongLength => Song?.Duration ?? SongSeconds;
 }
 
 // A preview video of the chart: the play scene (PlayStage) with auto play, as the play scene
@@ -50,47 +65,45 @@ public sealed record VideoExportSource(TaikoChart Chart, string Title, string Su
 // frame into the encoder. Both runs see the same clock, so they are the same play.
 public static class VideoExporter
 {
-    // The time a play started for the video stands at, and the frame times it is run on.
-    internal sealed class OfflinePlay
+    // The show of the scene asked for, from its first frame.
+    public static IVideoShow Open(VideoExportSource source, VideoExportOptions options)
     {
-        public required PlayViewModel Play { get; init; }
-        public required RecordingPlayer Player { get; init; }
-        public required Action<double> SetVideoTime { get; init; }
-        public required double Begin { get; init; }
+        var scene = VideoScenes.Find(options.Scene);
+        if (scene == null && VideoScenes.Missing is { } load)
+        {
+            VideoScenes.Missing = null;
+            load();
+            scene = VideoScenes.Find(options.Scene);
+        }
+        if (scene == null) throw new VideoExportException($"There is no video scene '{options.Scene}'.");
+        return scene.Open(source, options);
     }
 
-    internal static OfflinePlay Start(VideoExportSource source, VideoExportOptions options)
+    // The show run through without drawing: every frame time of the video, to its last.
+    public static (IVideoShow Show, int Frames) RehearseShow(VideoExportSource source, VideoExportOptions options, CancellationToken cancel = default)
     {
-        double now = 0, begin = 0;
-        double songLength = source.Song?.Duration ?? double.MaxValue;
-        var player = new RecordingPlayer(() => begin + now, songLength);
-        var (play, error) = PlayViewModel.Create(source.Chart, source.Title, source.Subtitle, options.FromPlayhead ? source.Playhead : null,
-            source.Route, player, latency: 0, options.HitSounds, back: () => { }, seconds: () => now);
-        if (play == null) throw new VideoExportException(error ?? "");
-        begin = play.Time;
-        play.Auto = true;
-        return new OfflinePlay { Play = play, Player = player, SetVideoTime = t => now = t, Begin = begin };
+        var show = Open(source, options);
+        int frame = 0;
+        while (true)
+        {
+            cancel.ThrowIfCancellationRequested();
+            show.Advance((double)frame / options.Fps);
+            frame++;
+            if (show.Finished) break;
+        }
+        return (show, frame);
     }
 
     // The hit sounds of the play, each at the song time it is heard at, and the frames it took.
     public static (List<RecordedHit> Hits, int Frames, double Begin) Rehearse(VideoExportSource source, VideoExportOptions options, CancellationToken cancel = default)
     {
-        var p = Start(source, options);
-        int frame = 0;
-        while (true)
-        {
-            cancel.ThrowIfCancellationRequested();
-            p.SetVideoTime((double)frame / options.Fps);
-            p.Play.Tick();
-            frame++;
-            if (p.Play.Finished) break;
-        }
-        return (p.Player.Hits, frame, p.Begin);
+        var (show, frames) = RehearseShow(source, options, cancel);
+        return (show.Hits.ToList(), frames, show.Begin);
     }
 
     // The video's sound: the song from where the video starts, and the hit sounds over it, at the
     // song's rate (48 kHz without a song), in stereo, as long as the video.
-    public static PcmAudio Mix(VideoExportSource source, IReadOnlyList<RecordedHit> hits, double begin, double seconds)
+    public static PcmAudio Mix(VideoExportSource source, IReadOnlyList<RecordedHit> hits, double begin, double seconds, double fadeOut = 0)
     {
         int rate = source.Song?.SampleRate ?? 48000;
         long frames = (long)Math.Ceiling(seconds * rate);
@@ -106,8 +119,10 @@ public static class VideoExporter
                 if (at < 0) continue;
                 if (at >= song.Frames) break;
                 float left = song.Samples[at * ch], right = ch > 1 ? song.Samples[at * ch + 1] : left;
-                mix[i * 2] = left * gain;
-                mix[i * 2 + 1] = right * gain;
+                // The song fades out under the video's end (the hit sounds do not).
+                float fade = fadeOut > 0 ? (float)Math.Clamp((frames - i) / (fadeOut * rate), 0, 1) : 1;
+                mix[i * 2] = left * gain * fade;
+                mix[i * 2 + 1] = right * gain * fade;
             }
         }
         var don = Resample(source.Don, rate);
@@ -164,19 +179,36 @@ public static class VideoExporter
     // The whole export: the play rehearsed for its sounds, the sound mixed, then every frame drawn
     // and handed to ffmpeg. Progress goes from 0 to 1 with the frames. A cancelled or failed
     // export leaves no video behind.
-    public static async Task ExportAsync(VideoExportSource source, VideoExportOptions options, IProgress<(int Frame, int Frames)>? progress, CancellationToken cancel)
+    public static Task ExportAsync(VideoExportSource source, VideoExportOptions options, IProgress<(int Frame, int Frames)>? progress, CancellationToken cancel)
+        => ExportAsync(source, options, progress, cancel, null);
+
+    // The same, saying in `report` what was made and how long each part took.
+    public static async Task ExportAsync(VideoExportSource source, VideoExportOptions options, IProgress<(int Frame, int Frames)>? progress, CancellationToken cancel,
+        VideoExportReport? report)
     {
         int width = options.Width & ~1, height = options.Height & ~1;
         if (width <= 0 || height <= 0 || options.Fps <= 0) throw new VideoExportException("Bad size or frame rate.");
 
         // Not slowed by macOS while the person looks at another window (BusyActivity).
         using var busy = BusyActivity.Begin("Exporting a video");
-        var (hits, frames, begin) = await Task.Run(() => Rehearse(source, options, cancel), cancel);
+        var watch = Stopwatch.StartNew();
+        var (show, frames) = await Task.Run(() => RehearseShow(source, options, cancel), cancel);
+        double begin = show.Begin;
+        if (report != null)
+        {
+            (report.Width, report.Height, report.Fps, report.Frames, report.Begin) = (width, height, options.Fps, frames, begin);
+            report.Show = show.Describe();
+            report.RehearseSeconds = watch.Elapsed.TotalSeconds;
+        }
+        watch.Restart();
         string audio = Path.Combine(Path.GetTempPath(), $"ourtaikoedit-video-{Guid.NewGuid():N}.wav");
         try
         {
-            await Task.Run(() => File.WriteAllBytes(audio, Mix(source, hits, begin, (double)frames / options.Fps).ToWav()), cancel);
-            await EncodeAsync(source, options, width, height, frames, audio, progress, cancel);
+            await Task.Run(() => File.WriteAllBytes(audio, Mix(source, show.Hits, begin, (double)frames / options.Fps, options.FadeOut).ToWav()), cancel);
+            if (report != null) report.MixSeconds = watch.Elapsed.TotalSeconds;
+            watch.Restart();
+            await EncodeAsync(source, options, width, height, frames, audio, progress, cancel, report);
+            if (report != null) report.EncodeSeconds = watch.Elapsed.TotalSeconds;
         }
         finally
         {
@@ -193,23 +225,29 @@ public static class VideoExporter
 
 
     static async Task EncodeAsync(VideoExportSource source, VideoExportOptions options, int width, int height, int frames, string audio,
-        IProgress<(int Frame, int Frames)>? progress, CancellationToken cancel)
+        IProgress<(int Frame, int Frames)>? progress, CancellationToken cancel, VideoExportReport? report)
     {
         using var drawn = new VideoFrames(source, options, width, height);
         bool rgba = drawn.Rgba;
         var sink = CreateSink();
+        // Every frame the sink took, in order: the video has them all or the export fails.
+        int taken = 0;
+        var counted = new Counted(done => { taken = done; progress?.Report((done, frames)); });
         await sink.StartAsync(options, width, height, rgba, audio, cancel);
+        if (report != null) report.Encoder = sink.Encoder;
         if (DrawElsewhere is { } elsewhere)
         {
             bool drawnThere;
-            try { drawnThere = await elsewhere(new FrameJob(source, options, width, height, frames, rgba, sink, progress, cancel)); }
-            catch { await sink.AbortAsync(); throw; }
+            try { drawnThere = await elsewhere(new FrameJob(source, options, width, height, frames, rgba, sink, counted, cancel)); }
+            catch { await sink.AbortAsync(); try { File.Delete(options.Output); } catch (IOException) { } catch (UnauthorizedAccessException) { } throw; }
             if (drawnThere)
             {
                 await sink.FinishAsync(cancel);
+                if (report != null) (report.Workers, report.FramesWritten, report.EncoderCpuSeconds, report.EncoderPeakBytes) = (options.Workers, taken, sink.CpuSeconds, sink.PeakBytes);
                 return;
             }
         }
+        if (report != null) report.Workers = 1;
         int stride = width * 4;
         // Two frames' pixels: one is drawn while the sink takes the other (ffmpeg reads it through
         // its pipe only so fast, and drawing waiting for that was a quarter of the time).
@@ -226,7 +264,7 @@ public static class VideoExporter
                 drawn.Draw(pinned[b].AddrOfPinnedObject(), pixels[b].Length);
                 // False: the encoder stopped (what it says is told by FinishAsync).
                 if (!await sink.WriteAsync(pixels[b], frame, cancel)) break;
-                progress?.Report((frame + 1, frames));
+                counted.Report((frame + 1, frames));
                 // The window is answered between frames (the frames are drawn on its thread),
                 // about once a screen frame.
                 if (sinceAnswered.ElapsedMilliseconds >= 15)
@@ -237,6 +275,7 @@ public static class VideoExporter
             }
             await sink.FinishAsync(cancel);
             done = true;
+            if (report != null) (report.FramesWritten, report.EncoderCpuSeconds, report.EncoderPeakBytes) = (taken, sink.CpuSeconds, sink.PeakBytes);
         }
         finally
         {
@@ -249,8 +288,21 @@ public static class VideoExporter
         }
     }
 
+    // Frames as the sink takes them, counted here as they are reported (not posted to a thread).
+    sealed class Counted(Action<int> done) : IProgress<(int Frame, int Frames)>
+    {
+        public void Report((int Frame, int Frames) value) => done(value.Frame);
+    }
+
     // H.264 (libx264) where the ffmpeg has it, else MPEG-4 part 2, which every build has.
     internal static async Task<string> VideoCodecAsync(string ffmpeg)
+    {
+        string? list = await EncodersAsync(ffmpeg);
+        return list == null || list.Contains(" libx264 ") ? "libx264" : "mpeg4";
+    }
+
+    // What `ffmpeg -encoders` lists, or null when ffmpeg could not be asked.
+    static async Task<string?> EncodersAsync(string ffmpeg)
     {
         try
         {
@@ -258,14 +310,67 @@ public static class VideoExporter
             info.ArgumentList.Add("-hide_banner");
             info.ArgumentList.Add("-encoders");
             using var process = Process.Start(info);
-            if (process == null) return "libx264";
+            if (process == null) return null;
             var error = process.StandardError.ReadToEndAsync();
             string list = await process.StandardOutput.ReadToEndAsync();
             await error;
             await process.WaitForExitAsync();
-            return list.Contains(" libx264 ") ? "libx264" : "mpeg4";
+            return list;
         }
-        catch (System.ComponentModel.Win32Exception) { return "libx264"; }
+        catch (System.ComponentModel.Win32Exception) { return null; }
+    }
+
+    // The graphics cards' H.264 encoders ffmpeg may have, in the order they are tried, each with
+    // how it is asked for a quality near x264's CRF 18 at a constant quality (no bitrate target).
+    static readonly (string Codec, string[] Arguments)[] HardwareCodecs =
+    {
+        ("h264_nvenc", new[] { "-preset", "p5", "-tune", "hq", "-rc", "vbr", "-cq", "19", "-b:v", "0" }),
+        ("h264_videotoolbox", new[] { "-q:v", "65" }),
+        ("h264_amf", new[] { "-quality", "quality", "-rc", "cqp", "-qp_i", "18", "-qp_p", "20", "-qp_b", "22" }),
+        ("h264_qsv", new[] { "-global_quality", "20" }),
+    };
+
+    internal static string[] HardwareArguments(string codec)
+        => Array.Find(HardwareCodecs, c => c.Codec == codec).Arguments ?? Array.Empty<string>();
+
+    static readonly Dictionary<string, string?> hardwareOf = new();
+
+    // The first hardware H.264 encoder this ffmpeg has that works on this computer (a few frames
+    // are encoded with it: being listed says only that ffmpeg was built with it), or null. Found
+    // once for an ffmpeg.
+    public static async Task<string?> HardwareCodecAsync(string ffmpeg)
+    {
+        lock (hardwareOf) if (hardwareOf.TryGetValue(ffmpeg, out string? known)) return known;
+        string? found = null;
+        string list = await EncodersAsync(ffmpeg) ?? "";
+        foreach (var (codec, arguments) in HardwareCodecs)
+        {
+            if (!list.Contains($" {codec} ")) continue;
+            if (await EncodesAsync(ffmpeg, codec, arguments)) { found = codec; break; }
+        }
+        lock (hardwareOf) hardwareOf[ffmpeg] = found;
+        return found;
+    }
+
+    static async Task<bool> EncodesAsync(string ffmpeg, string codec, string[] arguments)
+    {
+        try
+        {
+            var info = new ProcessStartInfo(ffmpeg) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
+            foreach (string arg in new[] { "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=gray:size=640x360:rate=30", "-frames:v", "5",
+                         "-c:v", codec }.Concat(arguments).Concat(new[] { "-pix_fmt", "yuv420p", "-f", "null", "-" }))
+                info.ArgumentList.Add(arg);
+            using var process = Process.Start(info);
+            if (process == null) return false;
+            var error = process.StandardError.ReadToEndAsync();
+            await process.StandardOutput.ReadToEndAsync();
+            await error;
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            try { await process.WaitForExitAsync(limit.Token); }
+            catch (OperationCanceledException) { try { process.Kill(); } catch (InvalidOperationException) { } return false; }
+            return process.ExitCode == 0;
+        }
+        catch (System.ComponentModel.Win32Exception) { return false; }
     }
 }
 
@@ -282,16 +387,16 @@ public sealed record FrameJob(VideoExportSource Source, VideoExportOptions Optio
 // frames as drawn in one go. On the UI thread (Avalonia draws there).
 public sealed class VideoFrames : IDisposable
 {
-    readonly VideoExporter.OfflinePlay play;
-    readonly PlayStage stage;
+    readonly IVideoShow show;
+    readonly Avalonia.Controls.Control stage;
     readonly RenderTargetBitmap target;
     readonly int fps, width, height;
 
     public VideoFrames(VideoExportSource source, VideoExportOptions options, int width, int height)
     {
-        play = VideoExporter.Start(source, options);
+        show = VideoExporter.Open(source, options);
         (fps, this.width, this.height) = (options.Fps, width, height);
-        stage = new PlayStage { DataContext = play.Play };
+        stage = show.Stage;
         var size = new Size(width, height);
         stage.Measure(size);
         stage.Arrange(new Rect(size));
@@ -305,8 +410,7 @@ public sealed class VideoFrames : IDisposable
 
     void Advance()
     {
-        play.SetVideoTime((double)Next / fps);
-        play.Play.Tick();
+        show.Advance((double)Next / fps);
         Next++;
     }
 
@@ -324,7 +428,38 @@ public sealed class VideoFrames : IDisposable
         target.CopyPixels(new PixelRect(0, 0, width, height), pixels, length, width * 4);
     }
 
+    // The next frame drawn and written as a PNG (a still of the video).
+    public void SaveNext(Stream png)
+    {
+        Advance();
+        target.Render(stage);
+        target.Save(png);
+    }
+
     public void Dispose() => target.Dispose();
+}
+
+// What an export made and how long its parts took, for a report beside the video (the command
+// line's, VideoCli): filled in as the export goes.
+public sealed class VideoExportReport
+{
+    public int Width, Height, Fps;
+    // The frames the video should have, and those the encoder took (the same, or the export failed).
+    public int Frames, FramesWritten;
+    // The song time of the first frame.
+    public double Begin;
+    // The encoder ffmpeg was asked for ("h264_nvenc", "libx264"…).
+    public string Encoder = "";
+    // How many drew the frames (1: this process).
+    public int Workers;
+    // The encoder's process once it ended: the processor time it took and the most memory it held
+    // (0 where there is no such process).
+    public double EncoderCpuSeconds;
+    public long EncoderPeakBytes;
+    // The show run without drawing (the judge), the sound mixed, the frames drawn and encoded.
+    public double RehearseSeconds, MixSeconds, EncodeSeconds;
+    // What the scene says it showed (IVideoShow.Describe).
+    public System.Text.Json.Nodes.JsonObject? Show;
 }
 
 // A hit sound of the play, at the song time it is heard at; a pop is a balloon popping or a
@@ -335,7 +470,7 @@ public enum PopKind { None, Balloon, Kusudama }
 
 // The play's player for a video: no device; the song "plays" on the video's clock, and the hit
 // sounds asked for are written down at the song time they would be heard at.
-sealed class RecordingPlayer(Func<double> clock, double duration) : IAudioPlayer
+public sealed class RecordingPlayer(Func<double> clock, double duration) : IAudioPlayer
 {
     public List<RecordedHit> Hits { get; } = new();
     public double Duration => duration;

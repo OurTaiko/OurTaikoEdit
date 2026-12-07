@@ -12,8 +12,8 @@ using OurTaikoEdit.App.ViewModels;
 namespace OurTaikoEdit.App.Controls;
 
 // The play scene's art (Assets/Game/play, see Assets/Game/PROVENANCE.md), each sheet read when it
-// is first drawn.
-static class PlaySprites
+// is first drawn. (Public: a mod that draws a scene of its own draws with the same art.)
+public static class PlaySprites
 {
     static readonly Dictionary<string, Bitmap> Loaded = new();
 

@@ -42,20 +42,36 @@ public static class VideoWorkers
 public sealed record FrameRequest(string Text, int Block, string Title, string Subtitle, double Playhead, int Route, bool FromPlayhead,
     bool HitSounds, int Width, int Height, int Fps)
 {
+    // The scene shown and what it is asked (VideoExportOptions), and the song's length in seconds
+    // (0: no song), which a scene may end its video by.
+    public string Scene { get; init; } = VideoScenes.Play;
+    public string SceneArgs { get; init; } = "";
+    public double SongSeconds { get; init; }
+    // The interface's language, which a scene's words are in ("": as the drawer has it).
+    public string Language { get; init; } = "";
+    // The frames sent as YUV 4:2:0 (Yuv420) rather than RGBA or BGRA, for a sink that takes them so.
+    public bool Yuv { get; init; }
+
     // The job's video, or null when the chart as written is not known.
     public static FrameRequest? Of(FrameJob job) => job.Source.ChartText is { } text
         ? new FrameRequest(text, job.Source.ChartBlock, job.Source.Title, job.Source.Subtitle, job.Source.Playhead, (int)job.Source.Route,
             job.Options.FromPlayhead, job.Options.HitSounds, job.Width, job.Height, job.Options.Fps)
+        {
+            Scene = job.Options.Scene, SceneArgs = job.Options.SceneArgs, SongSeconds = job.Source.SongLength,
+            Language = OurTaikoEdit.Core.Localization.Loc.Instance.Language,
+        }
         : null;
 
     // The frames to draw, or why not.
     public (VideoFrames? Frames, string Error) Open()
     {
+        if (Language.Length > 0) OurTaikoEdit.Core.Localization.Loc.Instance.Language = Language;
         var chart = new TjaLanguage().Analyze(Text, Block).Chart;
         if (chart == null) return (null, "The chart could not be read.");
         var silent = new PcmAudio { SampleRate = 48000, Channels = 1, Samples = [] };
-        var source = new VideoExportSource(chart, Title, Subtitle, Playhead, (BranchRoute)Route, null, silent, silent, 0, 0);
-        var options = new VideoExportOptions("", Width, Height, Fps, FromPlayhead, HitSounds, "");
+        var source = new VideoExportSource(chart, Title, Subtitle, Playhead, (BranchRoute)Route, null, silent, silent, 0, 0)
+        { ChartText = Text, ChartBlock = Block, SongSeconds = SongSeconds };
+        var options = new VideoExportOptions("", Width, Height, Fps, FromPlayhead, HitSounds, "") { Scene = Scene, SceneArgs = SceneArgs };
         try { return (new VideoFrames(source, options, Width, Height), ""); }
         catch (VideoExportException e) { return (null, e.Message); }
     }

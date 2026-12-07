@@ -9,10 +9,16 @@ public sealed record NewProjectRequest(string Name, string Location, string Char
 // What the editor knows when a video is asked for: where it may go, the playhead, where a play
 // from the beginning starts, and whether hit sounds are on.
 // Tools: the app's ffmpeg (to find the one downloaded, and to download one).
+// Scenes: what the video may show (VideoScenes), the app's own first; none listed is the app's own.
 public sealed record VideoExportRequest(string SuggestedOutput, double Playhead, double Beginning, bool HitSounds)
 {
     public OurTaikoEdit.Core.Ffmpeg.FfmpegTools? Tools { get; init; }
+    public IReadOnlyList<VideoSceneChoice> Scenes { get; init; } = Array.Empty<VideoSceneChoice>();
 }
+
+// A scene as the export dialog offers it: its name, the file it would suggest, whether a video of
+// it can start at the playhead, and why this chart cannot be shown so (null: it can).
+public sealed record VideoSceneChoice(string Id, string Name, string SuggestedOutput, bool StartsAnywhere, string? Unavailable);
 
 public interface IDialogService
 {

@@ -13,13 +13,19 @@ namespace OurTaikoEdit.App.Export;
 // one go. The desktop's VideoExporter.DrawElsewhere.
 //
 // To a child (standard input, lines): the video (FrameRequest as JSON), then "draw <first> <count>".
-// From it (standard output): a line "ok rgba", "ok bgra" or "error <why>", then each frame asked
-// for, width × height × 4 bytes. It ends when its input does.
+// From it (standard output): a line "ok rgba", "ok bgra", "ok yuv" or "error <why>", then each frame
+// asked for, width × height × 4 bytes (or, YUV 4:2:0 asked for, × 1.5: made in the child, which
+// spares the pipe and this process most of the bytes). It ends when its input does.
 public static class ProcessFrames
 {
     public const string Argument = "--draw-frames";
     // Frames to a piece, and pieces a worker may be ahead of the encoder.
     const int Piece = 4, Ahead = 2;
+
+    // The copies of the last video drawn this way, once they were stopped: the processor time they
+    // took together and the most memory they held together (for a report, VideoCli).
+    public static double LastCpuSeconds { get; private set; }
+    public static long LastPeakBytes { get; private set; }
 
     // How a copy of the app is started (the program itself, or dotnet with the app's assembly).
     public static Func<ProcessStartInfo> Command { get; set; } = () =>
@@ -46,8 +52,9 @@ public static class ProcessFrames
         if (request == null) { Say("error No video."); return; }
         var (frames, error) = request.Open();
         if (frames == null) { Say("error " + error); return; }
-        Say(frames.Rgba ? "ok rgba" : "ok bgra");
+        Say(request.Yuv ? "ok yuv" : frames.Rgba ? "ok rgba" : "ok bgra");
         var pixels = new byte[request.Width * request.Height * 4];
+        var yuv = request.Yuv ? new byte[Yuv420.Size(request.Width, request.Height)] : null;
         var handle = GCHandle.Alloc(pixels, GCHandleType.Pinned);
         try
         {
@@ -61,7 +68,12 @@ public static class ProcessFrames
                     if (frames.Next > f) { frames.Dispose(); frames = request.Open().Frames!; }
                     frames.SkipTo(f);
                     frames.Draw(handle.AddrOfPinnedObject(), pixels.Length);
-                    output.Write(pixels);
+                    if (yuv != null)
+                    {
+                        Yuv420.Convert(pixels, yuv, request.Width, request.Height, frames.Rgba);
+                        output.Write(yuv);
+                    }
+                    else output.Write(pixels);
                 }
                 output.Flush();
             }
@@ -127,9 +139,11 @@ public static class ProcessFrames
     public static async Task<bool> RunAsync(FrameJob job)
     {
         int count = job.Options.Workers;
-        if (count < 2 || FrameRequest.Of(job) is not { } request) return false;
+        if (count < 2 || FrameRequest.Of(job) is not { } asked) return false;
+        bool yuv = job.Sink.TakesYuv;
+        var request = asked with { Yuv = yuv };
         string json = JsonSerializer.Serialize(request, FrameJson.Default.FrameRequest);
-        int size = job.Width * job.Height * 4, frames = job.Frames;
+        int size = yuv ? Yuv420.Size(job.Width, job.Height) : job.Width * job.Height * 4, frames = job.Frames;
         var cancel = job.Cancel;
         var workers = new List<Worker>();
         try
@@ -142,6 +156,7 @@ public static class ProcessFrames
                 {
                     string said = await w.ReadLineAsync(cancel);
                     if (!said.StartsWith("ok ")) throw new IOException(said.StartsWith("error ") ? said[6..] : (await w.Errors).Trim());
+                    if (yuv != (said == "ok yuv")) throw new IOException("A copy drawing the frames answered " + said);
                     w.Rgba = said == "ok rgba";
                 }
             }
@@ -194,7 +209,7 @@ public static class ProcessFrames
                             byte[] pixels;
                             lock (gate) pixels = spare.Count > 0 ? spare.Pop() : new byte[size];
                             await w.Output.ReadExactlyAsync(pixels, cancel);
-                            if (w.Rgba != job.Rgba) SwapRedBlue(pixels);
+                            if (!yuv && w.Rgba != job.Rgba) SwapRedBlue(pixels);
                             lock (gate) ready[f] = pixels;
                             Changed();
                         }
@@ -221,7 +236,7 @@ public static class ProcessFrames
                     ready.Remove(f);
                 }
                 // False: the encoder stopped (FinishAsync says why).
-                if (!await job.Sink.WriteAsync(pixels, f, cancel)) break;
+                if (!await (yuv ? job.Sink.WriteYuvAsync(pixels, f, cancel) : job.Sink.WriteAsync(pixels, f, cancel))) break;
                 // The frame before is the sink's no more once this one is taken (VideoSink).
                 lock (gate)
                 {
@@ -238,7 +253,15 @@ public static class ProcessFrames
         }
         finally
         {
-            foreach (var w in workers) w.Stop();
+            double cpu = 0;
+            long peak = 0;
+            foreach (var w in workers)
+            {
+                try { cpu += w.Process.TotalProcessorTime.TotalSeconds; peak += w.Process.PeakWorkingSet64; }
+                catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { }
+                w.Stop();
+            }
+            (LastCpuSeconds, LastPeakBytes) = (cpu, peak);
         }
     }
 

@@ -28,6 +28,15 @@ public partial class App : Application
     static (ProjectRegistry, AppSettings) Start()
         => (new ProjectRegistry(ProjectRegistry.DefaultDataFolder), AppSettings.Load(ProjectRegistry.DefaultDataFolder));
 
+    // Mods: the ones the app ships with, then the user's (those switched off in the settings left
+    // out). Asked for again, the ones already there are left as they are.
+    public static void LoadMods(AppSettings? settings = null)
+    {
+        settings ??= AppSettings.Load(ProjectRegistry.DefaultDataFolder);
+        ModRegistry.LoadFolder(ModRegistry.ShippedFolder, settings.DisabledMods);
+        ModRegistry.LoadFolder(ModRegistry.UserFolder(ProjectRegistry.DefaultDataFolder), settings.DisabledMods);
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
         Starting?.Invoke();
@@ -36,9 +45,7 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var (registry, settings) = Start();
-            // Mods: the ones the app ships with, then the user's.
-            ModRegistry.LoadFolder(ModRegistry.ShippedFolder, settings.DisabledMods);
-            ModRegistry.LoadFolder(ModRegistry.UserFolder(ProjectRegistry.DefaultDataFolder), settings.DisabledMods);
+            LoadMods(settings);
             var window = new MainWindow();
             window.DataContext = new MainWindowViewModel(registry, new DialogService(window), settings);
             window.Restore(settings.Window);
