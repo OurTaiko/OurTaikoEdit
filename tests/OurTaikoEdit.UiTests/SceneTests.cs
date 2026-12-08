@@ -54,13 +54,14 @@ public class SceneTests : IDisposable
         return (window, vm, registry);
     }
 
-    ChartProject SampleProject(ProjectRegistry registry)
+    // The sample chart, changed first if asked.
+    ChartProject SampleProject(ProjectRegistry registry, Func<string, string>? change = null)
     {
         string folder = Path.Combine(root, "Sample");
         Directory.CreateDirectory(folder);
         // Fixture transformations and assertions below deliberately use LF.
-        File.WriteAllText(Path.Combine(folder, "Sample.tja"),
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Sample.tja")).ReplaceLineEndings("\n"));
+        string text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Sample.tja")).ReplaceLineEndings("\n");
+        File.WriteAllText(Path.Combine(folder, "Sample.tja"), change?.Invoke(text) ?? text);
         return registry.OpenFolder(folder);
     }
 
@@ -188,9 +189,9 @@ public class SceneTests : IDisposable
         Assert.False(window.GetVisualDescendants().OfType<ComboBox>().First(c => ReferenceEquals(c.ItemsSource, plain.Routes)).IsEffectivelyVisible);
     }
 
-    EditorViewModel OpenEditor(MainWindow window, MainWindowViewModel vm, ProjectRegistry registry)
+    EditorViewModel OpenEditor(MainWindow window, MainWindowViewModel vm, ProjectRegistry registry, Func<string, string>? change = null)
     {
-        var project = SampleProject(registry);
+        var project = SampleProject(registry, change);
         var editor = new EditorViewModel(project, new DialogService(window), () => { }, vm.Settings);
         vm.Scene = editor;
         Dispatcher.UIThread.RunJobs();
@@ -459,6 +460,34 @@ public class SceneTests : IDisposable
         for (int i = 0; i < 3; i++) code.Undo();
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(original, code.Text);
+    }
+
+    [AvaloniaFact]
+    public void HandHoldingNotesStayHandHoldingWhenMovedRecolouredAndPasted()
+    {
+        var (window, vm, registry) = Open();
+        var editor = OpenEditor(window, vm, registry, text => text.Replace("\n3000400030004000,", "\nA000B00030004000,"));
+        var code = Find<TextEditor>(window);
+        editor.Division = 16;
+        string Line(int n) => code.Document.GetText(code.Document.GetLineByNumber(n));
+
+        editor.Select(editor.Analysis.Chart!.Notes.Where(n => n.Partner));
+        Assert.Equal(2, editor.SelectedNotes.Count);
+        editor.MoveSelection(1, BranchRoute.Normal);
+        Assert.Null(editor.Message);
+        Assert.Equal("0A000B0030004000,", Line(16));
+
+        editor.SwapSelectionColour();
+        Assert.Equal("0B000A0030004000,", Line(16));
+
+        editor.CopySelection(BranchRoute.Normal);
+        editor.Paste(new GridPosition(editor.Analysis.Measures[3], 0, 16));
+        Assert.Null(editor.Message);
+        Assert.Equal("B122A12211221120,", Line(17));
+
+        // A small note has no hand-holding form.
+        editor.ChangeSelectionKind(NoteKind.Don);
+        Assert.Equal("1122112211221120,", Line(17));
     }
 
     [AvaloniaFact]

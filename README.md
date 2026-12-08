@@ -62,7 +62,7 @@ build/package-web.sh dist/site                                 # 同上，只留
 build/package.sh         自包含发布并打成 .app（osx-arm64）或文件夹（win-x64），CI 与本地共用
 build/package-web.sh     发布网页版的静态网站；build/publish-web.py 把它发到 ourtaiko-public（CI 用）
 build/publish-web-vendor.py  手动运行一次：把字体、ffmpeg.wasm 内核及其源码放到 ourtaiko-public 永不修改的路径（只补缺，从不覆盖）
-external/TJAParser/      子模块，指 TJAParser 的 tag（现在 v0.19.1）
+external/TJAParser/      子模块，指 TJAParser 的 tag（现在 v0.20.0）
 src/OurTaikoEdit.Core/      项目模型、项目列表、谱面语言扩展点（IChartLanguage）与语言无关的分析模型，界面文字表（Localization）与设置（Settings），Mod 的接口与加载（Mods/）、导入器的接口（Importing/）
 src/OurTaikoEdit.Tja/       TJA 语言：分析、诊断与补全都用 TJAParser 的编辑器接口（TjaDocument、TjaAnalysis、TjaCompletion），高亮（Tja.xshd），时间轴编辑转文本编辑
 src/OurTaikoEdit.Audio/     歌曲音频：解码 OGG（NVorbis）／MP3（NLayer）／WAV，波形，OpenAL Soft 播放，游戏的 21 套打击音（HitSounds/）

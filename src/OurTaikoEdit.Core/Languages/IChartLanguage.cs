@@ -104,8 +104,9 @@ public readonly record struct GridPosition(MeasureView Measure, int Step, int St
     public double Time => Measure.TimeAt(Fraction);
 }
 
-// A note to put on the grid; a roll, balloon or kusudama with where it ends.
-public sealed record NotePlacement(GridPosition At, NoteKind Kind, GridPosition? End = null);
+// A note to put on the grid; a roll, balloon or kusudama with where it ends. Partner: a big don
+// or ka written as a hand-holding note (TJA `A`, `B`; ChartNote.Partner), ignored for other kinds.
+public sealed record NotePlacement(GridPosition At, NoteKind Kind, GridPosition? End = null, bool Partner = false);
 
 // Timing commands the timeline can write.
 public enum ChartEventKind { Tempo, Scroll, Measure, GogoStart, GogoEnd, BarlineOff, BarlineOn, Delay }

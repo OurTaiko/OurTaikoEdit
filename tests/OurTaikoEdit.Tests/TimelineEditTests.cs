@@ -30,6 +30,23 @@ public class TimelineEditTests
     }
 
     [Fact]
+    public void AHandHoldingPlacementIsWrittenAsAOrBAndOnlyForBigNotes()
+    {
+        string text = Chart("0000,");
+        var a = Tja.Analyze(text, 0);
+        var m = a.Measures[0];
+        string placed = Apply(text, Tja.Editing.Edit(a, Array.Empty<ChartNote>(), new[]
+        {
+            new NotePlacement(new GridPosition(m, 0, 4), NoteKind.BigDon, Partner: true),
+            new NotePlacement(new GridPosition(m, 1, 4), NoteKind.BigKa, Partner: true),
+            new NotePlacement(new GridPosition(m, 2, 4), NoteKind.Don, Partner: true),
+            new NotePlacement(new GridPosition(m, 3, 4), NoteKind.BigKa),
+        }));
+        Assert.Equal(Chart("AB14,"), placed);
+        Assert.Equal(new[] { true, true, false, false }, Tja.Analyze(placed, 0).Chart!.Notes.Select(n => n.Partner));
+    }
+
+    [Fact]
     public void ANoteMovedOntoItsNeighboursPlaceWins()
     {
         string text = Chart("1200,");
