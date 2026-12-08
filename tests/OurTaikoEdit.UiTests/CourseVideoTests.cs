@@ -383,6 +383,67 @@ public class CourseVideoTests
         }
     }
 
+    // A frame drawn a band of rows at a time and made YUV band by band (as the copies of the app
+    // drawing a video do) is the frame drawn whole and made YUV.
+    [AvaloniaFact]
+    public void AFrameDrawnInBandsIsTheFrameDrawnWhole()
+    {
+        var source = Source(Text);
+        var options = Options(fps: 30) with { Width = 1920, Height = 1080 };
+        int frames = VideoExporter.RehearseShow(source, options).Frames;
+        int size = options.Width * options.Height * 4, kept = VideoFrames.BandRows;
+        var whole = new List<byte[]>();
+        using (var drawn = new VideoFrames(source, options, options.Width, options.Height))
+            for (int f = 0; f < frames; f++)
+            {
+                var pixels = new byte[size];
+                unsafe { fixed (byte* p = pixels) drawn.Draw((IntPtr)p, size); }
+                var yuv = new byte[Yuv420.Size(options.Width, options.Height)];
+                Yuv420.Convert(pixels, yuv, options.Width, options.Height, drawn.Rgba);
+                whole.Add(yuv);
+            }
+        Assert.Contains(whole[frames / 2], v => v != 16);
+        var wrong = new List<string>();
+        try
+        {
+            // The bands a video is drawn in (every frame), others that cut the lanes elsewhere, and
+            // two rows (all the band is next to its cuts); each leaves a short band at the bottom.
+            foreach (int rows in new[] { 0, 100, 2 })
+            {
+                VideoFrames.BandRows = rows;
+                using var banded = new VideoFrames(source, options, options.Width, options.Height);
+                for (int f = 0; f < frames; f += rows == 0 ? 1 : 7)
+                {
+                    banded.SkipTo(f);
+                    var yuv = new byte[Yuv420.Size(options.Width, options.Height)];
+                    banded.DrawYuv(yuv);
+                    if (!yuv.AsSpan().SequenceEqual(whole[f]) && wrong.Count(w => w.StartsWith($"{rows}:")) < 4)
+                        wrong.Add($"{rows}: frame {f}: {Differences(yuv, whole[f], options.Width, options.Height)}");
+                }
+            }
+        }
+        finally { VideoFrames.BandRows = kept; }
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+    }
+
+    // Where two frames' luma differs: how many samples, the rows and columns, the most it differs by.
+    static string Differences(byte[] a, byte[] b, int width, int height)
+    {
+        int count = 0, most = 0, top = int.MaxValue, bottom = -1, left = int.MaxValue, right = -1;
+        for (int i = 0; i < width * height; i++)
+        {
+            int d = Math.Abs(a[i] - b[i]);
+            if (d == 0) continue;
+            count++;
+            most = Math.Max(most, d);
+            (top, bottom) = (Math.Min(top, i / width), Math.Max(bottom, i / width));
+            (left, right) = (Math.Min(left, i % width), Math.Max(right, i % width));
+        }
+        int chroma = 0;
+        for (int i = width * height; i < a.Length; i++) if (a[i] != b[i]) chroma++;
+        return $"{count} luma samples (rows {top}–{bottom}, columns {left}–{right}, by up to {most}), {chroma} chroma";
+    }
+
     sealed class KeptYuv : VideoSink
     {
         public List<byte[]> Frames { get; } = new();

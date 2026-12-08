@@ -73,6 +73,73 @@ public class Yuv420Tests
         Assert.Equal(16, yuv[1000 * width + 7]);
     }
 
+    // Every sample of noise is BT.709's sum done one pixel at a time, whether 32 pixels go at once
+    // (AVX2) or the end of a row is left over, on one thread or every core, in either byte order.
+    [Theory]
+    [InlineData(1920, 1080)]
+    [InlineData(98, 10)]
+    [InlineData(34, 4)]
+    [InlineData(2, 2)]
+    public void NoiseIsConvertedAsOnePixelAtATimeWould(int width, int height)
+    {
+        var random = new Random(width * 7 + height);
+        var pixels = new byte[width * height * 4];
+        random.NextBytes(pixels);
+        // The ends of the range too.
+        for (int i = 0; i < Math.Min(pixels.Length, 1024); i++) pixels[i] = (byte)(i % 3 == 0 ? 0 : i % 3 == 1 ? 255 : pixels[i]);
+        foreach (bool rgba in new[] { true, false })
+        {
+            var expected = Reference(pixels, width, height, rgba);
+            foreach (bool parallel in new[] { true, false })
+            {
+                var yuv = new byte[Yuv420.Size(width, height)];
+                Yuv420.Convert(pixels, yuv, width, height, rgba, parallel);
+                Assert.Equal(expected, yuv);
+            }
+            // A band of rows at a time (VideoFrames.DrawYuv), each band's pixels on their own.
+            foreach (int rows in new[] { 2, 4, 136 })
+            {
+                var yuv = new byte[Yuv420.Size(width, height)];
+                for (int top = 0; top < height; top += rows)
+                {
+                    int these = Math.Min(rows, height - top);
+                    Yuv420.ConvertRows(pixels.AsSpan(top * width * 4, these * width * 4), yuv, width, height, top, these, rgba);
+                }
+                Assert.Equal(expected, yuv);
+            }
+        }
+    }
+
+    // BT.709's video-range sums, rounded, for each pixel and each 2×2 block's average.
+    static byte[] Reference(byte[] pixels, int width, int height, bool rgba)
+    {
+        var yuv = new byte[Yuv420.Size(width, height)];
+        (int R, int G, int B) At(int x, int y)
+        {
+            int i = (y * width + x) * 4;
+            return rgba ? (pixels[i], pixels[i + 1], pixels[i + 2]) : (pixels[i + 2], pixels[i + 1], pixels[i]);
+        }
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                var (r, g, b) = At(x, y);
+                yuv[y * width + x] = (byte)(16 + ((11966 * r + 40254 * g + 4064 * b + 32768) >> 16));
+            }
+        for (int y = 0; y < height / 2; y++)
+            for (int x = 0; x < width / 2; x++)
+            {
+                int rs = 0, gs = 0, bs = 0;
+                foreach (var (dx, dy) in new[] { (0, 0), (1, 0), (0, 1), (1, 1) })
+                {
+                    var (r, g, b) = At(2 * x + dx, 2 * y + dy);
+                    (rs, gs, bs) = (rs + r, gs + g, bs + b);
+                }
+                yuv[width * height + y * (width / 2) + x] = (byte)(128 + ((-6596 * rs - 22189 * gs + 28785 * bs + 131072) >> 18));
+                yuv[width * height * 5 / 4 + y * (width / 2) + x] = (byte)(128 + ((28785 * rs - 26145 * gs - 2640 * bs + 131072) >> 18));
+            }
+        return yuv;
+    }
+
     [Fact]
     public void OddSizesAndShortBuffersAreRefused()
     {

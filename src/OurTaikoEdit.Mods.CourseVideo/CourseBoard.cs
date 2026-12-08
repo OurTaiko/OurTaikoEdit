@@ -36,6 +36,11 @@ public sealed class CourseBoard : Control
     const double JudgeX = 618, JudgeY = 386, LaneLeft = 498, LaneTop = BoardLayout.StripTop, LaneHeight = BoardLayout.StripHeight, StripWidth = BoardLayout.StripWidth;
 
     readonly CourseShow show;
+    // The sheets drawn at the video's own pixels (PixelSprites), when the board is drawn off-screen
+    // (a video's frames): the board's units to those pixels, and the strip being drawn's while one
+    // is. Null on a window, whose pixels the board does not know: the sheets are drawn as they are.
+    readonly PixelSprites sprites = new();
+    Matrix? boardToPixels, toPixels;
     readonly List<(ChartNote Note, Point At, double Length)> texts = new();
     readonly Typeface heavy = new(Ui.Font, FontStyle.Normal, FontWeight.Black);
     readonly Typeface bold = new(Ui.Font, FontStyle.Normal, FontWeight.Bold);
@@ -100,6 +105,7 @@ public sealed class CourseBoard : Control
             frontWidth = Math.Min(BoardWidth, Math.Ceiling(Layout.Left + LaneLeft * Layout.Scale + 2));
             front = Layer(new PixelSize(Math.Max(1, (int)Math.Ceiling(pixels.Width * frontWidth / BoardWidth)), pixels.Height), frontWidth, DrawFront, opaque: false);
         }
+        boardToPixels = TopLevel.GetTopLevel(this) == null ? fit : null;
         using (ctx.PushTransform(fit))
         using (ctx.PushClip(Board))
             Draw(ctx);
@@ -289,20 +295,33 @@ public sealed class CourseBoard : Control
             for (int i = 0; i < show.Lanes.Count; i++)
                 if (show.Lanes[i].Play is { } play)
                     using (ctx.PushTransform(Strip(i)))
+                    {
+                        toPixels = StripToPixels(i);
                         DrawUnder(ctx, play);
+                    }
             for (int i = 0; i < show.Lanes.Count; i++)
                 if (show.Lanes[i].Play is { } play)
                     using (ctx.PushTransform(Strip(i)))
+                    {
+                        toPixels = StripToPixels(i);
                         DrawNotes(ctx, show.Lanes[i], play);
+                    }
+            toPixels = null;
             if (front != null) ctx.DrawImage(front, FrontRect);
             else DrawFront(ctx);
             for (int i = 0; i < show.Lanes.Count; i++)
                 if (show.Lanes[i].Play is { } play)
                     using (ctx.PushTransform(Strip(i)))
+                    {
+                        toPixels = StripToPixels(i);
                         DrawOver(ctx, play);
+                    }
+            toPixels = null;
         }
         if (Layout.Info) DrawLive(ctx);
     }
+
+    Matrix? StripToPixels(int lane) => boardToPixels is { } board ? Strip(lane) * board : null;
 
     // The strip's band, grown to where #JPOSSCROLL has taken the judge: what follows the judge is
     // clipped to it, so it stays in its lane and still goes where the judge goes.
@@ -310,7 +329,7 @@ public sealed class CourseBoard : Control
 
     // Under the notes: the lane under #LANE_ALPHA with the route's and go-go time's tints, the
     // route's label, the judge, go-go time's fire and the face a 良 or 可 lights.
-    static void DrawUnder(DrawingContext ctx, PlayViewModel p)
+    void DrawUnder(DrawingContext ctx, PlayViewModel p)
     {
         var session = p.Session;
         var chart = p.Chart;
@@ -327,13 +346,13 @@ public sealed class CourseBoard : Control
             {
                 string tint = p.LaneRoute == BranchRoute.Expert ? "branch/expert_bg" : "branch/master_bg";
                 double shown = Ramp(now - p.LaneRouteAt, 0.1, 0.1665) * laneAlpha;
-                if (shown >= 1) ctx.DrawImage(PlaySprites.Faded(tint, 0.5), new Rect(LaneLeft, 283, 1422, 200));
+                if (shown >= 1) Put(ctx, PlaySprites.Faded(tint, 0.5), null, new Rect(LaneLeft, 283, 1422, 200), steady: true);
                 else Image(ctx, tint, LaneLeft, 283, 1422, 200, 0.5 * shown);
             }
             if (gogo.Active)
             {
                 double h = 195 * Math.Clamp((now - gogo.StartedAt) / 0.133, 0, 1);
-                if (laneAlpha >= 1) ctx.DrawImage(PlaySprites.Faded("gogo_time/lane_effect", 0.5), new Rect(496, 385.5 - h / 2, 1424, h));
+                if (laneAlpha >= 1) Put(ctx, PlaySprites.Faded("gogo_time/lane_effect", 0.5), null, new Rect(496, 385.5 - h / 2, 1424, h), steady: h >= 195);
                 else Image(ctx, "gogo_time/lane_effect", 496, 385.5 - h / 2, 1424, h, 0.5 * laneAlpha);
             }
             if (chart.Branches.Count > 0)
@@ -354,7 +373,7 @@ public sealed class CourseBoard : Control
                 double scale = age < 0.0667 ? 3.474 : 3.474 + (1.351 - 3.474) * Math.Clamp((age - 0.0667) / (0.333 - 0.0667), 0, 1);
                 int frame = (int)Math.Floor(Math.Max(0, age) / 0.0333) % 8;
                 double size = 440 * scale;
-                ctx.DrawImage(PlaySprites.Faded("gogo_time/fire", 0.699), new Rect(440 * (frame % 4), 440 * (frame / 4), 440, 440), new Rect(jx + 8 - size / 2, jy - 1 - size / 2, size, size));
+                Put(ctx, PlaySprites.Faded("gogo_time/fire", 0.699), new Rect(440 * (frame % 4), 440 * (frame / 4), 440, 440), new Rect(jx + 8 - size / 2, jy - 1 - size / 2, size, size));
             }
             double struck = now - p.StruckAt;
             if (p.Struck is Judgment.Good or Judgment.Ok && struck is >= 0 and < 0.35)
@@ -389,6 +408,7 @@ public sealed class CourseBoard : Control
         int expression = session.NoteExpressionFrame(now);
         int balloon = BalloonShown(p, now) ? p.Balloon : -1;
         texts.Clear();
+        Action<IImage, Rect, Rect>? draw = toPixels == null ? null : (image, source, at) => Put(ctx, image, source, at);
         foreach (int i in lane.Ranges!.BackToFront(now, 300 - jx, StripWidth - jx + 96))
         {
             var n = chart.Notes[i];
@@ -410,15 +430,15 @@ public sealed class CourseBoard : Control
             if (Math.Max(hx, hx + length) < 300) continue;
             var head = new Point(hx, hy);
             if (n.IsDrumroll) LaneView.DrawRoll(ctx, n.Kind == NoteKind.BigRoll, head, length, rise, 1);
-            LaneView.DrawNote(ctx, n.Kind, head, 1, balloonTail: balloon != i, expression);
+            LaneView.DrawNote(ctx, n.Kind, head, 1, balloonTail: balloon != i, expression, draw);
             if (balloon != i && n.Moji >= 0) texts.Add((n, new Point(hx, hy + 123), length));
         }
-        foreach (var (n, at, length) in texts) LaneView.DrawMoji(ctx, n, at, length, 1);
+        foreach (var (n, at, length) in texts) LaneView.DrawMoji(ctx, n, at, length, 1, draw);
     }
 
     // Over the notes and the player's panel: the hit's ring, the drum and its flashes, the combo,
     // 良／可／不可, the score, the counters, the level badge and the balloon.
-    static void DrawOver(DrawingContext ctx, PlayViewModel p)
+    void DrawOver(DrawingContext ctx, PlayViewModel p)
     {
         var session = p.Session;
         double now = p.Time;
@@ -469,7 +489,7 @@ public sealed class CourseBoard : Control
 
     // ComboView: from 10, white; from 50, silver; from 100, gold. The digits stand on their feet
     // and stretch up at each new one.
-    static void DrawCombo(DrawingContext ctx, int combo, double age)
+    void DrawCombo(DrawingContext ctx, int combo, double age)
     {
         if (combo < 10) return;
         string sheet = combo >= 100 ? "combo/counter_gold" : combo >= 50 ? "combo/counter_100" : "combo/counter";
@@ -482,7 +502,7 @@ public sealed class CourseBoard : Control
 
     // DrumrollCounterView: the fan with the hits so far, two and a half seconds after the last
     // hit; in the panel's lower left (the game's stands above the drum, outside the strip).
-    static void DrawRollCounter(DrawingContext ctx, PlayViewModel p, double now)
+    void DrawRollCounter(DrawingContext ctx, PlayViewModel p, double now)
     {
         double age = now - p.RollHitAt;
         if (p.Roll < 0 || !(age >= 0 && age < 2.698)) return;
@@ -506,7 +526,7 @@ public sealed class CourseBoard : Control
     static double BalloonAlpha(PlayViewModel p, double now) => p.BalloonLeft == 0 ? Math.Clamp(1 - (now - p.BalloonPoppedAt) / 0.166, 0, 1) : 1;
 
     // BalloonCounterView's bubble with the hits left, where the drumroll's fan lies.
-    static void DrawBalloonCounter(DrawingContext ctx, PlayViewModel p, double now)
+    void DrawBalloonCounter(DrawingContext ctx, PlayViewModel p, double now)
     {
         if (!BalloonShown(p, now)) return;
         double alpha = BalloonAlpha(p, now);
@@ -520,7 +540,7 @@ public sealed class CourseBoard : Control
     }
 
     // BalloonCounterView's balloon swelling beside the judge, as high as the strip.
-    static void DrawBalloon(DrawingContext ctx, PlayViewModel p, double now, double jx, double dy)
+    void DrawBalloon(DrawingContext ctx, PlayViewModel p, double now, double jx, double dy)
     {
         if (!BalloonShown(p, now)) return;
         var note = p.Chart.Notes[p.Balloon];
@@ -534,7 +554,7 @@ public sealed class CourseBoard : Control
     }
 
     // The level-up or level-down badge of a route change, over the drum.
-    static void DrawLevel(DrawingContext ctx, PlayViewModel p, double now)
+    void DrawLevel(DrawingContext ctx, PlayViewModel p, double now)
     {
         if (p.Chart.Branches.Count == 0) return;
         double age = now - p.LaneRouteAt;
@@ -556,22 +576,32 @@ public sealed class CourseBoard : Control
     // 0 before `from`, 1 after `to` (seconds), linear between.
     static double Ramp(double age, double from, double to) => double.IsNaN(age) ? 1 : Math.Clamp((age - from) / (to - from), 0, 1);
 
-    static void Image(DrawingContext ctx, string name, double x, double y, double w, double h, double opacity = 1)
+    void Image(DrawingContext ctx, string name, double x, double y, double w, double h, double opacity = 1)
     {
         if (opacity <= 0 || w <= 0 || h <= 0) return;
         var bitmap = PlaySprites.Get(name);
         // (An opacity is an off-screen layer as large as what may be drawn: the clip keeps it small.)
         using (opacity < 1 ? ctx.PushClip(new Rect(x, y, w, h)) : default)
         using (opacity < 1 ? ctx.PushOpacity(opacity) : default)
-            ctx.DrawImage(bitmap, new Rect(bitmap.Size), new Rect(x, y, w, h));
+            Put(ctx, bitmap, new Rect(bitmap.Size), new Rect(x, y, w, h));
     }
 
     // A frame of a sheet, its rectangle measured from the sheet's top left.
-    static void Frame(DrawingContext ctx, string name, Rect source, Rect at, double opacity = 1)
+    void Frame(DrawingContext ctx, string name, Rect source, Rect at, double opacity = 1)
     {
         if (opacity <= 0 || at.Width <= 0 || at.Height <= 0) return;
         using (opacity < 1 ? ctx.PushClip(at) : default)
         using (opacity < 1 ? ctx.PushOpacity(opacity) : default)
-            ctx.DrawImage(PlaySprites.Get(name), source, at);
+            Put(ctx, PlaySprites.Get(name), source, at);
+    }
+
+    // A sheet (`source` of it, or all of it) drawn into `at`: at the video's own pixels where the
+    // board knows them (PixelSprites), else as it is. `steady`: a large one shown at this size
+    // for long (PixelSprites keeps only small ones otherwise).
+    void Put(DrawingContext ctx, IImage image, Rect? source, Rect at, bool steady = false)
+    {
+        var from = source ?? new Rect(image.Size);
+        if (toPixels is { } pixels && sprites.Draw(ctx, pixels, image, from, at, steady)) return;
+        ctx.DrawImage(image, from, at);
     }
 }

@@ -67,13 +67,17 @@ public static class ProcessFrames
                     // Frames are drawn forward; one before the last drawn starts the play anew.
                     if (frames.Next > f) { frames.Dispose(); frames = request.Open().Frames!; }
                     frames.SkipTo(f);
-                    frames.Draw(handle.AddrOfPinnedObject(), pixels.Length);
                     if (yuv != null)
                     {
-                        Yuv420.Convert(pixels, yuv, request.Width, request.Height, frames.Rgba);
+                        // On this thread: the other copies keep the other cores busy.
+                        frames.DrawYuv(yuv);
                         output.Write(yuv);
                     }
-                    else output.Write(pixels);
+                    else
+                    {
+                        frames.Draw(handle.AddrOfPinnedObject(), pixels.Length);
+                        output.Write(pixels);
+                    }
                 }
                 output.Flush();
             }

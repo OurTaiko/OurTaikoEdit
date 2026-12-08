@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using Avalonia;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
@@ -324,7 +326,7 @@ public static class VideoExporter
     // how it is asked for a quality near x264's CRF 18 at a constant quality (no bitrate target).
     static readonly (string Codec, string[] Arguments)[] HardwareCodecs =
     {
-        ("h264_nvenc", new[] { "-preset", "p5", "-tune", "hq", "-rc", "vbr", "-cq", "19", "-b:v", "0" }),
+        ("h264_nvenc", new[] { "-preset", "p4", "-tune", "hq", "-rc", "vbr", "-cq", "18", "-b:v", "0" }),
         ("h264_videotoolbox", new[] { "-q:v", "65" }),
         ("h264_amf", new[] { "-quality", "quality", "-rc", "cqp", "-qp_i", "18", "-qp_p", "20", "-qp_b", "22" }),
         ("h264_qsv", new[] { "-global_quality", "20" }),
@@ -428,6 +430,71 @@ public sealed class VideoFrames : IDisposable
         target.CopyPixels(new PixelRect(0, 0, width, height), pixels, length, width * 4);
     }
 
+    // ---- The next frame as YUV 4:2:0, drawn a band of rows at a time ----
+    // A frame is 8 MB of pixels: drawn whole, it is out of the cache by the time it is copied and
+    // made YUV, and several copies drawing at once (ProcessFrames) wait on the memory more than they
+    // draw (each draws 4× slower with four of them). A band of about BandBytes stays in the cache
+    // from drawing to YUV. Each band is drawn where it is in the frame, the rest cut off: moved up
+    // instead, the edges of shapes may round to other pixels. And with Margin rows more above and
+    // below, which are not kept: Skia draws a scaled picture that the cut goes through from only
+    // the part inside, so the pixels right by the cut may differ. The frame is the same bytes as
+    // drawn whole (CourseVideoTests).
+    public const int BandBytes = 1_400_000, Margin = 4;
+    // The rows of a band (even), 0: as many as BandBytes holds. Tests choose others.
+    public static int BandRows { get; set; }
+    int bandRows;
+    byte[]? bandPixels;
+    GCHandle bandPinned;
+
+    // How RenderTargetBitmap.Render draws a control into a drawing context (Avalonia's own, not
+    // public), here into one cut to a band: null if this Avalonia has no such thing, and then a
+    // frame is drawn whole.
+    static readonly Action<DrawingContext, Visual>? RenderInto = FindRenderInto();
+
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The app is not trimmed; without it frames are drawn whole.")]
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "The app is not trimmed; without it frames are drawn whole.")]
+    static Action<DrawingContext, Visual>? FindRenderInto()
+    {
+        try
+        {
+            var method = typeof(RenderTargetBitmap).Assembly.GetType("Avalonia.Rendering.ImmediateRenderer")?
+                .GetMethod("Render", BindingFlags.Public | BindingFlags.Static, [typeof(DrawingContext), typeof(Visual)]);
+            return method?.CreateDelegate<Action<DrawingContext, Visual>>();
+        }
+        catch (Exception e) when (e is ArgumentException or AmbiguousMatchException or MissingMethodException) { return null; }
+    }
+
+    public void DrawYuv(byte[] yuv)
+    {
+        if (bandPixels == null)
+        {
+            int rows = BandRows > 0 ? BandRows : BandBytes / (width * 4);
+            bandRows = RenderInto == null ? height : Math.Min(height, Math.Max(2, rows & ~1));
+            bandPixels = new byte[width * bandRows * 4];
+            bandPinned = GCHandle.Alloc(bandPixels, GCHandleType.Pinned);
+        }
+        Advance();
+        for (int top = 0; top < height; top += bandRows)
+        {
+            int these = Math.Min(bandRows, height - top);
+            if (bandRows == height) target.Render(stage);
+            else
+            {
+                var cut = new Rect(0, top - Margin, width, these + 2 * Margin);
+                using var ctx = target.CreateDrawingContext(false);
+                using (ctx.PushClip(cut))
+                {
+                    // What the band had (the frame before) gone: black, the same colour as the clear
+                    // a whole frame starts from once its alpha, which YUV does not keep, is left out.
+                    ctx.FillRectangle(Brushes.Black, cut);
+                    RenderInto!(ctx, stage);
+                }
+            }
+            target.CopyPixels(new PixelRect(0, top, width, these), bandPinned.AddrOfPinnedObject(), width * these * 4, width * 4);
+            Yuv420.ConvertRows(bandPixels, yuv, width, height, top, these, Rgba);
+        }
+    }
+
     // The next frame drawn and written as a PNG (a still of the video).
     public void SaveNext(Stream png)
     {
@@ -436,7 +503,11 @@ public sealed class VideoFrames : IDisposable
         target.Save(png);
     }
 
-    public void Dispose() => target.Dispose();
+    public void Dispose()
+    {
+        if (bandPinned.IsAllocated) bandPinned.Free();
+        target.Dispose();
+    }
 }
 
 // What an export made and how long its parts took, for a report beside the video (the command
