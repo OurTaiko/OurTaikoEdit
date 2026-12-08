@@ -15,8 +15,9 @@ sealed class TjaEditing : IChartEditing
     const int MaxSlots = 384;
     const int DefaultBalloon = 5;
 
-    static char CharOf(NoteKind kind) => kind switch
+    static char CharOf(NoteKind kind, bool partner) => kind switch
     {
+        NoteKind.BigDon when partner => 'A', NoteKind.BigKa when partner => 'B',
         NoteKind.Don => '1', NoteKind.Ka => '2', NoteKind.BigDon => '3', NoteKind.BigKa => '4',
         NoteKind.Roll => '5', NoteKind.BigRoll => '6', NoteKind.Balloon => '7', NoteKind.Kusudama => '9',
         NoteKind.Mine => 'C', NoteKind.AdLib => 'F', NoteKind.Kadon => 'G',
@@ -61,7 +62,7 @@ sealed class TjaEditing : IChartEditing
                 return EditResult.Fail(Loc.F("InsideRoll", Describe(roll)));
             if (newRolls.Any(r => r.Route == route && r.Start < start && start <= r.End))
                 return EditResult.Fail(Loc.T("NoteInsidePlacedRoll"));
-            placements.Add(Place(at, CharOf(p.Kind)));
+            placements.Add(Place(at, CharOf(p.Kind, p.Partner)));
             if (!IsLong(p.Kind)) continue;
 
             if (p.End is not { } end || end.Steps <= 0) return EditResult.Fail(Loc.T("RollNeedsEnd"));

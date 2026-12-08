@@ -293,7 +293,7 @@ public sealed partial class EditorViewModel : ViewModelBase
     public IReadOnlyCollection<ChartNote> SelectedNotes => selected;
 
     // Copied notes: beats from the first, kind, and a long note's length in beats.
-    static List<(double Beat, NoteKind Kind, double? Length)> clipboard = new();
+    static List<(double Beat, NoteKind Kind, double? Length, bool Partner)> clipboard = new();
 
     (int, double)? KeyOf(ChartNote note)
     {
@@ -347,7 +347,7 @@ public sealed partial class EditorViewModel : ViewModelBase
     static bool IsLongKind(NoteKind k) => k is NoteKind.Roll or NoteKind.BigRoll or NoteKind.Balloon or NoteKind.Kusudama;
 
     // Each note again, moved by some beats and snapped to the grid, kind changed if asked; the
-    // selection follows.
+    // selection follows. A hand-holding note stays one while it stays a big don or ka.
     bool Replace(IReadOnlyList<ChartNote> notes, double beats, BranchRoute row, Func<ChartNote, NoteKind>? kind = null)
     {
         EnsureFresh();
@@ -364,7 +364,7 @@ public sealed partial class EditorViewModel : ViewModelBase
                 if (grid.BeatOf(n, tail: true) is not { } tail || grid.At(tail + beats) is not { } e) { Message = Loc.T("RollEndOffGrid"); return false; }
                 end = e;
             }
-            places.Add(new NotePlacement(at, newKind, end));
+            places.Add(new NotePlacement(at, newKind, end, n.Partner));
         }
         var result = Language.Editing.Edit(Analysis, notes, places);
         if (!result.Ok) { Message = result.Error; return false; }
@@ -415,17 +415,17 @@ public sealed partial class EditorViewModel : ViewModelBase
     public void CopySelection(BranchRoute row)
     {
         if (selected.Count == 0) return;
-        var items = new List<(double, NoteKind, double?)>();
+        var items = new List<(double, NoteKind, double?, bool)>();
         foreach (var n in selected)
         {
             var grid = Grid(RouteOf(n, row));
             if (grid.BeatOf(n) is not { } beat) continue;
             double? length = n.IsLong && grid.BeatOf(n, tail: true) is { } tail ? tail - beat : null;
-            items.Add((beat, n.Kind, length));
+            items.Add((beat, n.Kind, length, n.Partner));
         }
         if (items.Count == 0) return;
         double first = items.Min(i => i.Item1);
-        clipboard = items.Select(i => (i.Item1 - first, i.Item2, i.Item3)).OrderBy(i => i.Item1).ToList();
+        clipboard = items.Select(i => (i.Item1 - first, i.Item2, i.Item3, i.Item4)).OrderBy(i => i.Item1).ToList();
         Message = Loc.Plural("CopiedNotes", clipboard.Count);
     }
 
@@ -444,12 +444,12 @@ public sealed partial class EditorViewModel : ViewModelBase
         var grid = Grid(at.Route);
         if (grid.Beat(at) is not { } start) return;
         var places = new List<NotePlacement>();
-        foreach (var (beat, kind, length) in clipboard)
+        foreach (var (beat, kind, length, partner) in clipboard)
         {
             if (grid.At(start + beat) is not { } p) { Message = Loc.T("PastePastEnd"); return; }
             GridPosition? end = length is { } l ? grid.At(start + beat + l) : null;
             if (length != null && end == null) { Message = Loc.T("PastePastEnd"); return; }
-            places.Add(new NotePlacement(p, kind, end));
+            places.Add(new NotePlacement(p, kind, end, partner));
         }
         var result = Language.Editing.Edit(Analysis, Array.Empty<ChartNote>(), places);
         if (!result.Ok) { Message = result.Error; return; }
