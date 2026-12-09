@@ -161,10 +161,10 @@ public class PlayTests
         // A press does nothing while the chart plays itself.
         rig.Play.Hit(ka: false, right: false);
         Assert.Equal(3, rig.Player.Hits.Count);
-        // The drumroll is hit 15 times a second from its first moment, each hit sounded once.
+        // The drumroll is hit 30 times a second from its first moment, each hit sounded once.
         rig.RunTo(2.2);
-        Assert.Equal(16, rig.Play.Session.Rolls);
-        Assert.Equal(16, rig.Player.Hits.Count - 3);
+        Assert.Equal(31, rig.Play.Session.Rolls);
+        Assert.Equal(31, rig.Player.Hits.Count - 3);
         // The play ends two seconds after the chart does, the song stopped.
         rig.RunTo(100);
         Assert.True(rig.Play.Finished);
