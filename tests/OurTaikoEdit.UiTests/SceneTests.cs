@@ -58,7 +58,9 @@ public class SceneTests : IDisposable
     {
         string folder = Path.Combine(root, "Sample");
         Directory.CreateDirectory(folder);
-        File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Sample.tja"), Path.Combine(folder, "Sample.tja"));
+        // Fixture transformations and assertions below deliberately use LF.
+        File.WriteAllText(Path.Combine(folder, "Sample.tja"),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Sample.tja")).ReplaceLineEndings("\n"));
         return registry.OpenFolder(folder);
     }
 
@@ -66,7 +68,8 @@ public class SceneTests : IDisposable
     {
         Dispatcher.UIThread.RunJobs();
         Directory.CreateDirectory(Shots);
-        window.CaptureRenderedFrame()?.Save(Path.Combine(Shots, name + ".png"));
+        using var frame = window.CaptureRenderedFrame();
+        frame?.Save(Path.Combine(Shots, name + ".png"));
     }
 
     static void Shot(Dialog dialog, string name) => Shot(dialog.Window(), name);

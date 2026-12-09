@@ -51,15 +51,16 @@ public class TranscodeSceneTests : IDisposable
     {
         Dispatcher.UIThread.RunJobs();
         Directory.CreateDirectory(Shots);
-        window.CaptureRenderedFrame()?.Save(Path.Combine(Shots, name + ".png"));
+        using var frame = window.CaptureRenderedFrame();
+        frame?.Save(Path.Combine(Shots, name + ".png"));
     }
 
-    static void Until(Func<bool> done, int ms = 30000)
+    static void Until(Func<bool> done, int ms = 30000, Func<string>? detail = null)
     {
         var clock = Stopwatch.StartNew();
         while (!done())
         {
-            if (clock.ElapsedMilliseconds > ms) throw new TimeoutException();
+            if (clock.ElapsedMilliseconds > ms) throw new TimeoutException(detail?.Invoke());
             Dispatcher.UIThread.RunJobs();
             Thread.Sleep(15);
         }
@@ -103,12 +104,13 @@ public class TranscodeSceneTests : IDisposable
     {
         if (FfmpegTools.FindOnSystem() is not { Ffprobe: not null } found) return;
         string song = Path.Combine(root, "song.wav"), video = Path.Combine(root, "clip.mp4");
-        Make(found.Ffmpeg, "-f lavfi -i sine=frequency=330:sample_rate=44100:duration=6 -af volume=0.6 " + Quote(song));
-        Make(found.Ffmpeg, "-f lavfi -i testsrc2=size=320x240:rate=30:duration=2 -f lavfi -i sine=frequency=550:duration=2 -c:v libx264 -c:a aac -shortest " + Quote(video));
+        Make(found.Ffmpeg, "-f", "lavfi", "-i", "sine=frequency=330:sample_rate=44100:duration=6", "-af", "volume=0.6", song);
+        Make(found.Ffmpeg, "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30:duration=2", "-f", "lavfi", "-i", "sine=frequency=550:duration=2", "-c:v", "libx264", "-c:a", "aac", "-shortest", video);
         var (window, vm, _) = Open(found.Ffmpeg);
         vm.OpenTranscode(new[] { song, video }, "ogg");
         var t = vm.Transcode!;
-        Until(() => t.Items.All(i => i.Status == TranscodeStatus.Ready) && t.Waveform != null);
+        Until(() => t.Items.All(i => i.Status == TranscodeStatus.Ready) && t.Waveform != null,
+            detail: () => $"Items: {string.Join("; ", t.Items.Select(i => $"{i.Name}: {i.Status}, {i.Error}"))}; preview: {t.PreviewText}");
         Assert.Equal(6, t.Items[0].Duration, 1);
         Assert.Contains("H264 320×240", t.Items[1].Description);
         Assert.Contains("libvorbis", t.CommandLine);
@@ -151,8 +153,9 @@ public class TranscodeSceneTests : IDisposable
         var (window, vm, registry) = Open(found.Ffmpeg);
         string folder = Path.Combine(root, "Sample");
         Directory.CreateDirectory(folder);
-        File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Sample.tja"), Path.Combine(folder, "Sample.tja"));
-        Make(found.Ffmpeg, "-f lavfi -i sine=frequency=330:sample_rate=44100:duration=3 " + Quote(Path.Combine(folder, "song.wav")));
+        File.WriteAllText(Path.Combine(folder, "Sample.tja"),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Sample.tja")).ReplaceLineEndings("\n"));
+        Make(found.Ffmpeg, "-f", "lavfi", "-i", "sine=frequency=330:sample_rate=44100:duration=3", Path.Combine(folder, "song.wav"));
         var project = registry.OpenFolder(folder);
         var editor = new EditorViewModel(project, new DialogService(window), () => { }, vm.Settings, scene => vm.Play = scene, vm.Tools, (f, format, done) => vm.OpenTranscode(f, format, done));
         vm.Scene = editor;
@@ -166,7 +169,8 @@ public class TranscodeSceneTests : IDisposable
         Find<Button>(window, "ConvertSongButton").Command!.Execute(null);
         Dispatcher.UIThread.RunJobs();
         var t = vm.Transcode!;
-        Until(() => t.Items.Count == 1 && t.Items[0].Status == TranscodeStatus.Ready);
+        Until(() => t.Items.Count == 1 && t.Items[0].Status == TranscodeStatus.Ready,
+            detail: () => $"Items: {string.Join("; ", t.Items.Select(i => $"{i.Name}: {i.Status}, {i.Error}"))}");
         Assert.Equal("ogg", t.Format.Value);
         t.StartCommand.Execute(null);
         Until(() => !t.IsRunning);
@@ -181,15 +185,15 @@ public class TranscodeSceneTests : IDisposable
     // Off the UI thread: blocking it on a task that comes back to it would never end.
     static MediaInfo Probe(string ffprobe, string file) => Task.Run(() => FfmpegRunner.ProbeAsync(ffprobe, file)).GetAwaiter().GetResult();
 
-    static string Quote(string path) => "\"" + path + "\"";
-
-    static void Make(string ffmpeg, string args)
+    static void Make(string ffmpeg, params string[] args)
     {
         var info = new ProcessStartInfo(ffmpeg) { RedirectStandardError = true, RedirectStandardOutput = true, UseShellExecute = false };
-        foreach (string a in TranscodePlan.SplitArguments("-hide_banner -v error -y " + args)) info.ArgumentList.Add(a);
+        // Paths are arguments, not shell text: backslashes in Windows paths must survive.
+        foreach (string a in new[] { "-hide_banner", "-v", "error", "-y" }.Concat(args)) info.ArgumentList.Add(a);
         using var p = Process.Start(info)!;
         string error = p.StandardError.ReadToEnd();
         p.WaitForExit();
         Assert.True(p.ExitCode == 0, error);
+        Assert.True(File.Exists(args[^1]), $"ffmpeg did not create {args[^1]}");
     }
 }

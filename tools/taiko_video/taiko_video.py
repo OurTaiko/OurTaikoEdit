@@ -213,38 +213,38 @@ class AppError(Exception):
 
 def run_app(app: str, args: list[str], log=None, quiet=False) -> tuple[int, list[dict]]:
     """Runs `OurTaikoEdit --export-video ...`; returns its exit code and its JSON lines."""
-    process = subprocess.Popen([app, "--export-video", *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    events = []
-    assert process.stdout is not None
-    try:
-        for raw in process.stdout:
-            line = raw.decode("utf-8", errors="replace").strip()
-            if not line:
-                continue
-            try:
-                event = json.loads(line)
-            except json.JSONDecodeError:
-                event = {"event": "text", "text": line}
-            events.append(event)
-            if log:
-                log.write(line + "\n")
-                log.flush()
-            if not quiet and event.get("event") == "progress":
-                frame, frames = event.get("frame", 0), max(1, event.get("frames", 1))
-                print(f"\r    {frame}/{frames} frames ({100 * frame / frames:5.1f}%)", end="", flush=True)
-        process.wait()
-    except BaseException:
-        # Interrupted (Ctrl+C): the app stops too, and with it its encoder and the copies drawing
-        # frames for it; what it was making is left unfinished, never taken for done.
-        process.kill()
-        process.wait()
-        raise
-    errors = process.stderr.read().decode("utf-8", errors="replace") if process.stderr else ""
-    if log and errors.strip():
-        log.write(errors)
-    if not quiet and any(e.get("event") == "progress" for e in events):
-        print()
-    return process.returncode, events
+    with subprocess.Popen([app, "--export-video", *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
+        events = []
+        assert process.stdout is not None
+        try:
+            for raw in process.stdout:
+                line = raw.decode("utf-8", errors="replace").strip()
+                if not line:
+                    continue
+                try:
+                    event = json.loads(line)
+                except json.JSONDecodeError:
+                    event = {"event": "text", "text": line}
+                events.append(event)
+                if log:
+                    log.write(line + "\n")
+                    log.flush()
+                if not quiet and event.get("event") == "progress":
+                    frame, frames = event.get("frame", 0), max(1, event.get("frames", 1))
+                    print(f"\r    {frame}/{frames} frames ({100 * frame / frames:5.1f}%)", end="", flush=True)
+            process.wait()
+        except BaseException:
+            # Interrupted (Ctrl+C): the app stops too, and with it its encoder and the copies drawing
+            # frames for it; what it was making is left unfinished, never taken for done.
+            process.kill()
+            process.wait()
+            raise
+        errors = process.stderr.read().decode("utf-8", errors="replace") if process.stderr else ""
+        if log and errors.strip():
+            log.write(errors)
+        if not quiet and any(e.get("event") == "progress" for e in events):
+            print()
+        return process.returncode, events
 
 
 def app_info(app: str) -> dict:
@@ -387,6 +387,40 @@ def slug(text: str) -> str:
     return cleaned[:80] or "song"
 
 
+def video_filename(song: Song, courses: list, selected: bool = False) -> str:
+    played = [c for c in courses if not c.get("empty")]
+    title = next((c.get("title") for c in played if c.get("title")), None) or song.name
+    names = [COURSE_ZH.get(c["difficulty"], c["difficulty"]) for c in played]
+    difficulty = names[0] if len(names) == 1 else "+".join(names) if selected else "全难度"
+    return f"{slug(title)}-{slug(difficulty)}.mp4"
+
+
+def rename_cached_video(folder: Path, manifest: dict, name: str) -> Path:
+    """Rename a completed video and its references, without changing its content/cache key."""
+    old_name = manifest.get("video", {}).get("file", "video.mp4")
+    if Path(old_name).name != old_name:
+        raise ValueError("manifest video.file must be a file name")
+    source, target = folder / old_name, folder / name
+    if source != target:
+        if target.exists():
+            raise FileExistsError(f"refusing to overwrite {target}")
+        updated = json.loads(json.dumps(manifest))
+        updated["video"]["file"] = name
+        command = updated.get("command", [])
+        if "--out" in command and command.index("--out") + 1 < len(command):
+            command[command.index("--out") + 1] = str(target)
+        pending = folder / "manifest.rename.tmp"
+        pending.write_text(json.dumps(updated, indent=2, ensure_ascii=False), encoding="utf-8")
+        source.rename(target)
+        try:
+            pending.replace(folder / "manifest.json")
+        except OSError:
+            target.rename(source)
+            raise
+        manifest.update(updated)
+    return target
+
+
 # ---------------------------------------------------------------------------------------------
 # Titles and descriptions (written, never uploaded)
 
@@ -400,13 +434,14 @@ def write_texts(folder: Path, report: dict, song: Song) -> dict:
     courses = [c for c in show["courses"] if not c.get("empty")]
     title_main = show["courses"][0].get("title") if courses else song.name
     title_main = title_main or song.name
-    title = f"【太鼓达人】{title_main} 全难度同屏 AUTO 演示（{stars(courses)}）"
+    kind = "单难度" if len(courses) == 1 else "多难度同屏"
+    title = f"【太鼓达人】{title_main} {kind} AUTO 演示（{stars(courses)}）"
     lines = [
         f"{title_main}",
         f"原标题：{song.title}" if song.title and song.title != title_main else "",
         f"{song.subtitle}" if song.subtitle else "",
         "",
-        "全部难度由自动演奏在同一时间轴上同时演示（从上到下：里鬼、鬼、困难、普通、简单）。",
+        "由自动演奏演示所选难度（从上到下：" + "、".join(COURSE_ZH.get(c["difficulty"], c["difficulty"]) for c in courses) + "）。",
         "",
     ]
     for c in courses:
@@ -449,14 +484,18 @@ class Settings:
     dry_run: bool = False
     cover_at: float = 0.4
     decode_check: bool = True
+    courses: str = ""
+    info: str = "on"
 
     def output_config(self) -> dict:
         return {"width": self.width, "height": self.height, "fps": self.fps, "encoding": self.encoding, "audio": self.audio,
                 "audio_rate": 48000, "slots": self.slots, "route": self.route, "end": self.end, "language": self.language,
-                "scene": SCENE}
+                "scene": SCENE, "courses": self.courses, "info": self.info}
 
     def scene_args(self) -> str:
-        parts = [f"slots={self.slots}", f"route={self.route}", f"end={self.end}"]
+        parts = [f"slots={self.slots}", f"route={self.route}", f"end={self.end}", f"info={self.info}"]
+        if self.courses:
+            parts.append(f"courses={self.courses}")
         if self.audio.startswith("hits:"):
             parts.append(f"hits={self.audio[5:]}")
         return ";".join(parts)
@@ -480,7 +519,11 @@ def export_song(song: Song, settings: Settings, renderer: dict, log_root: Path) 
     if song.audio is None or not song.courses:
         result.update(status="skipped", reason="; ".join(song.problems))
         return result
-    folder = settings.out / slug(f"{song.chart.parent.name}-{song.chart.stem}")
+    if settings.courses and not ({c.lower() for c, _ in song.courses} & set(settings.courses.split(","))):
+        result.update(status="skipped", reason=f"no selected course ({settings.courses})")
+        return result
+    suffix = "--" + settings.courses.replace(",", "-") if settings.courses else ""
+    folder = settings.out / (slug(f"{song.chart.parent.name}-{song.chart.stem}") + suffix)
     folder.mkdir(parents=True, exist_ok=True)
     log_path = folder / "export.log"
     with log_path.open("a", encoding="utf-8") as log:
@@ -498,15 +541,20 @@ def export_song(song: Song, settings: Settings, renderer: dict, log_root: Path) 
         result.update(key=key, folder=str(folder), lanes=[c["difficulty"] for c in plan["show"]["courses"]],
                       frames=plan["frames"], seconds=plan["seconds"], diagnostics=plan["show"]["diagnostics"])
         manifest_path = folder / "manifest.json"
-        video = folder / "video.mp4"
-        if not settings.force and manifest_path.exists() and video.exists():
+        video = folder / video_filename(song, courses, bool(settings.courses))
+        if not settings.force and manifest_path.exists():
+            cached = False
             try:
                 done = json.loads(manifest_path.read_text(encoding="utf-8"))
-                if done.get("key") == key and done.get("video", {}).get("bytes") == video.stat().st_size:
-                    result.update(status="up to date")
-                    return result
+                old_name = done.get("video", {}).get("file", "video.mp4")
+                previous = folder / old_name if Path(old_name).name == old_name else video
+                cached = done.get("key") == key and previous.exists() and done.get("video", {}).get("bytes") == previous.stat().st_size
             except (json.JSONDecodeError, OSError):
                 pass
+            if cached:
+                current = previous if settings.dry_run else rename_cached_video(folder, done, video.name)
+                result.update(status="up to date", video=str(current))
+                return result
         if settings.dry_run:
             result.update(status="planned")
             return result
@@ -594,7 +642,7 @@ def make_settings(a) -> Settings:
     return Settings(app=app, ffprobe=ffprobe, ffmpeg=ffmpeg, out=Path(a.out), width=width, height=height, fps=fps,
                     encoding=a.encoding, workers=str(a.workers), audio=a.audio, slots="five" if a.five else "existing",
                     route=a.route, end=a.end, language=a.language, retries=a.retries, force=a.force, dry_run=a.dry_run,
-                    decode_check=not a.no_decode_check)
+                    decode_check=not a.no_decode_check, courses=a.courses, info=a.info)
 
 
 def cmd_export(a) -> int:
@@ -700,6 +748,17 @@ def cmd_benchmark(a) -> int:
     return 0 if all("error" not in r for r in rows) else 1
 
 
+def parse_courses(value: str) -> str:
+    if value == "":
+        return ""
+    names = {"ura": "edit", **{c.lower(): c.lower() for c in COURSE_ORDER}}
+    parts = [p.strip().lower() for p in value.split(",")]
+    if not parts or any(p not in names for p in parts):
+        raise argparse.ArgumentTypeError("courses: edit (ura), oni, hard, normal, easy; separate with commas")
+    selected = {names[p] for p in parts}
+    return ",".join(c.lower() for c in COURSE_ORDER if c.lower() in selected)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="taiko_video", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -720,6 +779,8 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--workers", default="auto", help="copies of the app drawing frames (auto or a number)")
         p.add_argument("--audio", default="song", help="song (default), mute, hits:top or hits:<course> (that course's hit sounds over the song)")
         p.add_argument("--five", action="store_true", help="five lanes always (an empty one for a missing course)")
+        p.add_argument("--courses", default="", type=parse_courses, help="only these courses, e.g. oni or edit,oni (default: all existing)")
+        p.add_argument("--info", default="on", choices=["on", "off"], help="song information sidebar")
         p.add_argument("--route", default="auto", choices=["auto", "normal", "expert", "master"], help="branch route (auto: judged)")
         p.add_argument("--end", default="song", choices=["song", "chart"], help="end with the song (default) or after the last note")
         p.add_argument("--language", default="zh", choices=["zh", "ja", "en"])

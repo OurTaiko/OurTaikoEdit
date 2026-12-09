@@ -85,6 +85,11 @@ class ChartsAndKeys(unittest.TestCase):
         self.assertEqual(tv.stars(courses), "里鬼★10 / 鬼★9")
         self.assertEqual(tv.slug('a/b:c*"d'), "a_b_c_d")
 
+    def test_selected_courses_are_validated_and_canonicalized(self) -> None:
+        self.assertEqual(tv.parse_courses("ONI, ura,oni"), "edit,oni")
+        with self.assertRaises(tv.argparse.ArgumentTypeError):
+            tv.parse_courses("oni,typo")
+
 
 @unittest.skipUnless(tv.default_app() and tv.find_tool("ffmpeg", None) and tv.find_tool("ffprobe", None),
                      "needs the app's Release build and ffmpeg")
@@ -136,7 +141,9 @@ class ABatch(unittest.TestCase):
         validation = json.loads((folder / "validation.json").read_text(encoding="utf-8"))
         self.assertTrue(validation["ok"], validation)
         self.assertEqual((validation["video"]["width"], validation["video"]["height"], validation["video"]["fps"]), (640, 360, 30))
-        for name in ("video.mp4", "cover.png", "title.txt", "description.txt", "report.json"):
+        self.assertEqual(manifest["video"]["file"], "Good-全难度.mp4")
+        video = folder / manifest["video"]["file"]
+        for name in (video.name, "cover.png", "title.txt", "description.txt", "report.json"):
             self.assertTrue((folder / name).exists(), name)
         self.assertFalse((folder / "video.partial.mp4").exists())
         self.assertIn("鬼★3", (folder / "title.txt").read_text(encoding="utf-8"))
@@ -144,6 +151,17 @@ class ABatch(unittest.TestCase):
         # Again: nothing has changed, so nothing is made.
         code, batch = self.export()
         self.assertEqual(self.status(batch, "good")["status"], "up to date")
+
+        # Existing video.mp4 exports are renamed on a cache hit without encoding again.
+        digest = tv.sha256_file(video)
+        video.rename(folder / "video.mp4")
+        manifest["video"]["file"] = "video.mp4"
+        (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        code, batch = self.export()
+        self.assertEqual(self.status(batch, "good")["status"], "up to date")
+        self.assertEqual(tv.sha256_file(video), digest)
+        self.assertFalse((folder / "video.mp4").exists())
+        self.assertEqual(json.loads((folder / "manifest.json").read_text(encoding="utf-8"))["video"]["file"], video.name)
 
         # A video cut short (no manifest; a partial file left behind) is made again.
         (folder / "manifest.json").unlink()
@@ -165,6 +183,29 @@ class ABatch(unittest.TestCase):
         five = self.status(batch, "good")
         self.assertEqual(five["status"], "planned")
         self.assertEqual(five["lanes"], ["Edit", "Oni", "Hard", "Normal", "Easy"])
+
+        # Single-course videos have their own folder and do not replace the multi-course video.
+        multi_video = tv.sha256_file(video)
+        code, batch = self.export("--courses", "Oni", "--info", "off", "--audio", "hits:top")
+        single = self.status(batch, "good")
+        self.assertEqual(single["status"], "made", single)
+        self.assertEqual(single["lanes"], ["Oni"])
+        single_folder = Path(single["folder"])
+        self.assertNotEqual(single_folder, folder)
+        self.assertEqual(tv.sha256_file(video), multi_video)
+        manifest = json.loads((single_folder / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["output"]["info"], "off")
+        self.assertEqual(manifest["video"]["file"], "Good-鬼.mp4")
+        self.assertTrue((single_folder / "Good-鬼.mp4").exists())
+        self.assertEqual(manifest["output"]["courses"], "oni")
+        self.assertEqual([r["difficulty"] for r in manifest["results"]], ["Oni"])
+        self.assertIn("单难度", (single_folder / "title.txt").read_text(encoding="utf-8"))
+        code, batch = self.export("--courses", "oni", "--info", "off", "--audio", "hits:top")
+        self.assertEqual(self.status(batch, "good")["status"], "up to date")
+        code, batch = self.export("--courses", "edit", "--dry-run")
+        missing = self.status(batch, "good")
+        self.assertEqual(missing["status"], "skipped")
+        self.assertIn("no selected course", missing["reason"])
 
 
 if __name__ == "__main__":

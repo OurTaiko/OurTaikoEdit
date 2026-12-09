@@ -14,3 +14,6 @@ __pycache__/
 /videos/
 /av-sync/
 /songs/
+/input/
+/output/
+/.dotnet/

@@ -22,7 +22,8 @@ public class CourseVideoTests
     // mines, rolls, balloons and a kusudama, branches with #SECTION and #LEVELHOLD, BM and HB
     // scrolling, a backward SCROLL, #SUDDEN, notes closer together than a frame), each ending at
     // its own time.
-    static readonly string Text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "CourseVideo.tja"));
+    // These fixture edits use LF literals; Git may have checked the file out as CRLF.
+    static readonly string Text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "CourseVideo.tja")).ReplaceLineEndings("\n");
 
     // The mod as the app loads it (its words, its scene). Another test may have loaded the copy in
     // the Mods folder first, in a context of its own; the scene these tests cast is this one's.

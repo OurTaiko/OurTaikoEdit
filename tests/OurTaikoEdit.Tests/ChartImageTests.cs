@@ -397,6 +397,8 @@ public class ChartImageTests : IDisposable
         // Its code is the mod's own copy, speaking the app's interfaces.
         Assert.NotSame(typeof(ChartImageMod).Assembly, a.Mod!.GetType().Assembly);
         Assert.NotNull(ChartImporters.Find("chart-image"));
+        // Installed mods can be replaced for the next launch, including on Windows.
+        using (File.Open(Path.Combine(mods, "A", "OurTaikoEdit.Mods.ChartImage.dll"), FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
 
         var b = Assert.Single(ModRegistry.All, m => m.Id == "image-b");
         Assert.False(b.Enabled);

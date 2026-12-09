@@ -202,7 +202,7 @@ public sealed class CourseBoard : Control
         ctx.FillRectangle(ColumnEdge, new Rect(x0, 0, 4, BoardHeight));
 
         double y = 40;
-        ctx.DrawText(Words(Loc.T("CourseVideoTag"), bold, 17, Dim), new Point(x, y));
+        ctx.DrawText(Words(Loc.T("CourseVideoAutoTag"), bold, 17, Dim), new Point(x, y));
         y += 40;
         // The title as large as lets it be read whole: smaller when it would not fit its lines.
         double room = TempoTop - 28 - y;
