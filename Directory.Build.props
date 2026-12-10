@@ -7,5 +7,10 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- An assembly is what its sources make it, not which commit they were built at: the SDK would
+         otherwise write the commit into each one (the version's "+<commit>" and the debug symbols'
+         source links), and its build id would change with every commit. tools/taiko_video keys its
+         videos by those build ids, so a commit that changed no code would make every video again. -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
   </PropertyGroup>
 </Project>
