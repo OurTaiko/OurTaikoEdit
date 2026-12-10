@@ -8,6 +8,7 @@ using Avalonia.Platform;
 using Avalonia.Threading;
 using OurTaiko;
 using OurTaikoEdit.App.Controls;
+using OurTaikoEdit.App.Media;
 using OurTaikoEdit.App.ViewModels;
 using OurTaikoEdit.Audio;
 using OurTaikoEdit.Core.Settings;
@@ -26,6 +27,8 @@ public sealed record VideoExportOptions(string Output, int Width, int Height, in
     public string Scene { get; init; } = VideoScenes.Play;
     // What that scene is asked, as it reads it ("key=value;key=value"); the play scene takes none.
     public string SceneArgs { get; init; } = "";
+    // Rehearsals judge and mix sounds without opening movie decoders or stage assets.
+    internal bool DrawMedia { get; init; } = true;
     // The sound's rate in the file, in Hz (0: the song's own).
     public int AudioRate { get; init; }
     // Seconds over which the song fades out at the video's end (0: it stops as the video does).
@@ -56,6 +59,10 @@ public sealed record VideoExportSource(TaikoChart Chart, string Title, string Su
     // frames has no sounds); else the song's own.
     public double SongSeconds { get; init; }
     public double SongLength => Song?.Duration ?? SongSeconds;
+    // The chart's lyrics and background movie, as found (null: none).
+    public PlayMediaSpec? Media { get; init; }
+    // The play backdrop chosen for the video, its files here (null: the stage's own picture).
+    public OurTaikoEdit.App.Stage.StageSpec? Stage { get; init; }
 }
 
 // A preview video of the chart: the play scene (PlayStage) with auto play, as the play scene
@@ -84,7 +91,7 @@ public static class VideoExporter
     // The show run through without drawing: every frame time of the video, to its last.
     public static (IVideoShow Show, int Frames) RehearseShow(VideoExportSource source, VideoExportOptions options, CancellationToken cancel = default)
     {
-        var show = Open(source, options);
+        var show = Open(source, options with { DrawMedia = false });
         int frame = 0;
         while (true)
         {
@@ -507,6 +514,7 @@ public sealed class VideoFrames : IDisposable
     {
         if (bandPinned.IsAllocated) bandPinned.Free();
         target.Dispose();
+        (show as IDisposable)?.Dispose();
     }
 }
 

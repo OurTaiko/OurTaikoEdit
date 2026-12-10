@@ -41,6 +41,16 @@ public sealed class AppSettings
     // one that is earlier.
     [JsonPropertyName("latencyMs")] public double LatencyMs { get; set; }
 
+    // The play scene (and a video of it): whether the chart's lyric files (LYRICS) are shown and
+    // its background movie (BGMOVIE) played, and how opaque the lanes' backgrounds are over a
+    // movie, in percent (the game's own settings, and its default).
+    [JsonPropertyName("playLyrics")] public bool PlayLyrics { get; set; } = true;
+    [JsonPropertyName("playMovie")] public bool PlayMovie { get; set; } = true;
+    // Whether the play's backdrop is the game's (its files downloaded as a play needs them);
+    // off, the play scene draws its own picture of a stage.
+    [JsonPropertyName("playStage")] public bool PlayStage { get; set; } = true;
+    [JsonPropertyName("movieLaneOpacity")] public int MovieLaneOpacity { get; set; } = 40;
+
     // The last preview video exported (the export dialog's choices): its size in pixels, its
     // frames a second, how it was encoded, and the ffmpeg that did it (empty: looked for where it
     // usually is).
@@ -102,6 +112,7 @@ public sealed class AppSettings
         HitVolume = Unit(HitVolume, 0.8);
         if (HitSoundSet < 0) HitSoundSet = 0;
         LatencyMs = double.IsFinite(LatencyMs) ? Math.Clamp(Math.Round(LatencyMs), -200, 500) : 0;
+        MovieLaneOpacity = Math.Clamp(MovieLaneOpacity, 0, 100);
         // Video encoders want an even size.
         VideoWidth = Math.Clamp(VideoWidth, MinVideoSide, MaxVideoSide) & ~1;
         VideoHeight = Math.Clamp(VideoHeight, MinVideoSide, MaxVideoSide) & ~1;
@@ -140,6 +151,10 @@ public sealed class AppSettings
         HitVolume = edited.HitVolume;
         HitSoundSet = edited.HitSoundSet;
         LatencyMs = edited.LatencyMs;
+        PlayLyrics = edited.PlayLyrics;
+        PlayMovie = edited.PlayMovie;
+        PlayStage = edited.PlayStage;
+        MovieLaneOpacity = edited.MovieLaneOpacity;
         DisabledMods = edited.DisabledMods.ToList();
         Save();
     }

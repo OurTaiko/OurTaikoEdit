@@ -41,6 +41,10 @@ public partial class SettingsDialog : Dialog
         HitSetBox.ItemsSource = sets.Count > 0 ? sets : new[] { "—" };
         HitSetBox.SelectedIndex = Math.Clamp(s.HitSoundSet, 0, Math.Max(0, sets.Count - 1));
         LatencyBox.Value = (decimal)s.LatencyMs;
+        LyricsBox.IsChecked = s.PlayLyrics;
+        MovieBox.IsChecked = s.PlayMovie;
+        StageBox.IsChecked = s.PlayStage;
+        MovieLaneBox.Value = s.MovieLaneOpacity;
         // What the system says of the output device is allowed for already; the number is added to it.
         double device = Math.Round(OutputDevice.Latency * 1000);
         LatencyHintText.Text = (device > 0 ? Loc.F("LatencyDevice", device) : Loc.T("LatencyDeviceUnknown")) + " " + Loc.T("LatencyHint");
@@ -116,6 +120,10 @@ public partial class SettingsDialog : Dialog
         s.HitVolume = HitVolumeBox.Value;
         s.HitSoundSet = Math.Max(0, HitSetBox.SelectedIndex);
         s.LatencyMs = (double)(LatencyBox.Value ?? 0);
+        s.PlayLyrics = LyricsBox.IsChecked == true;
+        s.PlayMovie = MovieBox.IsChecked == true;
+        s.PlayStage = StageBox.IsChecked == true;
+        s.MovieLaneOpacity = (int)(MovieLaneBox.Value ?? 40);
         // Mods that are not there now keep their place in the list: they may be back.
         s.DisabledMods = s.DisabledMods.Where(id => !modBoxes.ContainsKey(id))
             .Concat(modBoxes.Where(b => b.Value.IsChecked != true).Select(b => b.Key)).ToList();

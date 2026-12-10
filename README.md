@@ -43,6 +43,8 @@ build/package.sh osx-arm64 dist/osx
 | OpenAL 播放 | Web Audio（`wwwroot/audio.js`、`WebAudioPlayer`），歌曲与打击音都按 AudioContext 的时钟排 |
 | ffmpeg 程序（转码） | ffmpeg.wasm（`ffmpeg-bridge.js`、`WasmFfmpeg`）：内核 @ffmpeg/core 0.12.10（约 31 MB，Brotli 后 7 MB）首次用到时从 `ourtaiko-public` 的 `edit/vendor/ffmpeg-core-0.12.10/` 取（从构建目录用相对路径，跟页面同一个来源：distrib 或国内镜像；`dotnet run` 时退回 distrib），加载器 `wwwroot/ffmpeg/` 两个小文件放在本站；Opus 用 ffmpeg 自带编码器、WebM 是 VP8（`TranscodeFormat.Wasm`） |
 | ffmpeg 编码视频 | 浏览器的 H.264 编码器（WebCodecs，`video.js`、`WebCodecsSink`），ffmpeg.wasm 只负责配上 AAC 声音、封装 MP4；没有 x264 档位和「不编码」 |
+| 背景视频（`BGMOVIE`）由 ffmpeg 解码 | 不播放（游玩场景保持舞台背景，回到编辑器时状态栏说明）；歌词照常显示 |
+| 舞台背景从 distrib 下载到应用数据目录 | 同样的代码（下载到浏览器存储里的 HOME；distrib 对任何来源都允许跨域读取），**还没有在浏览器里实际跑过**；导出视频不带 |
 | 系统的中日文字体 | 启动前取 Noto Sans SC（`ourtaiko-public` 的 `fonts/noto-sans-sc/a85815a/`，google/fonts 固定提交，Brotli 后 8.5 MB，取法同上）作回退字体（`CjkFont`） |
 | Mods 文件夹 | 只有内置的 Mod（编进来的「谱面图片导入」） |
 
@@ -62,12 +64,12 @@ build/package-web.sh dist/site                                 # 同上，只留
 build/package.sh         自包含发布并打成 .app（osx-arm64）或文件夹（win-x64），CI 与本地共用
 build/package-web.sh     发布网页版的静态网站；build/publish-web.py 把它发到 ourtaiko-public（CI 用）
 build/publish-web-vendor.py  手动运行一次：把字体、ffmpeg.wasm 内核及其源码放到 ourtaiko-public 永不修改的路径（只补缺，从不覆盖）
-external/TJAParser/      子模块，指 TJAParser 的 tag（现在 v0.20.0）
+external/TJAParser/      子模块，指 TJAParser 的 tag（现在 v0.22.0）
 src/OurTaikoEdit.Core/      项目模型、项目列表、谱面语言扩展点（IChartLanguage）与语言无关的分析模型，界面文字表（Localization）与设置（Settings），Mod 的接口与加载（Mods/）、导入器的接口（Importing/）
 src/OurTaikoEdit.Tja/       TJA 语言：分析、诊断与补全都用 TJAParser 的编辑器接口（TjaDocument、TjaAnalysis、TjaCompletion），高亮（Tja.xshd），时间轴编辑转文本编辑
 src/OurTaikoEdit.Audio/     歌曲音频：解码 OGG（NVorbis）／MP3（NLayer）／WAV，波形，OpenAL Soft 播放，游戏的 21 套打击音（HitSounds/）
-src/OurTaikoEdit.Play/      游玩的判定：OurTaikoPlay 的 PlaySession、真打计分、魂槽、分歧条件（Game/ 下拷贝，只多一个方法，见 PROVENANCE.md）
-src/OurTaikoEdit.App/       Avalonia 应用：Projects 与编辑两个场景，以及盖在编辑场景上的游玩场景；界面的颜色、图标与控件样式在 Theme/
+src/OurTaikoEdit.Play/      游玩的判定与歌词文件的读取：OurTaikoPlay 的 PlaySession、真打计分、魂槽、分歧条件、LyricFile／LyricAss／LyricText／LyricTrack（Game/ 下原样拷贝，见 PROVENANCE.md；Unity.cs 与 GameStandIns.cs 顶替它们用到的 Unity 类型和游戏的日志、读文本）
+src/OurTaikoEdit.App/       Avalonia 应用：Projects 与编辑两个场景，以及盖在编辑场景上的游玩场景；界面的颜色、图标与控件样式在 Theme/；`Media/` 是歌词与背景视频，`Stage/` 是游戏的舞台背景（otanim 读取、目录表、下载、各部件的行为）
 src/OurTaikoEdit.Mods.ChartImage/  Mod「谱面图片导入」：从谱面图片新建项目（见下文「Mod」）
 src/OurTaikoEdit.Mods.CourseVideo/ Mod「全难度同屏视频」：一首歌的所有难度同屏自动演奏的视频场景（见下文「Mod」）
 src/OurTaikoEdit.Browser/   网页版的宿主（见上文「网页版」）：入口、浏览器存储、Web Audio、ffmpeg.wasm、WebCodecs、字体
@@ -115,8 +117,12 @@ tools/ourtaikoplay-reference/ 用 OurTaikoPlay 仓库里的判定源码直接编
 
 播放按钮右边两个按钮：**从当前位置开始游玩**（F6）、**从开头开始游玩**（Shift+F6）。点了就进入游玩场景（`PlayView`＋`PlayStage`），它盖在编辑场景上面，编辑器原样留在下面（代码、撤销历史、歌曲都不动），Esc 回来。
 
-- 画面照 OurTaikoPlay 的单人演奏场景（`Play.Single`）在 1920×1080 的画布上手画，等比缩放到窗口：背景、轨道、判定圈、魂槽（50 格、过关线、满槽彩虹与魂火）、鼓与四个鼓面闪光、连击、分数、良／可／不可、判定数面板、连打与气球计数、go-go 的轨道色与火焰、分歧的路线色与标签、飞向魂槽的音符；各元素的位置、切片、时长都取自游戏的场景与动画。素材在 `Assets/Game/play/`（来源见 `Assets/Game/PROVENANCE.md`）。没有画的：舞者、名牌、连击播报、go-go 烟花、彩球（按气球计数）、结束动画。
+- 画面照 OurTaikoPlay 的单人演奏场景（`Play.Single`）在 1920×1080 的画布上手画，等比缩放到窗口：背景、轨道、判定圈、魂槽（50 格、过关线、满槽彩虹与魂火）、鼓与四个鼓面闪光、连击、分数、良／可／不可、判定数面板、连打与气球计数、go-go 的轨道色与火焰、分歧的路线色与标签、飞向魂槽的音符；各元素的位置、切片、时长都取自游戏的场景与动画。素材在 `Assets/Game/play/`（来源见 `Assets/Game/PROVENANCE.md`）。没有画的：名牌、连击播报、go-go 烟花、彩球（按气球计数）、结束动画。
 - 判定是游戏自己的（`OurTaikoEdit.Play`）：按课程的判定窗、咚咔分轨、真打计分、魂槽、按条件判定分歧。分歧缺 `#E`／`#M` 的谱面不判定，按编辑器当前的路线演奏。Tower、Dan 等课程游戏的魂槽不认，不能游玩（状态栏会说明）。
+- **歌词**（`Controls/LyricsLayer.cs`，照游戏的 `LyricsView`）：谱面头部 `LYRICS:`（或 `LYRICFILE:`，逗号分隔可写几个）指的歌词文件在谱面旁边找，格式 `.lrc`（含增强 LRC 的字级时间）、`.srt`、`.vtt`、`.ass`／`.ssa`，读取用游戏自己的代码（`OurTaikoEdit.Play` 的 `LyricFile` 等；编码规则同游戏：BOM、UTF-8、Shift-JIS）。按音乐位置画在舞台最上面：ASS 的画布缩放到 1920×1080，保留样式的颜色、字号、斜体、下划线、描边、阴影、方框（BorderStyle 3）、对齐与边距、`\pos`／`\move`、`\fad`／`\fade`，`\k`／`\kf`／`\ko` 与字级时间的卡拉 OK 由次要色变主要色（`\kf` 与字级时间从左向右扫过）；同一位置的几行照 ASS 叠放。与游戏一样不画：别的字体、粗体、旋转、裁剪、`\t`、绘图；这里另外不画字距（`\fsp`）。字体是界面的字体，不是游戏的 Resource Han Rounded。
+- **舞台背景**（`Stage/`、`Controls/StageRenderer.cs`，照游戏的 `StageView`）：背景是游戏的那一套，按谱面头部的 `SCENEPRESET:` 选（不分大小写，例如 `TOHO`、`MIKU`；只看谱面自己的头部，不找外层 box.def 的 `#SCENEPRESET`），没写或游戏里没有这个名字就每个部件各自从随机池里抽一套，每次进游玩都重新抽。七种部件都画，行为照游戏：头带与下方场景循环，过クリア线时クリア场景淡入（0.25 秒），连续 6 个不可头带变暗；舞者按魂槽上场（开场 3 人、过半第 4 人、クリア第 5 人；联动团领舞先上），跟着谱面的速度跳；台子画在舞者前面；魂槽满时出观众；每打中一下连打抛出一个连打特效（一帧最多一个）；有的预设在判定时冒出小人。素材是游戏发布在 `distrib.ourtaiko.org/stage/` 的原始 `.otanim`（目录表 `stage/bundle/2/catalog.json`、索引 `stage/otanim/index.json`，一共约 250 MB，一局用到十来个）：目录表和索引每次启动取一次并留一份在应用数据目录的 `stage/`，一局要用的文件在开始游玩时下载（4 个并行，核对大小与 SHA-256，按哈希命名、下过就不再下），进入游玩场景之前先把这一局的文件备齐：有要下载的就弹出进度对话框（已下载／共多少 MB），下完才进入，所以一进去就是带背景的；都在本机时不弹。在对话框里点取消就不等了，这一局画原来那张静态的祭典图；取不到时（离线且没下过、设置里关掉）也一样。`.otanim` 是带贴图的三角网格，Avalonia 自己的绘图接口画不了，所以这一层直接用 Skia 画（`DrawVertices`，经自定义绘制操作拿到 Avalonia 的画布）。与游戏不同的两点：游戏的背景按真实时间循环、暂停时也在动，这里跟游玩的时钟走，暂停就停；连打特效选哪一段、抛到哪里用固定的种子，所以同一局重来或导出视频时结果相同。有背景视频时不画舞台背景（与游戏相同）。
+- **背景视频**（`Media/FfmpegMovie.cs`，照游戏的 `BackgroundMovieView`）：头部 `BGMOVIE:` 指的视频在谱面旁边找，`MOVIEOFFSET:` 是视频比音乐晚开始的秒数。有视频时舞台背景换成黑底加视频（按高度铺满、居中），视频开始前是黑的，结束后停在最后一帧，轨道背景（连同路线色与 go-go 色）变成半透明（设置里的不透明度，默认 40%，与谱面的 `#LANE_ALPHA` 相乘）。解码交给 **ffmpeg**（导出视频用的那个：设置里选的、应用下载的或系统里的；没有时不播放，回到编辑器时状态栏说明）：ffmpeg 从某一帧起把画面按原始 BGRA 写到标准输出，应用留 3 帧备用，每帧取时钟所在的那一帧（第 k 帧＝k÷帧率，全片一张网格）；暂停时不取帧，ffmpeg 就停在管道上；时钟往回走或一下子走远超过 2 秒就从新位置重启 ffmpeg。游玩时最多按 720 行、60 帧／秒解码。打不开的视频照常演奏，舞台背景照旧。
+- 歌词、背景视频、游戏的舞台背景各有一个开关（设置 › 播放），关掉就不读文件、不下载。文件找不到、不是认识的歌词格式、没有 ffmpeg 时照常游玩，原因在回到编辑器后的状态栏里。
 - 按键：D、K 咔，F、J 咚；空格暂停，R 重新开始，Tab 自动演奏，Esc 回编辑器。底部有同样的按钮。
 - 从当前位置开始：从播放头前 2 秒起播，播放头之前的音符直接跳过（不判、不显示）；之前的分歧按编辑器当前的路线算，之后的照常判定。从开头开始：从第一个音符前 2 秒或歌曲开头（取较早的）起播。
 - 时钟与编辑器的播放相同：歌曲听到的位置（已含设备延迟与设置里的微调）；自动演奏的打击音提前交给播放器，落在音符的采样上；自己打的鼓声在按下时立即播放。气球吹爆、彩球打破时各响一次游戏的音效（`src/OurTaikoEdit.Audio/Effects/`，取自 OurTaikoPlay；音量同打击音，关掉 Hits 时也不响）：自动演奏时与吹爆的那一下一起提前交给播放器，自己打时在吹爆的那一下播放。
@@ -128,6 +134,8 @@ tools/ourtaikoplay-reference/ 用 OurTaikoPlay 仓库里的判定源码直接编
 
 - 可选：分辨率（4K、1440p、1080p、900p、720p、480p 或自定义，宽高取偶数，64–7680）、帧率（24、25、30、50、60、120 或自定义 1–240）、从开头或从当前位置开始、编码、并行画帧（自动、1＝不并行、2…核数）、是否带击打音、保存位置、ffmpeg 的位置。上次的分辨率、帧率、编码与并行画帧记在设置里（`videoWidth`、`videoHeight`、`videoFps`、`videoEncoding`、`videoWorkers`＝0 为自动；手选的 ffmpeg 记在 `ffmpeg`）。
 - 画面是游玩场景（`PlayStage`）的自动演奏，按视频自己的时钟逐帧画（第 k 帧＝起点＋k/帧率），不受屏幕刷新率影响；长度与游玩相同：从开始处前 2 秒到谱面结束后 2 秒。非 16:9 的尺寸两边补黑。
+- 谱面的歌词与背景视频也在视频里（同样受设置里两个开关控制）：视频每一帧都等到背景视频对应的那一帧解码出来再画，按导出的高度解码（不超过原片），用导出所选的 ffmpeg；并行画帧时每份应用各自解码自己那一段（歌词文件的内容和视频路径随 `FrameRequest` 传过去）。网页版的视频只有歌词。
+- 舞台背景也在视频里：导出前先选定这一局的背景并把文件下载好（同一个进度对话框），选定的结果（各部件的名字、文件在本机的路径）随 `FrameRequest` 传给画帧的子进程，各自从缓存读。网页版的视频用静态的祭典图（Web Worker 里没有这些文件）。
 - 声音：先不画图把同一场演奏跑一遍，记下自动演奏的每个打击音（落在音符的歌曲时刻上，与游玩场景提前交给播放器的是同一套），再把歌曲（编辑器的音量）与打击音（设置里的击打音色与音量，小音符 0.7 倍）、气球吹爆与彩球打破的音效混成立体声。
 - 编码交给 **ffmpeg**（不随应用打包）：在 PATH、`/opt/homebrew/bin`、`/usr/local/bin` 等处找，找不到要在对话框里指定。有 libx264 时用 H.264（CRF 18，速度档 x264 的 `ultrafast`…`veryslow` 可选，默认 `medium`；越快文件越大，画质相同），没有时用 MPEG-4（速度档不起作用）；音频 AAC 192k。选「不编码」时写成无压缩的 MOV（QuickTime 的未压缩 RGB 与 16 位 PCM，剪辑软件能直接读），扩展名随之改成 `.mov`，对话框会提示每分钟大约多少 GB（1080p60 约 22 GB）。导出时有进度窗口，可取消；取消或失败不留下文件。
 - 画一帧与 ffmpeg 读上一帧同时进行（两块像素缓冲交替）；要编码时帧在应用里多核转成 YUV 4:2:0（BT.709，视频范围，`Export/Yuv420.cs`）再交给 ffmpeg，文件标明 BT.709。界面线程约每 15 ms 让出一次。macOS 上导出期间告诉系统这是用户在等的工作（`BusyActivity`），窗口不在前台也不被 App Nap 降速。

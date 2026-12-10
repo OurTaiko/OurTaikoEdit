@@ -253,6 +253,17 @@ Latency,Audio latency adjustment (ms),音频延迟微调（毫秒）,オーデ�
 LatencyHint,"Raise it when notes still reach the judge before you hear them (wireless headphones), lower it when they come after.",如果音符仍然先到判定点、声音后到（比如无线耳机），就调大；反过来就调小。,音が聞こえる前に音符が判定枠に届くなら（ワイヤレスイヤホンなど）値を上げ、逆なら下げてください。
 LatencyDevice,"The output device's own latency, {0} ms by the system, is allowed for already.",输出设备自身的延迟（系统报告为 {0} 毫秒）已经自动补偿。,出力デバイス自体の遅延（システムの報告では {0} ミリ秒）は自動で補正されています。
 LatencyDeviceUnknown,The system does not say what the output device's latency is here: this is the whole of it.,这个系统上读不到输出设备的延迟：这里填的就是全部延迟。,このシステムでは出力デバイスの遅延を取得できません。ここに全体の遅延を設定します。
+PlayLyrics,Show the chart's lyrics (LYRICS) when playing,游玩时显示谱面的歌词（LYRICS）,プレイ中に譜面の歌詞（LYRICS）を表示
+PlayMovie,Play the chart's background movie (BGMOVIE) when playing,游玩时播放谱面的背景视频（BGMOVIE）,プレイ中に譜面の背景動画（BGMOVIE）を再生
+PlayStageArt,"Use the game's play backdrops (SCENEPRESET; downloaded as needed)",使用游戏的演奏背景（SCENEPRESET，按需下载）,ゲームの演奏背景を使う（SCENEPRESET、必要に応じてダウンロード）
+StageTitle,Play backdrop,演奏背景,演奏背景
+StagePreparing,Getting the backdrop…,正在准备背景…,背景を準備しています…
+StageDownloading,Downloaded {0} / {1} MB,已下载 {0} / {1} MB,{0} / {1} MB をダウンロードしました
+MovieLaneOpacity,Lane opacity over a movie (%),背景视频上轨道的不透明度（%）,動画上のレーンの不透明度（%）
+MediaNotFound,“{0}” is not beside the chart.,谱面旁边没有“{0}”。,譜面と同じ場所に「{0}」がありません。
+LyricsUnknownFormat,“{0}” is not a lyric file that can be shown ({1}).,“{0}”不是能显示的歌词文件（{1}）。,「{0}」は表示できる歌詞ファイルではありません（{1}）。
+MovieNeedsFfmpeg,The background movie needs ffmpeg: download it in the transcoder or the video export.,播放背景视频需要 ffmpeg：可以在转码或导出视频里下载。,背景動画の再生には ffmpeg が必要です。変換または動画の書き出しからダウンロードできます。
+MovieNotHere,The background movie is not played in the browser.,网页版不播放背景视频。,ブラウザー版では背景動画を再生しません。
 SettingsFile,Saved in {0},保存在 {0},保存先：{0}
 SectionMods,Mods,Mod,Mod
 ModsHint,"A mod is a folder with a mod.json in {0}. Switching one on or off takes effect the next time the app starts.",每个 Mod 是 {0} 里一个带 mod.json 的文件夹。开关在下次启动应用时生效。,Mod は {0} にある、mod.json の入ったフォルダーです。オン／オフの切り替えは次回の起動時に反映されます。

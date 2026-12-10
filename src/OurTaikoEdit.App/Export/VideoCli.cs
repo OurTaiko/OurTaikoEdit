@@ -305,6 +305,16 @@ public static class VideoCli
             AudioRate = (int)Number(asked, "--audio-rate", 48000, 0, 384000), FadeOut = Number(asked, "--fade-out", 0, 0, 60),
         };
         var scene = VideoScenes.Find(options.Scene);
+        // Media and stage assets belong to standard Play only. CourseVideo never asks the store.
+        if (options.Scene == VideoScenes.Play && !dry)
+        {
+            var mediaProblems = new List<string>();
+            var media = OurTaikoEdit.App.Media.PlayMediaSpec.Read(text, Path.GetDirectoryName(Path.GetFullPath(asked.Chart))!,
+                settings.PlayLyrics, settings.PlayMovie, settings.MovieLaneOpacity / 100.0, Ffmpeg(asked, settings), mediaProblems);
+            source = source with { Media = media };
+            if (media.Movie == null && settings.PlayStage && settings.DataFolder is { } data)
+                source = source with { Stage = await OurTaikoEdit.App.Stage.StageStore.In(data).PrepareAsync(SongInfo.Read(text).ScenePreset, cancel: cancel) };
+        }
         if (scene == null) return Fail($"There is no video scene '{options.Scene}' (there are: {string.Join(", ", VideoScenes.All.Select(s => s.Id))}).", 1, report, about);
         if (scene.Unavailable(source, options) is { } why) return Fail(why, 1, report, about);
         double loadSeconds = whole.Elapsed.TotalSeconds;

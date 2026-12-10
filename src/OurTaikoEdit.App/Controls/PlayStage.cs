@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using OurTaiko;
+using OurTaikoEdit.App.Stage;
 using OurTaikoEdit.App.Theme;
 using OurTaikoEdit.App.ViewModels;
 
@@ -86,7 +87,15 @@ public static class PlaySprites
 // over the lane (the player's panel with the drum, combo, score and judgment), then the HUD (judge
 // counter, balloon and drumroll counters, the notes flying to the gauge).
 //
-// Left out: the dancers, the nameplate, the combo announcement, go-go time's fireworks, the
+// A chart with a background movie (BGMOVIE) is shown as the game shows it (BackgroundMovieView):
+// the stage art gives way to black and the movie, which fills the height, and the lane's
+// backgrounds turn see-through. The chart's lyrics (LYRICS) are drawn over it all (LyricsLayer).
+//
+// The stage art is the game's backdrop for the chart when the play has it (StageBackdrop, drawn
+// by StageRenderer: the header, the scene, the dancers and the rest, by the chart's SCENEPRESET);
+// until its files are here, or when they cannot be had, a still picture of a stage stands in.
+//
+// Left out: the nameplate, the combo announcement, go-go time's fireworks, the
 // kusudama's own ball (it is counted as a balloon is) and the ending animation.
 public sealed class PlayStage : Control
 {
@@ -102,6 +111,18 @@ public sealed class PlayStage : Control
     TaikoChart? clocksOf;
     LaneNoteRanges? noteRanges;
     readonly Typeface heavy = new(Ui.Font, FontStyle.Normal, FontWeight.Black);
+    readonly LyricsLayer lyrics = new();
+    // The movie's frame on screen, and which frame of the movie it is.
+    Bitmap? movieFrame;
+    long movieFrameIndex = -1;
+
+    // The lyric lines drawn last (tests read them).
+    public IReadOnlyList<LyricLine> LyricsShown => lyrics.Shown;
+    // Whether a frame of the movie was drawn last.
+    public bool MovieShown { get; private set; }
+    readonly List<StageDraw> stageDraws = new();
+    // How many clips of the game's backdrop were drawn last (0: the still picture, or a movie).
+    public int StageClips { get; private set; }
 
     static readonly IBrush Backdrop = new SolidColorBrush(Color.Parse("#A52C24"));
     static readonly IBrush BarLine = new SolidColorBrush(Color.FromArgb(89, 255, 255, 255));
@@ -134,6 +155,9 @@ public sealed class PlayStage : Control
         base.OnDetachedFromVisualTree(e);
         back?.Dispose(); front?.Dispose();
         back = front = null;
+        movieFrame?.Dispose();
+        movieFrame = null;
+        movieFrameIndex = -1;
     }
 
     public override void Render(DrawingContext ctx)
@@ -166,7 +190,7 @@ public sealed class PlayStage : Control
 
     void PrepareLayers(PlayViewModel p, PixelSize pixels)
     {
-        string of = $"{p.Title}\n{p.Subtitle}\n{p.Chart.Course}\n{p.Auto}";
+        string of = $"{p.Title}\n{p.Subtitle}\n{p.Chart.Course}\n{p.Auto}\n{HasMovie(p)}\n{p.Stage != null}";
         if (pixels != wanted) { wanted = pixels; wantedFor = back == null ? 100 : 0; }
         else wantedFor++;
         bool current = back != null && back.PixelSize == pixels && layersOf == of;
@@ -195,13 +219,21 @@ public sealed class PlayStage : Control
         return PlaySprites.Freeze(layer);
     }
 
+    // Whether the play has a movie to show: the stage art is hidden for it (a movie that cannot
+    // be played gives the stage art back).
+    static bool HasMovie(PlayViewModel p) => p.Media?.Movie is { Failed: false };
+
+    // The stage art and the song's title; over a movie, the title alone.
     void DrawBack(DrawingContext ctx, PlayViewModel p)
     {
-        ctx.FillRectangle(Backdrop, new Rect(0, 0, StageWidth, StageHeight));
-        for (int i = 0; i < 4; i++) Image(ctx, "background/header", 496 * i, 0, 496, 276);
-        Image(ctx, "background/festival", 0, 540, 1920, 540);
-        Image(ctx, "background/festival_lights", 0, 540, 1920, 540);
-        Image(ctx, "background/footer", 0, 984, 1920, 96);
+        if (!HasMovie(p) && p.Stage == null)
+        {
+            ctx.FillRectangle(Backdrop, new Rect(0, 0, StageWidth, StageHeight));
+            for (int i = 0; i < 4; i++) Image(ctx, "background/header", 496 * i, 0, 496, 276);
+            Image(ctx, "background/festival", 0, 540, 1920, 540);
+            Image(ctx, "background/festival_lights", 0, 540, 1920, 540);
+            Image(ctx, "background/footer", 0, 984, 1920, 96);
+        }
         Outlined(ctx, p.Title, 1878, 27, 72, 57);
         Outlined(ctx, p.Subtitle.TrimStart('-', '+'), 1878, 102, 48, 33);
     }
@@ -244,13 +276,24 @@ public sealed class PlayStage : Control
         var shift = JudgeShift.At(chart.JudgeMoves, now);
         double jx = JudgeX + shift.X, jy = JudgeY + shift.Y;
 
-        // ---- The stage art.
+        // ---- The stage art, or the chart's movie on black.
+        bool movie = HasMovie(p);
+        if (movie) DrawMovie(ctx, p);
+        else MovieShown = false;
+        stageDraws.Clear();
+        if (!movie && p.Stage is { } backdrop)
+        {
+            ctx.FillRectangle(Brushes.Black, Stage);
+            backdrop.Draws(stageDraws);
+            StageRenderer.Draw(ctx, stageDraws, Stage);
+        }
+        StageClips = stageDraws.Count;
         if (back != null) ctx.DrawImage(back, Stage);
         else DrawBack(ctx, p);
 
         // ---- The lane: its background under #LANE_ALPHA with the route's and go-go time's tints.
         var gogo = session.GogoStateAt(now);
-        double laneAlpha = Math.Clamp(session.LaneAlphaAt(now), 0, 1);
+        double laneAlpha = Math.Clamp(session.LaneAlphaAt(now), 0, 1) * (movie ? p.Media!.MovieLaneAlpha : 1);
         using (laneAlpha < 1 ? ctx.PushClip(new Rect(496, LaneTop, 1424, 264)) : default)
         using (laneAlpha < 1 ? ctx.PushOpacity(laneAlpha) : default)
         {
@@ -328,6 +371,34 @@ public sealed class PlayStage : Control
         DrawJudgeCounter(ctx, session);
         DrawBalloon(ctx, p, now, shift.X, shift.Y);
         DrawFlying(ctx, p, now);
+
+        // ---- The song's lyrics, on the music's clock.
+        lyrics.Draw(ctx, p.Media?.Lyrics, now);
+    }
+
+    // BackgroundMovieView: black until the movie starts, then its frames filling the height (a
+    // narrower movie shows black at the sides), the last one staying after it ends.
+    void DrawMovie(DrawingContext ctx, PlayViewModel p)
+    {
+        ctx.FillRectangle(Brushes.Black, Stage);
+        var frame = p.Media!.Movie!.FrameAt(p.MovieTime, p.MovieWaits);
+        MovieShown = frame != null;
+        if (frame == null) return;
+        if (movieFrame == null || frame.Index != movieFrameIndex || movieFrame.PixelSize != new PixelSize(frame.Width, frame.Height))
+        {
+            // A picture of its own for each frame: the one before may still be on its way to the screen.
+            movieFrame?.Dispose();
+            var pinned = System.Runtime.InteropServices.GCHandle.Alloc(frame.Pixels, System.Runtime.InteropServices.GCHandleType.Pinned);
+            try
+            {
+                movieFrame = new Bitmap(PixelFormats.Bgra8888, AlphaFormat.Opaque, pinned.AddrOfPinnedObject(), new PixelSize(frame.Width, frame.Height),
+                    new Vector(96, 96), frame.Width * 4);
+            }
+            finally { pinned.Free(); }
+            movieFrameIndex = frame.Index;
+        }
+        double width = StageHeight * frame.Width / frame.Height;
+        ctx.DrawImage(movieFrame, new Rect((StageWidth - width) / 2, 0, width, StageHeight));
     }
 
     // The route's label at the lane's right end, and the level-up or level-down badge of a change.

@@ -110,7 +110,7 @@ sealed class PlayScene : IVideoScene
 
 // The play for a video: no device, the song "playing" on the video's clock, and the hit sounds
 // asked for written down at the song time they would be heard at.
-sealed class PlayShow : IVideoShow
+sealed class PlayShow : IVideoShow, IDisposable
 {
     readonly PlayViewModel play;
     readonly RecordingPlayer player;
@@ -123,9 +123,12 @@ sealed class PlayShow : IVideoShow
         double songLength = source.SongLength > 0 ? source.SongLength : double.MaxValue;
         player = new RecordingPlayer(() => begin + now, songLength);
         var (made, error) = PlayViewModel.Create(source.Chart, source.Title, source.Subtitle, options.FromPlayhead ? source.Playhead : null,
-            source.Route, player, latency: 0, options.HitSounds, back: () => { }, seconds: () => now);
+            source.Route, player, latency: 0, options.HitSounds, back: () => { }, seconds: () => now,
+            media: options.DrawMedia ? source.Media?.Open(options.Height) : null,
+            stage: options.DrawMedia && source.Stage != null ? OurTaikoEdit.App.Stage.StageBackdrop.Load(source.Stage) : null);
         if (made == null) throw new VideoExportException(error ?? "");
         play = made;
+        play.MovieWaits = true;
         Begin = begin = play.Time;
         play.Auto = true;
     }
@@ -142,6 +145,7 @@ sealed class PlayShow : IVideoShow
     }
 
     public JsonObject Describe() => new() { ["courses"] = new JsonArray(PlayResults.Of(play)) };
+    public void Dispose() => play.Media?.Dispose();
 }
 
 // A play's results as a report has them: what the judge counted, and the routes it took.

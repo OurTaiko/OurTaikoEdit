@@ -2,6 +2,8 @@ using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OurTaiko;
+using OurTaikoEdit.App.Media;
+using OurTaikoEdit.App.Stage;
 using OurTaikoEdit.Audio;
 using OurTaikoEdit.Core.Localization;
 
@@ -43,6 +45,23 @@ public sealed partial class PlayViewModel : ViewModelBase
     public PlaySession Session { get; private set; }
     // Whether the notes passed over at the start are hidden (a play from a place of the chart).
     public bool HidesSkipped => from != null;
+
+    // The chart's lyrics and background movie (null: it has neither, or they are turned off). The
+    // play's own: closed when the play goes back to the editor.
+    public PlayMedia? Media { get; }
+    // Where the movie is now, seconds into it (before 0 it has not started).
+    public double MovieTime => Time - (Media?.MovieOffset ?? 0);
+    // The play backdrop as the game draws it (the chart's SCENEPRESET, or sets drawn at random);
+    // null: the stage draws its own picture of one.
+    public StageBackdrop? Stage { get; }
+
+    // PlayerLane.MissStreak: 不可 in a row (a drumroll or balloon hit neither adds to it nor ends it);
+    // from MissStreakDark the header is drawn dark.
+    int missStreak;
+    const int MissStreakDark = 6;
+
+    // A video being exported waits for each frame of the movie; a play shows the one it has.
+    public bool MovieWaits { get; set; }
 
     // The chart's time now, as the song is heard.
     public double Time { get; private set; }
@@ -109,9 +128,9 @@ public sealed partial class PlayViewModel : ViewModelBase
     bool nextAutoRight = true, lastKa;
 
     PlayViewModel(TaikoChart chart, string title, string subtitle, double? from, BranchRoute route, IAudioPlayer? player, double latency,
-        bool hitSounds, Action back, Func<double>? seconds, PlayBounds? bounds)
+        bool hitSounds, Action back, Func<double>? seconds, PlayBounds? bounds, PlayMedia? media, StageBackdrop? stage)
     {
-        Chart = chart; Title = title; Subtitle = subtitle;
+        Chart = chart; Title = title; Subtitle = subtitle; Media = media; Stage = stage;
         this.bounds = bounds;
         this.from = from; this.route = route; this.player = player; this.latency = latency; this.back = back;
         this.hitSounds = hitSounds;
@@ -129,13 +148,13 @@ public sealed partial class PlayViewModel : ViewModelBase
     // played. `route`: the route a branch without all three routes is played on, and the one the
     // branches before the starting place are taken to have chosen.
     public static (PlayViewModel? Play, string? Error) Create(TaikoChart chart, string title, string subtitle, double? from, BranchRoute route,
-        IAudioPlayer? player, double latency, bool hitSounds, Action back, Func<double>? seconds = null, PlayBounds? bounds = null)
+        IAudioPlayer? player, double latency, bool hitSounds, Action back, Func<double>? seconds = null, PlayMedia? media = null, StageBackdrop? stage = null, PlayBounds? bounds = null)
     {
-        try { return (new PlayViewModel(chart, title, subtitle, from, route, player, latency, hitSounds, back, seconds, bounds), null); }
+        try { return (new PlayViewModel(chart, title, subtitle, from, route, player, latency, hitSounds, back, seconds, bounds, media, stage), null); }
         // The game's score (the parser's ShinuchiScoring) and soul gauge know the five courses only
         // (not Tower or Dan), and a branch without all its routes is played on a fixed one only.
-        catch (NotSupportedException e) { return (null, e.Message); }
-        catch (ArgumentException e) when (e.ParamName == "chart" && SongInfo.DifficultyOf(chart.Course) == null) { return (null, e.Message); }
+        catch (NotSupportedException e) { media?.Dispose(); return (null, e.Message); }
+        catch (ArgumentException e) when (e.ParamName == "chart" && SongInfo.DifficultyOf(chart.Course) == null) { media?.Dispose(); return (null, e.Message); }
     }
 
     PlaySession NewSession()
@@ -183,6 +202,8 @@ public sealed partial class PlayViewModel : ViewModelBase
         JudgedAt = StruckAt = GaugeChangedAt = BalloonHitAt = BalloonPoppedAt = RollHitAt = ComboAt = AnnouncedAt = LaneRouteAt = double.NegativeInfinity;
         Flying.Clear();
         GaugeBefore = 0; Balloon = Roll = -1; RollHits = BalloonLeft = Announced = 0;
+        missStreak = 0;
+        Stage?.Restart();
         Time = frozen = clockFrom = Begin;
         LaneRoute = LaneRouteBefore = Session.DisplayBranchAt(Time);
         clockStart = seconds();
@@ -225,6 +246,8 @@ public sealed partial class PlayViewModel : ViewModelBase
         }
         if (Auto) SoundAhead(Time);
         Session.Advance(Time, Auto);
+        Stage?.Advance(Time, Session.BpmAt(Time), new StagePlayer(Session.IsClear, Session.IsGaugeFull, missStreak >= MissStreakDark,
+            Session.GaugePoints / (SoulGauge.MaximumPoints * Session.ClearThreshold)));
         var shown = Session.DisplayBranchAt(Time);
         if (shown != LaneRoute) { LaneRouteBefore = LaneRoute; LaneRoute = shown; LaneRouteAt = Time; }
         Flying.RemoveAll(f => Time - f.At > 1);
@@ -269,6 +292,7 @@ public sealed partial class PlayViewModel : ViewModelBase
         Session.Judged -= OnJudged;
         Session.BranchSelected -= OnBranch;
         if (player?.IsPlaying == true) player.Pause();
+        Media?.Dispose();
         back();
     }
 
@@ -313,8 +337,16 @@ public sealed partial class PlayViewModel : ViewModelBase
             return false;
         }
         int hits = Session.AutoLongHitsBy(i, to);
-        while (aheadStrikes[i] < hits) Strike(i, note, Session.AutoLongHitTime(i, aheadStrikes[i]));
+        while (aheadStrikes[i] < hits) Strike(i, note, AutoLongHitTime(note, aheadStrikes[i]));
         return to < note.EndTime && !(note.Kind == NoteKind.Balloon && aheadStrikes[i] >= note.BalloonHits);
+    }
+
+    // When auto play makes hit `k` (from 0) on a long note: evenly, from where the play meets it
+    // (PlaySession.AutoLongHits counts them the same way).
+    double AutoLongHitTime(ChartNote note, int k)
+    {
+        double start = Math.Max(note.Time, from ?? double.NegativeInfinity);
+        return start + k / PlaySession.AutoLongRate(note, start);
     }
 
     void Strike(int i, ChartNote note, double at)
@@ -335,6 +367,10 @@ public sealed partial class PlayViewModel : ViewModelBase
     {
         var note = Chart.Notes[index];
         double time = Time;
+        if (result == Judgment.Bad) missStreak++;
+        else if (result != Judgment.Roll) missStreak = 0;
+        if (result == Judgment.Roll && note.IsDrumroll) Stage?.DrumrollHit();
+        if (result != Judgment.Roll) Stage?.Judged(result == Judgment.Bad, Session.BpmAt(time));
         if (result != Judgment.Roll)
         {
             GaugeBefore = shownGauge;

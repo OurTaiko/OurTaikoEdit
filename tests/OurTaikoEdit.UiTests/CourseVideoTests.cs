@@ -66,6 +66,43 @@ public class CourseVideoTests
     static string[] Courses(CourseShow show) => show.Lanes.Select(l => l.Course.Name).ToArray();
 
     [Fact]
+    public void AutoLongHitTimesMatchEveryThirtyHzRollStrike()
+    {
+        var (show, _) = Run("TITLE:Roll\nBPM:120\nCOURSE:Oni\nLEVEL:5\n#START\n5008,\n#END\n", hits: true);
+        var play = Assert.Single(show.Lanes).Play!;
+        Assert.Equal(30, PlaySession.AutoRollRate);
+        Assert.Equal(play.Session.Rolls, show.Hits.Count);
+        for (int k = 0; k < show.Hits.Count; k++)
+        {
+            Assert.Equal(play.Session.AutoLongHitTime(0, k), show.Hits[k].At, 8);
+            if (k > 0) Assert.Equal(1.0 / 30, show.Hits[k].At - show.Hits[k - 1].At, 8);
+        }
+    }
+
+    [AvaloniaFact]
+    public void CourseVideoIgnoresPlayMediaAndItsWorkerKeepsAllSceneFields()
+    {
+        var media = new OurTaikoEdit.App.Media.PlayMediaSpec([], "not-a-movie.mp4", 0, "not-ffmpeg", 0.4);
+        var source = Source(Text) with { Media = media, SongSeconds = 42 };
+        var options = Options("courses=oni;info=off", hits: true);
+        var request = FrameRequest.Of(new FrameJob(source, options, 320, 180, 1, false, null!, null, default))! with { Yuv = true, Language = "zh" };
+        string json = System.Text.Json.JsonSerializer.Serialize(request, FrameJson.Default.FrameRequest);
+        var told = System.Text.Json.JsonSerializer.Deserialize(json, FrameJson.Default.FrameRequest)!;
+        Assert.Equal(options.Scene, told.Scene);
+        Assert.Equal(options.SceneArgs, told.SceneArgs);
+        Assert.Equal(42, told.SongSeconds);
+        Assert.Equal("zh", told.Language);
+        Assert.True(told.Yuv);
+        Assert.Equal(media.Movie, told.Media!.Movie);
+        Assert.Equal(media.Ffmpeg, told.Media.Ffmpeg);
+        Assert.Equal(media.Lyrics, told.Media.Lyrics);
+        var (frames, error) = told.Open();
+        Assert.True(frames != null, error);
+        using (frames)
+        using (var png = new MemoryStream()) frames!.SaveNext(png);
+    }
+
+    [Fact]
     public void TheModAddsItsSceneToWhatAVideoShows()
     {
         Assert.NotNull(VideoScenes.Find(VideoScenes.Play));
@@ -135,7 +172,7 @@ public class CourseVideoTests
     {
         double now = 0;
         var (play, error) = PlayViewModel.Create(chart, "", "", null, BranchRoute.Normal, null, 0, false, () => { }, () => now,
-            forced == null ? null : new PlayBounds(Forced: forced));
+            bounds: forced == null ? null : new PlayBounds(Forced: forced));
         Assert.Null(error);
         play!.Auto = true;
         for (int k = 0; !play.Finished; k++)
