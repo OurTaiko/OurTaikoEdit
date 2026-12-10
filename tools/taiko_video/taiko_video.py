@@ -717,7 +717,10 @@ def cmd_export(a) -> int:
     renderer = renderer_identity(info)
     charts = find_charts(a.paths)
     settings.out.mkdir(parents=True, exist_ok=True)
-    print(f"{len(charts)} chart(s); app {renderer['app']}; encoder {info.get('hardwareEncoder') or info.get('softwareEncoder')}"
+    # A preset (ultrafast … slow) is x264's; "hardware" is the graphics card's encoder, or x264 without one.
+    software = info.get("softwareEncoder") or "libx264"
+    encoder = (info.get("hardwareEncoder") or software) if settings.encoding == "hardware" else software
+    print(f"{len(charts)} chart(s); app {renderer['app']}; encoder {encoder}"
           f" ({settings.encoding}); {settings.width}x{settings.height}@{settings.fps}")
     if settings.per_course:
         import multipart

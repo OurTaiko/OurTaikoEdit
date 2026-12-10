@@ -12,7 +12,9 @@ using OurTaiko;
 // compiled from the game's checkout), alone, frame by frame as the game's play scene advances it,
 // and what it ends with written as JSON lines. With --against, the all-courses video's report
 // (OurTaikoEdit --export-video --report, a dry run is enough) is checked course by course against
-// these results; any difference is printed and the exit code is 1.
+// these results; any difference is printed and the exit code is 1. --against may be given more
+// than once: the videos of a song's courses made one by one (taiko_video.py export --per-course)
+// have a report each, and a course is checked against the report that shows it, on its clock.
 static class Program
 {
     static readonly string[] Compared =
@@ -22,14 +24,14 @@ static class Program
     {
         Console.OutputEncoding = new UTF8Encoding(false);
         var charts = new List<string>();
-        string against = null;
+        var against = new List<string>();
         double fps = 60;
         BranchRoute? forced = null;
         for (int i = 0; i < args.Length; i++)
         {
             switch (args[i])
             {
-                case "--against": against = args[++i]; break;
+                case "--against": against.Add(args[++i]); break;
                 case "--fps": fps = double.Parse(args[++i], CultureInfo.InvariantCulture); break;
                 case "--route": forced = Enum.Parse<BranchRoute>(args[++i], true); break;
                 default: charts.Add(args[i]); break;
@@ -37,30 +39,45 @@ static class Program
         }
         if (charts.Count == 0)
         {
-            Console.Error.WriteLine("usage: OurTaikoPlayReference <chart.tja>... [--fps 60] [--route normal|expert|master] [--against report.json]");
+            Console.Error.WriteLine("usage: OurTaikoPlayReference <chart.tja>... [--fps 60] [--route normal|expert|master] [--against report.json]...");
             return 2;
         }
 
-        JsonObject report = against == null ? null : JsonNode.Parse(File.ReadAllText(against))!.AsObject();
-        JsonObject show = report?["show"]?.AsObject() ?? report;
-        if (show != null && show["courses"] == null)
+        var shows = new List<JsonObject>();
+        foreach (string file in against)
         {
-            Console.Error.WriteLine($"{against} is not a report of the all-courses scene: {report?["error"]}");
-            return 2;
+            JsonObject report = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+            JsonObject shown = report["show"]?.AsObject() ?? report;
+            if (shown["courses"] == null)
+            {
+                Console.Error.WriteLine($"{file} is not a report of the all-courses scene: {report["error"]}");
+                return 2;
+            }
+            shows.Add(shown);
         }
         int differences = 0, compared = 0;
         foreach (string path in charts)
         {
             string text = Read(path);
             var info = SongInfo.Read(text);
-            // The video's clock when it is given (so both play the same frames), else the game's own.
-            double? begin = show?["begin"]?.GetValue<double>(), end = show?["end"]?.GetValue<double>();
             foreach (var difficulty in new[] { Difficulty.Ura, Difficulty.Oni, Difficulty.Hard, Difficulty.Normal, Difficulty.Easy })
             {
                 var block = info.Block(difficulty, "single");
                 if (block == null || !block.HasNotes) continue;
                 // As the game's SongDefinition.ParseBlock: the block's own COURSE and side.
                 var chart = TjaParser.Parse(text, block.Course, block.Side);
+                // The report that shows this course, and the lane it has there.
+                JsonNode theirs = null;
+                JsonObject show = shows.Count > 0 ? shows[0] : null;
+                foreach (var candidate in shows)
+                {
+                    var lane = candidate["courses"]!.AsArray().FirstOrDefault(c => (string)c!["difficulty"] == SongInfo.CourseName(difficulty));
+                    if (lane == null) continue;
+                    theirs = lane; show = candidate;
+                    break;
+                }
+                // The video's clock when it is given (so both play the same frames), else the game's own.
+                double? begin = show?["begin"]?.GetValue<double>(), end = show?["end"]?.GetValue<double>();
                 var result = Play(chart, forced, fps, begin, end);
                 result["chart"] = Path.GetFileName(path);
                 result["course"] = SongInfo.CourseName(difficulty);
@@ -68,7 +85,6 @@ static class Program
                 Console.WriteLine(result.ToJsonString());
                 if (show == null) continue;
 
-                var theirs = show["courses"]!.AsArray().FirstOrDefault(c => (string)c!["difficulty"] == SongInfo.CourseName(difficulty));
                 if (theirs == null)
                 {
                     Console.WriteLine($"DIFF {SongInfo.CourseName(difficulty)}: no lane in the video");
@@ -85,7 +101,7 @@ static class Program
                 }
             }
         }
-        if (show != null)
+        if (shows.Count > 0)
             Console.WriteLine(differences == 0 ? $"SAME: {compared} course(s), {Compared.Length} results each" : $"DIFFERENT: {differences} difference(s)");
         return differences == 0 ? 0 : 1;
     }

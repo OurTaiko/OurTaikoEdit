@@ -481,6 +481,9 @@ def compose_cover(ffmpeg: str, still: Path, cover: Path, title: str, font: str, 
     caption. Words are read from files beside the filter (no escaping of what a title has).
     Returns "" or what went wrong."""
     work.mkdir(parents=True, exist_ok=True)
+    # ffmpeg runs in `work` (the words' files are named from there), so the picture's own paths
+    # must not be read from there: an --out given as "../out" is one.
+    still, cover = still.resolve(), cover.resolve()
     lines, size = title_lines(title)
     step = int(size * 1.18)
     block = step * len(lines)
@@ -523,7 +526,8 @@ def make_cover(job: SongBatchJob, plan: dict, settings: tv.Settings, renderer: d
     courses = [[c["course"], c["hash"], c["level"]] for c in plan["courses"] if c["hash"]]
     key = cover_key(job.title, courses, audio_hash, renderer, settings, font)
     state = read_json(folder / "state.json")
-    if not settings.force and state and state.get("key") == key and cover.is_file() and cover.stat().st_size == state.get("bytes"):
+    if (not settings.force and state and state.get("key") == key and state.get("words") and cover.is_file()
+            and cover.stat().st_size == state.get("bytes")):
         job.cover = "up to date"
         return state
     stills = folder / "stills"
@@ -546,18 +550,19 @@ def make_cover(job: SongBatchJob, plan: dict, settings: tv.Settings, renderer: d
     else:
         problem = "no font with Chinese and Japanese letters was found (--cover-font): the cover has no words"
     if not words:
-        # The still alone is still a cover of the song; that it has no words is said.
+        # The still alone is left there to be seen, but it is not the song's cover: a cover says
+        # the song's name. It has no key, so the next run makes it again, and the post is not ready.
         os.replace(shot, cover)
         log.write(f"cover: {problem}\n")
     shutil.rmtree(stills, ignore_errors=True)
     shutil.rmtree(folder / "work", ignore_errors=True)
-    state = {"schemaVersion": PACK_SCHEMA, "key": key, "made": now(), "file": cover.name, "bytes": cover.stat().st_size,
+    state = {"schemaVersion": PACK_SCHEMA, "key": key if words else "", "made": now(), "file": cover.name, "bytes": cover.stat().st_size,
              "sha256": tv.sha256_file(cover), "template": COVER_TEMPLATE, "width": COVER_SIZE[0], "height": COVER_SIZE[1],
              "atSeconds": at, "courses": [c[0] for c in courses], "words": words, "font": Path(font).name if font else None}
     if problem:
-        state["problem"] = problem
+        state["problem"] = state["error"] = problem
     write_json(folder / "state.json", state)
-    job.cover = "made"
+    job.cover = "made" if words else "failed"
     return state
 
 
@@ -619,7 +624,7 @@ def write_package(job: SongBatchJob, plan: dict, states: dict, cover: dict, sett
         "chart": {"path": str(song.chart.resolve()), "sha256": hashes["chart"], "sharedLines": hashes["shared"],
                   "courseLines": hashes["sources"]},
         "audio": {"path": str(song.audio.resolve()) if song.audio else None, "sha256": hashes["audio"], "seconds": plan.get("songSeconds")},
-        "versions": info.get("versions"), "renderer": renderer,
+        "versions": {**(info.get("versions") or {}), "tjaParserPackage": parser_package()}, "renderer": renderer,
         "output": {"width": settings.width, "height": settings.height, "fps": settings.fps, "encoding": settings.encoding,
                    "audio": settings.audio, "audioRate": 48000, "route": settings.route, "end": settings.end,
                    "language": settings.language, "info": settings.info},
@@ -629,6 +634,13 @@ def write_package(job: SongBatchJob, plan: dict, states: dict, cover: dict, sett
         "diagnostics": plan.get("diagnostics", []),
     }
     write_json(folder / "manifest.json", manifest)
+
+
+def parser_package() -> str | None:
+    """TJAParser's own version (its package.json), when the tool is run from the repository the
+    app was built in: the app's assemblies carry a build id, not the parser's release number."""
+    package = read_json(Path(__file__).resolve().parents[2] / "external" / "TJAParser" / "package.json")
+    return (package or {}).get("version")
 
 
 def forget_gone_courses(job: SongBatchJob) -> None:
@@ -756,7 +768,7 @@ def export_song(job: SongBatchJob, settings: tv.Settings, renderer: dict, info: 
         except Exception as e:   # the cover's failure is not the videos'
             job.cover, cover = "failed", {"key": "", "error": f"{type(e).__name__}: {e}"}
             log.write(f"cover: {cover['error']}\n")
-        reporter.say(f"    cover: {job.cover}" + (f" ({cover.get('error') or cover.get('problem')})" if cover.get("error") or cover.get("problem") else ""))
+        reporter.say(f"    cover: {job.cover}" + (f" ({cover['error']})" if cover.get("error") else ""))
         write_package(job, plan, states, cover, settings, renderer, info, hashes)
         done = sum(c.status == READY for c in job.courses)
         if done == len(job.courses) and cover.get("key"):
@@ -766,7 +778,7 @@ def export_song(job: SongBatchJob, settings: tv.Settings, renderer: dict, info: 
         else:
             job.status = PARTIAL
             lacking = [c.difficulty for c in job.courses if c.status != READY]
-            job.reason = "without " + "、".join(lacking) if lacking else "the cover was not made"
+            job.reason = "without " + "、".join(lacking) if lacking else f"the cover was not made: {cover.get('error') or 'no cover'}"
 
 
 def export_per_course(charts: list[Path], settings: tv.Settings, renderer: dict, info: dict) -> int:

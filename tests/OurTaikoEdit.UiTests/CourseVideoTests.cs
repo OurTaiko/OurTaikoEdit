@@ -324,7 +324,7 @@ public class CourseVideoTests
         SameResults(plain.Lanes[0].Play!, hands.Lanes[0].Play!, "Normal");
         Assert.Equal(0, hands.Lanes[0].Play!.Session.Bad);
         Assert.Equal(notes.Count(n => !n.IsLong), hands.Lanes[0].Play!.Session.Good);
-        Assert.Empty(hands.Describe()["courses"]![0]!["diagnostics"]!.AsArray().Where(d => (string)d!["code"]! == "PARSER"));
+        Assert.DoesNotContain(hands.Describe()["courses"]![0]!["diagnostics"]!.AsArray(), d => (string)d!["code"]! == "PARSER");
 
         // Every frame of the lane is the frame of the same chart written with 3 and 4.
         Assert.Equal(plainFrames, handFrames);

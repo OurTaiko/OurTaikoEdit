@@ -10,6 +10,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -472,8 +473,37 @@ class APerCourseBatch(unittest.TestCase):
         self.assertEqual(len(manifest["chart"]["sha256"]), 64)
         self.assertEqual(len(manifest["audio"]["sha256"]), 64)
         self.assertIn("OurTaiko.TjaParser", manifest["versions"]["assemblies"])
+        self.assertRegex(manifest["versions"]["tjaParserPackage"], r"^\d+\.\d+\.\d+$")
         self.assertEqual((manifest["cover"]["file"], manifest["cover"]["width"], manifest["cover"]["height"]), ("cover.png", 1920, 1080))
+        self.assertEqual((manifest["cover"]["words"], manifest["cover"].get("problem")), (True, None))
         return where, upload, manifest
+
+    def test_a_cover_says_the_songs_name_or_the_post_is_not_ready(self) -> None:
+        """An --out that is not a whole path is as good as one that is; a cover without its words is not a cover."""
+        here = os.getcwd()
+        os.chdir(self.dir)
+        try:
+            out = Path("out-beside") / ".." / "out-beside"
+            code, batch = self.export(paths=[self.songs / "single"], out=out)
+            self.assertEqual((code, batch["counts"], batch["videos"]), (0, {"ready": 1}, {"made": 1}), batch["said"])
+            where, _, manifest = self.check_package(batch, "single", ["Oni"], "Single")
+            plain = (where / "cover.png").read_bytes()
+
+            # No font for the words: the still is left to be seen, and the post waits for its cover.
+            code, batch = self.export("--cover-font", "no-such-font.ttf", paths=[self.songs / "single"], out=out)
+            song = self.of(batch, "single")
+            self.assertEqual((code, song["status"], song["cover"], batch["videos"]), (1, "partial", "failed", {"up to date": 1}))
+            self.assertIn("--cover-font", song["reason"])
+            _, upload, manifest = self.package(batch, "single")
+            self.assertEqual((upload["status"], upload["coverage"]["complete"], manifest["cover"]["words"]), ("partial", False, False))
+            self.assertNotEqual((where / "cover.png").read_bytes(), plain)
+
+            # With a font again the cover is made again, and the video is not.
+            code, batch = self.export(paths=[self.songs / "single"], out=out)
+            self.assertEqual((code, self.of(batch, "single")["cover"], batch["videos"]), (0, "made", {"up to date": 1}))
+            self.check_package(batch, "single", ["Oni"], "Single")
+        finally:
+            os.chdir(here)
 
     def test_a_batch_makes_a_package_a_song_and_keeps_what_is_good(self) -> None:
         code, batch = self.export()
@@ -544,6 +574,7 @@ class APerCourseBatch(unittest.TestCase):
         # -- The Oni chart alone changes: the Oni video alone is made again.
         path = self.songs / "five" / "song.tja"
         original = path.read_text(encoding="utf-8")
+        self.addCleanup(path.write_text, original, encoding="utf-8")   # the other tests have the song as it was
         path.write_text(original.replace("1111222211112222,", "1111222211112221,"), encoding="utf-8")
         code, batch = self.export(paths=[self.songs / "five"])
         self.assertEqual([(c["course"], c["outcome"]) for c in self.of(batch, "five")["courses"]],
