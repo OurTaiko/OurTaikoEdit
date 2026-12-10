@@ -355,7 +355,9 @@ def part_valid(state: dict | None, parts: Path, key: str) -> bool:
         return False
     video = parts / state["file"]
     try:
-        return video.is_file() and video.stat().st_size == state.get("bytes")
+        return (video.is_file() and video.stat().st_size == state.get("bytes")
+                and tv.sha256_file(video) == state.get("sha256")
+                and state.get("validation", {}).get("ok") is True)
     except OSError:
         return False
 
@@ -391,6 +393,11 @@ def render_course(job: SongBatchJob, course: CourseExportJob, settings: tv.Setti
             checked["checks"].append({"check": "one lane, this course's", "ok": shown == [course.course], "detail": shown})
             checked["checks"].append({"check": "hit sounds of this course or none",
                                       "ok": heard == (course.course if settings.audio == "hits:top" else None), "detail": heard})
+            # A device can disappear between planning and rendering. Never publish a video
+            # under a cache identity for a different encoder; a fresh invocation reprobes it.
+            checked["checks"].append({"check": "encoder matches production identity",
+                                      "ok": not settings.production_identity or report["encoder"] == settings.production_identity["encoder"],
+                                      "detail": report["encoder"]})
             checked["ok"] = all(c["ok"] for c in checked["checks"])
             write_json(folder / "validation.json", checked)
             if checked["ok"]:
@@ -421,6 +428,7 @@ def render_course(job: SongBatchJob, course: CourseExportJob, settings: tv.Setti
     played = next(c for c in report["show"]["courses"] if not c.get("empty"))
     state = {
         "schemaVersion": PACK_SCHEMA, "course": course.course, "key": course.key, "validated": True, "made": now(),
+        "productionIdentity": settings.production_identity, "validatorIdentity": settings.validator_identity,
         "chartHash": played["hash"], "level": course.level, "file": name, "bytes": size, "sha256": digest_,
         "video": checked["video"], "audioStream": checked["audio"], "validation": {"ok": True, "checks": checked["checks"]},
         "frames": report["frames"], "videoSeconds": report["seconds"], "begin": report.get("begin"),
@@ -527,7 +535,7 @@ def make_cover(job: SongBatchJob, plan: dict, settings: tv.Settings, renderer: d
     key = cover_key(job.title, courses, audio_hash, renderer, settings, font)
     state = read_json(folder / "state.json")
     if (not settings.force and state and state.get("key") == key and state.get("words") and cover.is_file()
-            and cover.stat().st_size == state.get("bytes")):
+            and cover.stat().st_size == state.get("bytes") and tv.sha256_file(cover) == state.get("sha256")):
         job.cover = "up to date"
         return state
     stills = folder / "stills"
@@ -613,6 +621,7 @@ def write_package(job: SongBatchJob, plan: dict, states: dict, cover: dict, sett
             row.update({"file": f"parts/{state['file']}", "bytes": state.get("bytes"), "sha256": state.get("sha256"),
                         "stale": not current, "madeWithKey": state.get("key"), "made": state.get("made"),
                         "video": state.get("video"), "audioStream": state.get("audioStream"), "encoder": state.get("encoder"),
+                        "productionIdentity": state.get("productionIdentity"), "validatorIdentity": state.get("validatorIdentity"),
                         "validation": state.get("validation"), "frames": state.get("frames"), "videoSeconds": state.get("videoSeconds"),
                         "timings": state.get("timings"), "realtime": state.get("realtime"), "wallSeconds": state.get("wallSeconds"),
                         "workers": state.get("workers"), "hitSoundsOf": state.get("hitSoundsOf"), "command": state.get("command"),
@@ -712,6 +721,15 @@ def export_song(job: SongBatchJob, settings: tv.Settings, renderer: dict, info: 
                 states[course.course] = state
             name = part_name(course.index, job.title, course.course)
             valid = bool(course.key) and part_valid(state, parts, course.key)
+            if valid and state.get("validatorIdentity") != settings.validator_identity:
+                checked = tv.validate(parts / state["file"], settings.ffprobe, settings.ffmpeg,
+                                      {"width": settings.width, "height": settings.height, "fps": settings.fps,
+                                       "frames": state["frames"], "audio_rate": 48000}, decode=settings.decode_check)
+                valid = checked["ok"]
+                if valid and not settings.dry_run:
+                    state["validation"] = checked
+                    state["validatorIdentity"] = settings.validator_identity
+                    write_json(job.state / course.course / "state.json", state)
             course.file = name
             if not course.key:
                 course.status, course.outcome = FAILED, "failed"

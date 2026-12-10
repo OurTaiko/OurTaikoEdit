@@ -24,7 +24,7 @@ CONFIG = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "OurTaikoEdit"
 # What is shown, and what it is on the command line.
 MODES = {"全部难度分别出片（多P投稿包）": "per-course", "全难度同屏": "same", "指定难度组合（同屏）": "combo"}
 COURSES = {"简单": "easy", "普通": "normal", "困难": "hard", "鬼": "oni", "里鬼": "edit"}
-AUDIO = {"BGM + 当前难度击打音": tv.DEFAULT_AUDIO, "仅 BGM": "song", "静音": "mute"}
+AUDIO = {"自动（按输出模式）": "auto", "BGM + 当前难度击打音": "hits:top", "仅 BGM": "song", "静音": "mute"}
 ENCODING = {"自动硬件编码（本机 NVENC）": "hardware", "CPU x264 medium": "medium", "CPU x264 ultrafast": "ultrafast"}
 ROUTES = {"自动判定": "auto", "普通分歧": "normal", "玄人分歧": "expert", "达人分歧": "master"}
 ENDS = {"歌曲结束": "song", "谱面结束后 2 秒": "chart"}
@@ -364,9 +364,9 @@ class ExportWindow:
                                          "combo": "勾选的难度显示在同一个视频里（至少选一个）"}[mode])
         self.mode_hint.configure(text={
             "per-course": "每首歌按 简单→普通→困难→鬼→里鬼 各出一个单轨视频，并在输出目录 upload-ready/ 下生成投稿包"
-                          "（parts/ 分P视频、cover.png、title.txt、description.txt、upload.json）。击打音取当前难度。",
-            "same": "每首歌一个视频，所有已有难度同屏。击打音取最上面的难度。",
-            "combo": "每首歌一个视频，只画勾选的难度；缺少全部所选难度的歌曲跳过。击打音取所选的最高难度。"}[mode])
+                          "（parts/ 分P视频、cover.png、title.txt、description.txt、upload.json）。自动声音：BGM + 当前难度击打音。",
+            "same": "每首歌一个视频，所有已有难度同屏。自动声音：仅 BGM；也可显式选择击打音。",
+            "combo": "每首歌一个视频，只画勾选的难度；缺少全部所选难度的歌曲跳过。自动声音：仅 BGM；也可显式选择击打音。"}[mode])
 
     def browse(self, key):
         from tkinter import filedialog
@@ -486,6 +486,7 @@ class ExportWindow:
         if not self.save(False):
             return
         self.stopping = False
+        self.dry_run = dry_run
         self.pending = ""
         self.board = TaskBoard()
         self.set_busy(True)
@@ -539,9 +540,19 @@ class ExportWindow:
         for line in lines:
             if line.startswith("@@"):
                 try:
-                    changed = self.board.apply(json.loads(line[2:]))
+                    event = json.loads(line[2:])
+                    changed = self.board.apply(event)
                 except ValueError:
                     continue
+                if event.get("event") == "plan" and not self.board.songs:
+                    for song in event["summary"]["songs"]:
+                        row = self.rows.get(str(Path(song["chart"]).resolve()).lower())
+                        if row and self.table.exists(row):
+                            lanes = song.get("lanes", [])
+                            self.table.item(row, values=("待导出" if song["status"] == "planned" else song["status"],
+                                                         song.get("reason") or "仅试算：" + "、".join(tv.COURSE_ZH.get(c, c) for c in lanes)))
+                            for child in self.table.get_children(row):
+                                self.table.item(child, values=("待导出" if child.split("/")[-1] in lanes else "未选择", ""))
                 if changed:
                     self.show_song(changed)
             elif line.strip():
@@ -582,6 +593,7 @@ class ExportWindow:
                 ready = sum(s["status"] == "ready" for s in self.board.songs.values())
                 packs = f" 投稿包 READY：{ready}/{len(self.board.songs)}。" if self.board.songs and not self.board.dry_run else ""
                 self.status.set("已停止。再次开始可续跑，已完成的视频会按缓存跳过。" if self.stopping else
+                                "试算完成。计划见列表和下方日志；输出目录未修改。" if value == 0 and self.dry_run else
                                 f"完成。{packs} 详细结果见列表、下方日志与输出目录 batch.json。" if value == 0 else
                                 f"本批存在失败或跳过项（退出码 {value}）。{packs} 请查看列表、下方日志与 batch.json。")
         self.root.after(100, self.poll)

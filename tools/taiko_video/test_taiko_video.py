@@ -7,6 +7,8 @@ made by the app (skipped when the app's Release build or ffmpeg is not there).
 from __future__ import annotations
 
 import json
+import io
+import contextlib
 import math
 import shutil
 import struct
@@ -120,10 +122,12 @@ class ABatch(unittest.TestCase):
         shutil.rmtree(cls.dir, ignore_errors=True)
 
     def export(self, *more: str) -> tuple[int, dict]:
-        code = tv.main(["export", str(self.songs), "--out", str(self.out), "--size", "640x360", "--fps", "30",
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            code = tv.main(["export", str(self.songs), "--out", str(self.out), "--size", "640x360", "--fps", "30",
                         "--encoding", "ultrafast", "--workers", "2", "--retries", "0",
                         *([] if "--audio" in more else ["--audio", "song"]), *more])
-        return code, json.loads((self.out / "batch.json").read_text(encoding="utf-8"))
+        return code, (next(json.loads(line[2:])["summary"] for line in said.getvalue().splitlines() if line.startswith("@@") and json.loads(line[2:]).get("event") == "plan") if "--dry-run" in more else json.loads((self.out / "batch.json").read_text(encoding="utf-8")))
 
     @staticmethod
     def status(batch: dict, name: str) -> dict:

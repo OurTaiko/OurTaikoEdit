@@ -171,10 +171,16 @@ class TheCommandLine(unittest.TestCase):
         return captured["settings"]
 
     def test_the_song_with_the_shown_courses_hit_sounds_is_the_default(self) -> None:
-        self.assertEqual(self.settings().audio, "hits:top")
+        self.assertEqual(self.settings().audio, "song")
         self.assertEqual(self.settings("--per-course").audio, "hits:top")
         self.assertEqual(tv.DEFAULT_AUDIO, gui.DEFAULTS["audio"])
         self.assertEqual(self.settings("--audio", "song").audio, "song")
+        self.assertEqual(self.settings("--courses", "oni,hard").audio, "song")
+        for mode in ([], ["--per-course"], ["--courses", "oni"]):
+            for explicit in ("hits:top", "song", "mute"):
+                self.assertEqual(self.settings(*mode, "--audio", explicit).audio, explicit)
+        with self.assertRaises(SystemExit):
+            self.settings("--per-course", "--encoding", "none")
 
     def test_the_information_column_is_off_beside_a_course_alone(self) -> None:
         self.assertEqual((self.settings().info, self.settings().per_course), ("on", False))
@@ -195,10 +201,10 @@ class TheWindowsSettings(unittest.TestCase):
     def test_new_settings_make_a_video_a_course(self) -> None:
         values = gui.load_settings(None)
         self.assertEqual((values["mode"], values["courses"], values["audio"], values["info_per_course"], values["info"]),
-                         ("per-course", [], "hits:top", False, True))
+                         ("per-course", [], "auto", False, True))
         args = gui.build_command({**values, "output": "out"}, ["in"], python="python")
         self.assertEqual(args[:5], ["python", "-u", str(Path(gui.__file__).with_name("taiko_video.py")), "export", "in"])
-        for pair in (["--out", "out"], ["--audio", "hits:top"], ["--preset", "1080p60"], ["--encoding", "hardware"], ["--info", "off"],
+        for pair in (["--out", "out"], ["--audio", "auto"], ["--preset", "1080p60"], ["--encoding", "hardware"], ["--info", "off"],
                      ["--collection", "太鼓×PJSK联动曲"]):
             self.assertEqual(args[args.index(pair[0]) + 1], pair[1])
         self.assertIn("--per-course", args)
@@ -417,7 +423,7 @@ class APerCourseBatch(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as said:
             code = tv.main(["export", *[str(p) for p in (paths or [self.songs])], "--out", str(out), "--per-course", "--size", "640x360",
                             "--fps", "30", "--encoding", "ultrafast", "--workers", "2", "--retries", "0", *more])
-        batch = json.loads((out / "batch.json").read_text(encoding="utf-8"))
+        batch = next(json.loads(line[2:])["summary"] for line in said.getvalue().splitlines() if line.startswith("@@") and json.loads(line[2:]).get("event") == "plan") if "--dry-run" in more else json.loads((out / "batch.json").read_text(encoding="utf-8"))
         batch["said"] = said.getvalue()
         return code, batch
 
@@ -553,6 +559,26 @@ class APerCourseBatch(unittest.TestCase):
         self.assertEqual((five / "cover.png").stat().st_mtime_ns, cover)
         self.assertTrue(plan.exists())
 
+        # Same-length corruption must invalidate each asset independently.
+        damaged = next((five / "parts").glob("*.mp4"))
+        data = bytearray(damaged.read_bytes()); data[0] ^= 1; damaged.write_bytes(data)
+        cover_path = five / "cover.png"
+        data = bytearray(cover_path.read_bytes()); data[0] ^= 1; cover_path.write_bytes(data)
+        code, repaired = self.export(paths=[self.songs / "five"])
+        self.assertEqual((code, repaired["videos"]), (0, {"made": 1, "up to date": 4}))
+        self.assertEqual(self.of(repaired, "five")["cover"], "made")
+        before = self.videos(five)
+        cover = cover_path.stat().st_mtime_ns
+        # A validator-only change rechecks existing videos, preserving their bytes and times.
+        identity = tv.tool_identity
+        def changed_probe(program):
+            value = identity(program)
+            return {**value, "version": value["version"] + " test-update"} if Path(program).stem.lower() == "ffprobe" else value
+        with mock.patch.object(tv, "tool_identity", side_effect=changed_probe):
+            code, rechecked = self.export(paths=[self.songs / "five"])
+        self.assertEqual((code, rechecked["videos"]), (0, {"up to date": 5}))
+        self.assertEqual(self.videos(five), before)
+
         # -- The words alone change: the videos and the cover stay, upload.json is new.
         code, batch = self.export("--collection", "另一个合集", paths=[self.songs / "five"])
         self.assertEqual((code, batch["videos"]), (0, {"up to date": 5}))
@@ -683,10 +709,16 @@ class APerCourseBatch(unittest.TestCase):
         out = self.dir / "out-dry"
         code, batch = self.export("--dry-run", "--events", paths=[self.songs / "four", self.songs / "silent"], out=out)
         self.assertEqual((code, batch["counts"], batch["videos"]), (1, {"planned": 1, "skipped": 1}, {"planned": 4}))
-        self.assertFalse((out / mp.UPLOAD_DIR).exists())
+        self.assertFalse(out.exists())
         self.assertEqual(list(out.rglob("*.mp4")), [])
+        out.mkdir()
+        marker = out / "keep.bin"
+        marker.write_bytes(b"existing output stays byte-for-byte intact")
+        before = {p.relative_to(out): (tv.sha256_file(p), p.stat().st_mtime_ns) for p in out.rglob("*") if p.is_file()}
+        self.export("--dry-run", paths=[self.songs / "four"], out=out)
+        self.assertEqual({p.relative_to(out): (tv.sha256_file(p), p.stat().st_mtime_ns) for p in out.rglob("*") if p.is_file()}, before)
         # What the window is told: the batch, each song and each course.
-        events = [json.loads(line[2:]) for line in batch["said"].splitlines() if line.startswith("@@")]
+        events = [json.loads(line[2:]) for line in batch["said"].splitlines() if line.startswith("@@") and json.loads(line[2:]).get("event") != "plan"]
         self.assertEqual([e["event"] for e in events][:1] + [events[-1]["event"]], ["batch", "done"])
         self.assertEqual({e["course"] for e in events if e["event"] == "course"}, {"Easy", "Normal", "Hard", "Oni"})
         board = gui.TaskBoard()

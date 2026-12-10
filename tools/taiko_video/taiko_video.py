@@ -38,7 +38,8 @@ import shutil
 import subprocess
 import sys
 import time
-from dataclasses import dataclass, field
+import tempfile
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 TOOL_VERSION = "0.2.0"
@@ -59,7 +60,7 @@ COURSE_ZH = {"Edit": "里鬼", "Oni": "鬼", "Hard": "困难", "Normal": "普通
 AUDIO_MODES = ("song", "mute")  # and "hits:<course>" / "hits:top"
 # The song with the hit sounds of the course shown (of the top lane, when several are): the same
 # in this script and in the window (taiko_video_gui.py).
-DEFAULT_AUDIO = "hits:top"
+DEFAULT_AUDIO = "auto"
 
 
 # ---------------------------------------------------------------------------------------------
@@ -270,8 +271,8 @@ def run_app(app: str, args: list[str], log=None, quiet=False, on_progress=None) 
         return process.returncode, events
 
 
-def app_info(app: str) -> dict:
-    code, events = run_app(app, ["--info"], quiet=True)
+def app_info(app: str, ffmpeg: str | None = None) -> dict:
+    code, events = run_app(app, ["--info", *(["--ffmpeg", ffmpeg] if ffmpeg else [])], quiet=True)
     info = next((e for e in events if e.get("event") == "info"), None)
     if code != 0 or info is None:
         raise AppError(f"`{app} --export-video --info` failed: {events}")
@@ -543,6 +544,11 @@ class Settings:
     collection: str = ""
     cover_font: str = ""
     events: bool = False
+    production_identity: dict = field(default_factory=dict)
+    validator_identity: dict = field(default_factory=dict)
+
+    def __post_init__(self):
+        self.audio = effective_audio(self.audio, self.per_course)
 
     def output_config(self) -> dict:
         return {"width": self.width, "height": self.height, "fps": self.fps, "encoding": self.encoding, "audio": self.audio,
@@ -605,9 +611,17 @@ def export_song(song: Song, settings: Settings, renderer: dict, log_root: Path) 
                 done = json.loads(manifest_path.read_text(encoding="utf-8"))
                 old_name = done.get("video", {}).get("file", "video.mp4")
                 previous = folder / old_name if Path(old_name).name == old_name else video
-                cached = done.get("key") == key and previous.exists() and done.get("video", {}).get("bytes") == previous.stat().st_size
+                cached = done.get("key") == key and previous.exists() and done.get("video", {}).get("bytes") == previous.stat().st_size and sha256_file(previous) == done.get("video", {}).get("sha256") and done.get("validation") == "validation.json" and json.loads((folder / "validation.json").read_text(encoding="utf-8")).get("ok") is True
             except (json.JSONDecodeError, OSError):
                 pass
+            if cached and done.get("validatorIdentity") != settings.validator_identity:
+                checked = validate(previous, settings.ffprobe, settings.ffmpeg,
+                                   {"width": settings.width, "height": settings.height, "fps": settings.fps, "frames": plan["frames"], "audio_rate": 48000}, decode=settings.decode_check)
+                cached = checked["ok"]
+                if cached and not settings.dry_run:
+                    (folder / "validation.json").write_text(json.dumps(checked, indent=2, ensure_ascii=False), encoding="utf-8")
+                    done["validatorIdentity"] = settings.validator_identity
+                    manifest_path.write_text(json.dumps(done, indent=2, ensure_ascii=False), encoding="utf-8")
             if cached:
                 current = previous if settings.dry_run else rename_cached_video(folder, done, video.name)
                 result.update(status="up to date", video=str(current))
@@ -629,6 +643,10 @@ def export_song(song: Song, settings: Settings, renderer: dict, log_root: Path) 
                 checked = validate(partial, settings.ffprobe, settings.ffmpeg,
                                    {"width": settings.width, "height": settings.height, "fps": settings.fps,
                                     "frames": report["frames"], "audio_rate": 48000}, decode=settings.decode_check)
+                checked["checks"].append({"check": "encoder matches production identity",
+                                          "ok": not settings.production_identity or report["encoder"] == settings.production_identity["encoder"],
+                                          "detail": report["encoder"]})
+                checked["ok"] = all(c["ok"] for c in checked["checks"])
                 (folder / "validation.json").write_text(json.dumps(checked, indent=2, ensure_ascii=False), encoding="utf-8")
                 if checked["ok"]:
                     break
@@ -667,6 +685,7 @@ def export_song(song: Song, settings: Settings, renderer: dict, log_root: Path) 
             "video": {"file": video.name, "bytes": video.stat().st_size, "sha256": sha256_file(video), **checked["video"]},
             "audioStream": checked["audio"],
             "validation": "validation.json",
+            "validatorIdentity": settings.validator_identity,
             "report": "report.json",
             "cover": cover.name if cover else None,
             "title": texts["title"],
@@ -694,9 +713,12 @@ def make_settings(a) -> Settings:
         width, height = (int(x) for x in a.size.lower().split("x"))
     if a.fps:
         fps = a.fps
+    per_course = bool(getattr(a, "per_course", False))
+    a.audio = effective_audio(a.audio, per_course)
     if a.audio not in AUDIO_MODES and not a.audio.startswith("hits:"):
         sys.exit("--audio is song, mute, hits:top or hits:<course>")
-    per_course = bool(getattr(a, "per_course", False))
+    if per_course and a.encoding == "none":
+        sys.exit("--per-course requires MP4/H.264/AAC; --encoding none is only for preview MOV.")
     if per_course and a.five:
         sys.exit("--per-course makes a video a course; --five is five lanes in one video. Use one of them.")
     if per_course and a.audio.startswith("hits:") and a.audio != "hits:top":
@@ -711,10 +733,50 @@ def make_settings(a) -> Settings:
                     events=bool(getattr(a, "events", False)))
 
 
+def tool_identity(program: str) -> dict:
+    path = Path(shutil.which(program) or program).resolve()
+    version = subprocess.run([str(path), "-version"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             check=True, timeout=30).stdout.decode("utf-8", errors="replace").splitlines()[0]
+    return {"path": str(path), "sha256": sha256_file(path), "version": version}
+
+
+def production_identity(settings, info: dict) -> dict:
+    codec = (info.get("hardwareEncoder") or info.get("softwareEncoder") or "libx264") if settings.encoding == "hardware" else info.get("softwareEncoder") or "libx264"
+    preset = "medium" if settings.encoding == "hardware" else settings.encoding
+    hardware = {"h264_nvenc": ["-preset", "p4", "-tune", "hq", "-rc", "vbr", "-cq", "18", "-b:v", "0"],
+                "h264_videotoolbox": ["-q:v", "65"], "h264_amf": ["-quality", "quality", "-rc", "cqp", "-qp_i", "18", "-qp_p", "20", "-qp_b", "22"],
+                "h264_qsv": ["-global_quality", "20"]}
+    arguments = hardware.get(codec, ["-preset", preset, "-crf", "18"] if codec == "libx264" else ["-q:v", "2"])
+    return {"ffmpeg": tool_identity(settings.ffmpeg), "encoder": codec, "arguments": arguments, "pixelFormat": "yuv420p"}
+
+
+def effective_audio(audio: str, per_course: bool) -> str:
+    return ("hits:top" if per_course else "song") if audio == "auto" else audio
+
+
 def cmd_export(a) -> int:
+    if a.dry_run:
+        # Plans and application reports are disposable; even existing output bytes stay untouched.
+        import argparse
+        with tempfile.TemporaryDirectory(prefix="taiko-video-plan-") as temporary:
+            planned = argparse.Namespace(**vars(a))
+            planned.out = str(Path(temporary) / "out")
+            code = _cmd_export(planned)
+            summary_path = Path(planned.out) / "batch.json"
+            if summary_path.exists():
+                summary = json.loads(summary_path.read_text(encoding="utf-8"))
+                print("@@" + json.dumps({"event": "plan", "out": a.out, "summary": summary}, ensure_ascii=False), flush=True)
+            return code
+    return _cmd_export(a)
+
+
+def _cmd_export(a) -> int:
     settings = make_settings(a)
-    info = app_info(settings.app)
+    info = app_info(settings.app, settings.ffmpeg)
     renderer = renderer_identity(info)
+    settings.production_identity = production_identity(settings, info)
+    settings.validator_identity = {**tool_identity(settings.ffprobe), "fullDecode": settings.decode_check}
+    renderer["production"] = settings.production_identity
     charts = find_charts(a.paths)
     settings.out.mkdir(parents=True, exist_ok=True)
     # A preset (ultrafast … slow) is x264's; "hardware" is the graphics card's encoder, or x264 without one.

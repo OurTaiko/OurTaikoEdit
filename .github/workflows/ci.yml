@@ -16,14 +16,38 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install video test dependencies
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-cjk xvfb xauth
+      - name: Release build
+        run: dotnet build OurTaikoEdit.slnx -c Release
       - name: Test
         env:
           OURTAIKOEDIT_SCREENSHOTS: ${{ github.workspace }}/screenshots
-        run: dotnet test OurTaikoEdit.slnx
+        run: dotnet test OurTaikoEdit.slnx -c Release --no-build --logger trx --results-directory test-results
+      - name: Verify real video integration prerequisites
+        run: |
+          python - <<'PY'
+          import sys
+          import tkinter
+          sys.path.insert(0, 'tools/taiko_video')
+          import taiko_video as tv
+          app = tv.default_app()
+          assert app and '/Release/' in app, 'Release application is required'
+          assert tv.find_tool('ffmpeg', None) and tv.find_tool('ffprobe', None)
+          assert any(s['id'] == 'all-courses' for s in tv.app_info(app)['scenes']), 'CourseVideo mod is required'
+          PY
+      - name: Python unit and real video integration tests
+        run: xvfb-run -a python -W error::ResourceWarning -m unittest discover -s tools/taiko_video -v 2>&1 | tee python-video-tests.log
       - name: Screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: screenshots
-          path: screenshots
+          path: |
+            screenshots
+            test-results
+            python-video-tests.log
           if-no-files-found: ignore
