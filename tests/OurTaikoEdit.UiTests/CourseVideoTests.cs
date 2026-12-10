@@ -305,6 +305,36 @@ public class CourseVideoTests
         Assert.Equal(easy.Chart.Notes.Count, easy.Session.MaxCombo);
     }
 
+    // OpenTaiko's hand-holding notes (A and B, read since TJAParser 0.20) are a big don and a big
+    // ka that know they have a partner: a lane judges, scores and draws them as 3 and 4, and the
+    // course's hash is the one it has written with 3 and 4.
+    [AvaloniaFact]
+    public void HandHoldingNotesArePlayedAndDrawnAsBigNotes()
+    {
+        string held = Text.Replace("3040304030403040,", "A0B0A0B0A0B0A0B0,");
+        Assert.NotEqual(Text, held);
+        var (plain, plainFrames) = Run(Text, "courses=normal", fps: 30);
+        var (hands, handFrames) = Run(held, "courses=normal", fps: 30);
+        var notes = hands.Lanes[0].Play!.Chart.Notes;
+        var partners = notes.Where(n => n.Partner).ToList();
+        Assert.Equal(8, partners.Count);
+        Assert.Equal(new[] { NoteKind.BigDon, NoteKind.BigKa }, partners.Take(2).Select(n => n.Kind));
+        Assert.DoesNotContain(plain.Lanes[0].Play!.Chart.Notes, n => n.Partner);
+        Assert.Equal(plain.Lanes[0].Course.Hash, hands.Lanes[0].Course.Hash);
+        SameResults(plain.Lanes[0].Play!, hands.Lanes[0].Play!, "Normal");
+        Assert.Equal(0, hands.Lanes[0].Play!.Session.Bad);
+        Assert.Equal(notes.Count(n => !n.IsLong), hands.Lanes[0].Play!.Session.Good);
+        Assert.Empty(hands.Describe()["courses"]![0]!["diagnostics"]!.AsArray().Where(d => (string)d!["code"]! == "PARSER"));
+
+        // Every frame of the lane is the frame of the same chart written with 3 and 4.
+        Assert.Equal(plainFrames, handFrames);
+        var options = Options("courses=normal;info=off", fps: 30);
+        var a = AllFrames(Source(Text), options, plainFrames);
+        var b = AllFrames(Source(held), options, handFrames);
+        for (int f = 0; f < plainFrames; f++) Assert.True(a[f].AsSpan().SequenceEqual(b[f]), $"frame {f} differs");
+        Assert.Contains(a[plainFrames / 2], v => v != 0);
+    }
+
     [Theory]
     [InlineData("courses=extreme")]
     [InlineData("slots=four")]
@@ -325,8 +355,9 @@ public class CourseVideoTests
         // A course the file cannot have.
         string tower = "TITLE:x\nBPM:120\nCOURSE:Tower\nLEVEL:1\n#START\n1,\n#END\n";
         Assert.NotNull(scene.Unavailable(Source(Text) with { ChartText = tower }));
-        // A course that cannot be read is an error, not a lane less.
-        string broken = Text.Replace("3040304030403040,", "30403040304A3040,");
+        // A course that cannot be read is an error, not a lane less (D is no note; A and B are
+        // since TJAParser 0.20).
+        string broken = Text.Replace("3040304030403040,", "30403040304D3040,");
         Assert.Contains("Normal", scene.Unavailable(Source(Text) with { ChartText = broken }));
     }
 
