@@ -255,6 +255,10 @@ LatencyDevice,"The output device's own latency, {0} ms by the system, is allowed
 LatencyDeviceUnknown,The system does not say what the output device's latency is here: this is the whole of it.,这个系统上读不到输出设备的延迟：这里填的就是全部延迟。,このシステムでは出力デバイスの遅延を取得できません。ここに全体の遅延を設定します。
 PlayLyrics,Show the chart's lyrics (LYRICS) when playing,游玩时显示谱面的歌词（LYRICS）,プレイ中に譜面の歌詞（LYRICS）を表示
 PlayMovie,Play the chart's background movie (BGMOVIE) when playing,游玩时播放谱面的背景视频（BGMOVIE）,プレイ中に譜面の背景動画（BGMOVIE）を再生
+PlayStageArt,"Use the game's play backdrops (SCENEPRESET; downloaded as needed)",使用游戏的演奏背景（SCENEPRESET，按需下载）,ゲームの演奏背景を使う（SCENEPRESET、必要に応じてダウンロード）
+StageTitle,Play backdrop,演奏背景,演奏背景
+StagePreparing,Getting the backdrop…,正在准备背景…,背景を準備しています…
+StageDownloading,Downloaded {0} / {1} MB,已下载 {0} / {1} MB,{0} / {1} MB をダウンロードしました
 MovieLaneOpacity,Lane opacity over a movie (%),背景视频上轨道的不透明度（%）,動画上のレーンの不透明度（%）
 MediaNotFound,“{0}” is not beside the chart.,谱面旁边没有“{0}”。,譜面と同じ場所に「{0}」がありません。
 LyricsUnknownFormat,“{0}” is not a lyric file that can be shown ({1}).,“{0}”不是能显示的歌词文件（{1}）。,「{0}」は表示できる歌詞ファイルではありません（{1}）。

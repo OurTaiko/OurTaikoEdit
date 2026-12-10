@@ -46,6 +46,9 @@ public sealed class AppSettings
     // movie, in percent (the game's own settings, and its default).
     [JsonPropertyName("playLyrics")] public bool PlayLyrics { get; set; } = true;
     [JsonPropertyName("playMovie")] public bool PlayMovie { get; set; } = true;
+    // Whether the play's backdrop is the game's (its files downloaded as a play needs them);
+    // off, the play scene draws its own picture of a stage.
+    [JsonPropertyName("playStage")] public bool PlayStage { get; set; } = true;
     [JsonPropertyName("movieLaneOpacity")] public int MovieLaneOpacity { get; set; } = 40;
 
     // The last preview video exported (the export dialog's choices): its size in pixels, its
@@ -150,6 +153,7 @@ public sealed class AppSettings
         LatencyMs = edited.LatencyMs;
         PlayLyrics = edited.PlayLyrics;
         PlayMovie = edited.PlayMovie;
+        PlayStage = edited.PlayStage;
         MovieLaneOpacity = edited.MovieLaneOpacity;
         DisabledMods = edited.DisabledMods.ToList();
         Save();

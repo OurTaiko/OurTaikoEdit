@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OurTaiko;
 using OurTaikoEdit.App.Media;
+using OurTaikoEdit.App.Stage;
 using OurTaikoEdit.Audio;
 using OurTaikoEdit.Core.Localization;
 
@@ -44,6 +45,15 @@ public sealed partial class PlayViewModel : ViewModelBase
     public PlayMedia? Media { get; }
     // Where the movie is now, seconds into it (before 0 it has not started).
     public double MovieTime => Time - (Media?.MovieOffset ?? 0);
+    // The play backdrop as the game draws it (the chart's SCENEPRESET, or sets drawn at random);
+    // null: the stage draws its own picture of one.
+    public StageBackdrop? Stage { get; }
+
+    // PlayerLane.MissStreak: 不可 in a row (a drumroll or balloon hit neither adds to it nor ends it);
+    // from MissStreakDark the header is drawn dark.
+    int missStreak;
+    const int MissStreakDark = 6;
+
     // A video being exported waits for each frame of the movie; a play shows the one it has.
     public bool MovieWaits { get; set; }
 
@@ -112,9 +122,9 @@ public sealed partial class PlayViewModel : ViewModelBase
     bool nextAutoRight = true, lastKa;
 
     PlayViewModel(TaikoChart chart, string title, string subtitle, double? from, BranchRoute route, IAudioPlayer? player, double latency,
-        bool hitSounds, Action back, Func<double>? seconds, PlayMedia? media)
+        bool hitSounds, Action back, Func<double>? seconds, PlayMedia? media, StageBackdrop? stage)
     {
-        Chart = chart; Title = title; Subtitle = subtitle; Media = media;
+        Chart = chart; Title = title; Subtitle = subtitle; Media = media; Stage = stage;
         this.from = from; this.route = route; this.player = player; this.latency = latency; this.back = back;
         this.hitSounds = hitSounds;
         if (seconds == null)
@@ -131,9 +141,10 @@ public sealed partial class PlayViewModel : ViewModelBase
     // played. `route`: the route a branch without all three routes is played on, and the one the
     // branches before the starting place are taken to have chosen.
     public static (PlayViewModel? Play, string? Error) Create(TaikoChart chart, string title, string subtitle, double? from, BranchRoute route,
-        IAudioPlayer? player, double latency, bool hitSounds, Action back, Func<double>? seconds = null, PlayMedia? media = null)
+        IAudioPlayer? player, double latency, bool hitSounds, Action back, Func<double>? seconds = null, PlayMedia? media = null,
+        StageBackdrop? stage = null)
     {
-        try { return (new PlayViewModel(chart, title, subtitle, from, route, player, latency, hitSounds, back, seconds, media), null); }
+        try { return (new PlayViewModel(chart, title, subtitle, from, route, player, latency, hitSounds, back, seconds, media, stage), null); }
         // The game's score and soul gauge know the five courses only (not Tower or Dan).
         catch (Exception e) when (e is NotSupportedException or ArgumentException) { media?.Dispose(); return (null, e.Message); }
     }
@@ -182,6 +193,8 @@ public sealed partial class PlayViewModel : ViewModelBase
         JudgedAt = StruckAt = GaugeChangedAt = BalloonHitAt = BalloonPoppedAt = RollHitAt = ComboAt = AnnouncedAt = LaneRouteAt = double.NegativeInfinity;
         Flying.Clear();
         GaugeBefore = 0; Balloon = Roll = -1; RollHits = BalloonLeft = Announced = 0;
+        missStreak = 0;
+        Stage?.Restart();
         Time = frozen = clockFrom = Begin;
         LaneRoute = LaneRouteBefore = Session.DisplayBranchAt(Time);
         clockStart = seconds();
@@ -224,6 +237,8 @@ public sealed partial class PlayViewModel : ViewModelBase
         }
         if (Auto) SoundAhead(Time);
         Session.Advance(Time, Auto);
+        Stage?.Advance(Time, Session.BpmAt(Time), new StagePlayer(Session.IsClear, Session.IsGaugeFull, missStreak >= MissStreakDark,
+            Session.GaugePoints / (SoulGauge.MaximumPoints * Session.ClearThreshold)));
         var shown = Session.DisplayBranchAt(Time);
         if (shown != LaneRoute) { LaneRouteBefore = LaneRoute; LaneRoute = shown; LaneRouteAt = Time; }
         Flying.RemoveAll(f => Time - f.At > 1);
@@ -343,6 +358,10 @@ public sealed partial class PlayViewModel : ViewModelBase
     {
         var note = Chart.Notes[index];
         double time = Time;
+        if (result == Judgment.Bad) missStreak++;
+        else if (result != Judgment.Roll) missStreak = 0;
+        if (result == Judgment.Roll && note.IsDrumroll) Stage?.DrumrollHit();
+        if (result != Judgment.Roll) Stage?.Judged(result == Judgment.Bad, Session.BpmAt(time));
         if (result != Judgment.Roll)
         {
             GaugeBefore = shownGauge;

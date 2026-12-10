@@ -72,7 +72,7 @@
       <StackPanel Classes="group">
         <TextBlock Classes="section" Text="{l:T SectionPlayback}" />
         <Border />
-        <Grid Classes="form" ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="6">
+        <Grid Classes="form" ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="6">
           <TextBlock Text="{l:T VolumeTip}" />
           <Slider Grid.Column="1" x:Name="VolumeBox" Minimum="0" Maximum="1" />
           <CheckBox Grid.Row="1" Grid.Column="1" x:Name="HitsBox" Content="{l:T PlayHits}" />
@@ -85,6 +85,7 @@
           <TextBlock Grid.Row="5" Grid.Column="1" x:Name="LatencyHintText" Classes="caption" TextWrapping="Wrap" />
           <CheckBox Grid.Row="6" Grid.Column="1" x:Name="LyricsBox" Content="{l:T PlayLyrics}" />
           <CheckBox Grid.Row="7" Grid.Column="1" x:Name="MovieBox" Content="{l:T PlayMovie}" />
+          <CheckBox Grid.Row="9" Grid.Column="1" x:Name="StageBox" Content="{l:T PlayStageArt}" />
           <TextBlock Grid.Row="8" Text="{l:T MovieLaneOpacity}" />
           <NumericUpDown Grid.Row="8" Grid.Column="1" x:Name="MovieLaneBox" Minimum="0" Maximum="100" Increment="5" FormatString="0" Width="130" HorizontalAlignment="Left" />
         </Grid>

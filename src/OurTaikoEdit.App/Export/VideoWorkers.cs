@@ -41,12 +41,13 @@ public static class VideoWorkers
 // What a worker draws: the chart as written and how the play is set up, as VideoExportSource and
 // VideoExportOptions have them (the sounds are not its).
 public sealed record FrameRequest(string Text, int Block, string Title, string Subtitle, double Playhead, int Route, bool FromPlayhead,
-    bool HitSounds, int Width, int Height, int Fps, PlayMediaSpec? Media = null)
+    bool HitSounds, int Width, int Height, int Fps, PlayMediaSpec? Media = null,
+    OurTaikoEdit.App.Stage.StageSpec? Stage = null)
 {
     // The job's video, or null when the chart as written is not known.
     public static FrameRequest? Of(FrameJob job) => job.Source.ChartText is { } text
         ? new FrameRequest(text, job.Source.ChartBlock, job.Source.Title, job.Source.Subtitle, job.Source.Playhead, (int)job.Source.Route,
-            job.Options.FromPlayhead, job.Options.HitSounds, job.Width, job.Height, job.Options.Fps, job.Source.Media)
+            job.Options.FromPlayhead, job.Options.HitSounds, job.Width, job.Height, job.Options.Fps, job.Source.Media, job.Source.Stage)
         : null;
 
     // The frames to draw, or why not.
@@ -55,7 +56,7 @@ public sealed record FrameRequest(string Text, int Block, string Title, string S
         var chart = new TjaLanguage().Analyze(Text, Block).Chart;
         if (chart == null) return (null, "The chart could not be read.");
         var silent = new PcmAudio { SampleRate = 48000, Channels = 1, Samples = [] };
-        var source = new VideoExportSource(chart, Title, Subtitle, Playhead, (BranchRoute)Route, null, silent, silent, 0, 0) { Media = Media };
+        var source = new VideoExportSource(chart, Title, Subtitle, Playhead, (BranchRoute)Route, null, silent, silent, 0, 0) { Media = Media, Stage = Stage };
         var options = new VideoExportOptions("", Width, Height, Fps, FromPlayhead, HitSounds, "");
         try { return (new VideoFrames(source, options, Width, Height), ""); }
         catch (VideoExportException e) { return (null, e.Message); }

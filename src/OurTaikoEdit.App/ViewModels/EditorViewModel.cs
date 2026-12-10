@@ -805,24 +805,72 @@ public sealed partial class EditorViewModel : ViewModelBase
     // are passed over, and the play starts a little before it), or from the beginning. The
     // editor stays as it is underneath, and lends the play its song.
     [RelayCommand]
-    void PlayFromHere() => StartPlay(Playhead);
+    Task PlayFromHere() => StartPlay(Playhead);
 
     [RelayCommand]
-    void PlayFromStart() => StartPlay(null);
+    Task PlayFromStart() => StartPlay(null);
 
-    void StartPlay(double? from)
+    bool startingPlay;
+
+    async Task StartPlay(double? from)
     {
         EnsureFresh();
-        if (showPlay == null) return;
+        if (showPlay == null || startingPlay) return;
         if (Analysis.Chart is not { } chart || chart.Notes.Count == 0) { Message = Loc.T("NothingToPlay"); return; }
         if (IsPlaying) TogglePlay();
         var media = ReadMedia(out string? problems);
+        // The game's backdrop first (a movie takes the stage art's place): the play is entered
+        // once its files are here, so it starts with its backdrop.
+        OurTaikoEdit.App.Stage.StageBackdrop? stage = null;
+        if (media.Movie == null && Stages != null)
+        {
+            startingPlay = true;
+            try
+            {
+                if (await PrepareStageAsync() is { } spec) stage = await Task.Run(() => OurTaikoEdit.App.Stage.StageBackdrop.Load(spec));
+            }
+            finally { startingPlay = false; }
+            // The chart as it is now: it may have been changed while the files came.
+            EnsureFresh();
+            if (Analysis.Chart is not { Notes.Count: > 0 } now) { Message = Loc.T("NothingToPlay"); return; }
+            chart = now;
+        }
         var (scene, error) = PlayViewModel.Create(chart, Analysis.Title, chart.Subtitle, from, Route, player, Latency, HitSounds, () => showPlay(null),
-            media: media.Open(PlayMovieHeight));
+            media: media.Open(PlayMovieHeight), stage: stage);
         if (scene == null) { Message = Loc.F("CannotPlay", error); return; }
         // What the chart names but could not be shown is said in the editor, under the play.
         Message = problems;
         showPlay(scene);
+    }
+
+    // The game's play backdrops, kept in the app's data folder; none when the settings are in memory (tests).
+    OurTaikoEdit.App.Stage.StageStore? Stages => Settings.PlayStage && Settings.DataFolder is { } data ? OpenStages(data) : null;
+
+    // The backdrops' store of an app data folder (a test gives one that asks no network).
+    public static Func<string, OurTaikoEdit.App.Stage.StageStore> OpenStages { get; set; } = OurTaikoEdit.App.Stage.StageStore.In;
+
+    // The backdrop of a play of the chart as it is now: the one its SCENEPRESET names, else sets
+    // drawn at random, downloaded if they are not here. null when it is turned off or cannot be had.
+    // What is to be downloaded is shown as it comes, with a way to stop waiting (the play, or the
+    // video, then has the stage's own picture).
+    async Task<OurTaikoEdit.App.Stage.StageSpec?> PrepareStageAsync()
+    {
+        if (Stages is not { } stages) return null;
+        string preset = OurTaiko.SongInfo.Read(Analysis.Text).ScenePreset;
+        if (await stages.PlanAsync(preset) is not { } plan) return null;
+        if (plan.MissingBytes == 0) return await stages.FetchAsync(plan);
+        OurTaikoEdit.App.Stage.StageSpec? spec = null;
+        static string Megabytes(int kilobytes) => (kilobytes / 1024.0).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture);
+        await dialogs.ProgressAsync(Loc.T("StageTitle"), Loc.T("StagePreparing"), (done, total) => Loc.F("StageDownloading", Megabytes(done), Megabytes(total)),
+            async (progress, cancel) => spec = await stages.FetchAsync(plan,
+                new Relay<(long Received, long Expected)>(p => progress.Report(((int)(p.Received / 1024), (int)(p.Expected / 1024)))), cancel));
+        return spec;
+    }
+
+    // Progress passed on as it is told, on whatever thread tells it (the dialog's own takes it to the window).
+    sealed class Relay<T>(Action<T> to) : IProgress<T>
+    {
+        public void Report(T value) => to(value);
     }
 
     // A play's movie is decoded at no more rows than this: enough for a window, and light to decode.
@@ -867,6 +915,9 @@ public sealed partial class EditorViewModel : ViewModelBase
         var pops = PopSounds.Load();
         var source = new VideoExportSource(chart, Analysis.Title, chart.Subtitle, Playhead, Route, song, hitSounds.Don, hitSounds.Ka, Volume, Settings.HitVolume,
             pops.Balloon, pops.Kusudama) { ChartText = Analysis.Text, ChartBlock = Analysis.Block, Media = ReadMedia(out string? problems) };
+        // The game's backdrop, unless a movie takes its place. (Not in a browser: a Web Worker
+        // drawing frames has none of the files.)
+        if (source.Media?.Movie == null && !OperatingSystem.IsBrowser()) source = source with { Stage = await PrepareStageAsync() };
         // The video's own ffmpeg decodes its movie.
         if (source.Media is { Movie: not null } && File.Exists(options.Ffmpeg)) source = source with { Media = source.Media with { Ffmpeg = options.Ffmpeg } };
         try

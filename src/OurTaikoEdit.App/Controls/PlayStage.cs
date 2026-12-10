@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using OurTaiko;
+using OurTaikoEdit.App.Stage;
 using OurTaikoEdit.App.Theme;
 using OurTaikoEdit.App.ViewModels;
 
@@ -90,7 +91,11 @@ static class PlaySprites
 // the stage art gives way to black and the movie, which fills the height, and the lane's
 // backgrounds turn see-through. The chart's lyrics (LYRICS) are drawn over it all (LyricsLayer).
 //
-// Left out: the dancers, the nameplate, the combo announcement, go-go time's fireworks, the
+// The stage art is the game's backdrop for the chart when the play has it (StageBackdrop, drawn
+// by StageRenderer: the header, the scene, the dancers and the rest, by the chart's SCENEPRESET);
+// until its files are here, or when they cannot be had, a still picture of a stage stands in.
+//
+// Left out: the nameplate, the combo announcement, go-go time's fireworks, the
 // kusudama's own ball (it is counted as a balloon is) and the ending animation.
 public sealed class PlayStage : Control
 {
@@ -115,6 +120,9 @@ public sealed class PlayStage : Control
     public IReadOnlyList<LyricLine> LyricsShown => lyrics.Shown;
     // Whether a frame of the movie was drawn last.
     public bool MovieShown { get; private set; }
+    readonly List<StageDraw> stageDraws = new();
+    // How many clips of the game's backdrop were drawn last (0: the still picture, or a movie).
+    public int StageClips { get; private set; }
 
     static readonly IBrush Backdrop = new SolidColorBrush(Color.Parse("#A52C24"));
     static readonly IBrush BarLine = new SolidColorBrush(Color.FromArgb(89, 255, 255, 255));
@@ -182,7 +190,7 @@ public sealed class PlayStage : Control
 
     void PrepareLayers(PlayViewModel p, PixelSize pixels)
     {
-        string of = $"{p.Title}\n{p.Subtitle}\n{p.Chart.Course}\n{p.Auto}\n{HasMovie(p)}";
+        string of = $"{p.Title}\n{p.Subtitle}\n{p.Chart.Course}\n{p.Auto}\n{HasMovie(p)}\n{p.Stage != null}";
         if (pixels != wanted) { wanted = pixels; wantedFor = back == null ? 100 : 0; }
         else wantedFor++;
         bool current = back != null && back.PixelSize == pixels && layersOf == of;
@@ -218,7 +226,7 @@ public sealed class PlayStage : Control
     // The stage art and the song's title; over a movie, the title alone.
     void DrawBack(DrawingContext ctx, PlayViewModel p)
     {
-        if (!HasMovie(p))
+        if (!HasMovie(p) && p.Stage == null)
         {
             ctx.FillRectangle(Backdrop, new Rect(0, 0, StageWidth, StageHeight));
             for (int i = 0; i < 4; i++) Image(ctx, "background/header", 496 * i, 0, 496, 276);
@@ -272,6 +280,14 @@ public sealed class PlayStage : Control
         bool movie = HasMovie(p);
         if (movie) DrawMovie(ctx, p);
         else MovieShown = false;
+        stageDraws.Clear();
+        if (!movie && p.Stage is { } backdrop)
+        {
+            ctx.FillRectangle(Brushes.Black, Stage);
+            backdrop.Draws(stageDraws);
+            StageRenderer.Draw(ctx, stageDraws, Stage);
+        }
+        StageClips = stageDraws.Count;
         if (back != null) ctx.DrawImage(back, Stage);
         else DrawBack(ctx, p);
 

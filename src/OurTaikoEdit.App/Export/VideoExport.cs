@@ -42,6 +42,8 @@ public sealed record VideoExportSource(TaikoChart Chart, string Title, string Su
     public int ChartBlock { get; init; }
     // The chart's lyrics and background movie, as found (null: none).
     public PlayMediaSpec? Media { get; init; }
+    // The play backdrop chosen for the video, its files here (null: the stage's own picture).
+    public OurTaikoEdit.App.Stage.StageSpec? Stage { get; init; }
 }
 
 // A preview video of the chart: the play scene (PlayStage) with auto play, as the play scene
@@ -70,7 +72,8 @@ public static class VideoExporter
         var player = new RecordingPlayer(() => begin + now, songLength);
         var (play, error) = PlayViewModel.Create(source.Chart, source.Title, source.Subtitle, options.FromPlayhead ? source.Playhead : null,
             source.Route, player, latency: 0, options.HitSounds, back: () => { }, seconds: () => now,
-            media: media ? source.Media?.Open(options.Height) : null);
+            media: media ? source.Media?.Open(options.Height) : null,
+            stage: media && source.Stage != null ? OurTaikoEdit.App.Stage.StageBackdrop.Load(source.Stage) : null);
         if (play == null) throw new VideoExportException(error ?? "");
         // Every frame of the video has the movie's frame of its time, however long it takes to decode.
         play.MovieWaits = true;
