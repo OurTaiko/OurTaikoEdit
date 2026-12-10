@@ -159,6 +159,8 @@ class TaskBoard:
             row = song["courses"].get(event.get("course"))
             if row is not None:
                 row["percent"] = 100 * event.get("frame", 0) / max(1, event.get("frames", 1))
+        if kind in ("song", "course") and song["courses"]:
+            song["done"] = sum(c.get("status") == "ready" for c in song["courses"].values())
         return song["id"]
 
     @staticmethod

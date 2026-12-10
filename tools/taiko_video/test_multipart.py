@@ -268,7 +268,7 @@ class TheWindowsSettings(unittest.TestCase):
             say({"event": "course", "id": "s", "course": name, "status": "ready", "outcome": "made"})
         say({"event": "course", "id": "s", "course": "Oni", "status": "rendering", "outcome": "planned"})
         self.assertEqual(board.lines("s"), ["テラテラ", "简单   完成", "普通   完成", "困难   完成", "鬼   正在导出", "里鬼   等待中",
-                                            "0/5 难度完成", "投稿包：进行中"])
+                                            "3/5 难度完成", "投稿包：进行中"])
         say({"event": "progress", "id": "s", "course": "Oni", "frame": 370, "frames": 1000})
         self.assertEqual(board.lines("s")[4], "鬼   正在导出 37%")
         say({"event": "course", "id": "s", "course": "Oni", "status": "ready", "outcome": "made"})
@@ -324,7 +324,7 @@ class TheWindowsSettings(unittest.TestCase):
             text = "".join(lines)
             for start in range(0, len(text), 37):
                 window.take_output(text[start:start + 37])
-            self.assertEqual(window.table.item("song0")["values"], ["0/2 难度完成", "投稿包：进行中"])
+            self.assertEqual(window.table.item("song0")["values"], ["1/2 难度完成", "投稿包：进行中"])
             self.assertEqual(window.table.item("song0/Easy")["values"][0], "完成（已是最新）")
             self.assertEqual(window.table.item("song0/Oni")["values"][0], "正在导出 25%")
             shown = window.log.get("1.0", "end")
