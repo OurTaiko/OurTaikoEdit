@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Batch production of all-courses videos with OurTaikoEdit's course-video mod.
+"""Batch production of course videos with OurTaikoEdit's course-video mod.
 
-Every song (a .tja with its audio) becomes one MP4 in which all of its single-player courses are
-played at once by auto play, a lane each (OurTaikoEdit's "all-courses" video scene). This script
-only drives the app (`OurTaikoEdit --export-video`) and ffprobe/ffmpeg; it uses Python's standard
-library alone and talks to no online service.
+Every song (a .tja with its audio) becomes either one MP4 in which all of its single-player
+courses are played at once by auto play, a lane each (OurTaikoEdit's "all-courses" video scene),
+or, with --per-course, one MP4 a course and a folder ready to be uploaded by hand as one
+multi-part post (multipart.py: the parts, one cover, the title, the description, upload.json).
+This script only drives the app (`OurTaikoEdit --export-video`) and ffprobe/ffmpeg; it uses
+Python's standard library alone, talks to no online service and uploads nothing.
 
     python taiko_video.py info
     python taiko_video.py scan   <dir-or-tja>...                 # what would be made, from the charts
     python taiko_video.py export <dir-or-tja>... --out <dir>     # make what is missing or stale
+    python taiko_video.py export ... --per-course                # a video a course, and the upload folder
     python taiko_video.py export ... --dry-run                   # judge every course, make nothing
     python taiko_video.py validate <video.mp4> [--report report.json]
     python taiko_video.py benchmark <tja> [--out <dir>] [--draw-only]
@@ -38,7 +41,10 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-TOOL_VERSION = "0.1.0"
+TOOL_VERSION = "0.2.0"
+# What an all-courses video's cache key is versioned by: not the tool's version, so that work on
+# the tool that leaves those videos as they are does not make them again.
+KEY_VERSION = "0.1.0"
 SCENE = "all-courses"
 PRESETS = {
     "1080p60": (1920, 1080, 60),
@@ -47,9 +53,13 @@ PRESETS = {
     "4k60": (3840, 2160, 60),
     "720p60": (1280, 720, 60),
 }
-COURSE_ORDER = ["Edit", "Oni", "Hard", "Normal", "Easy"]
+COURSE_ORDER = ["Edit", "Oni", "Hard", "Normal", "Easy"]   # the lanes, top first
+PART_ORDER = ["Easy", "Normal", "Hard", "Oni", "Edit"]     # the parts of a post, first first
 COURSE_ZH = {"Edit": "里鬼", "Oni": "鬼", "Hard": "困难", "Normal": "普通", "Easy": "简单"}
 AUDIO_MODES = ("song", "mute")  # and "hits:<course>" / "hits:top"
+# The song with the hit sounds of the course shown (of the top lane, when several are): the same
+# in this script and in the window (taiko_video_gui.py).
+DEFAULT_AUDIO = "hits:top"
 
 
 # ---------------------------------------------------------------------------------------------
@@ -112,6 +122,7 @@ class Song:
     title: str = ""
     titles: dict = field(default_factory=dict)
     subtitle: str = ""
+    subtitles: dict = field(default_factory=dict)
     wave: str = ""
     audio: Path | None = None
     bpm: str = ""
@@ -121,6 +132,14 @@ class Song:
     @property
     def name(self) -> str:
         return self.titles.get("zh") or self.titles.get("ja") or self.title or self.chart.stem
+
+    @property
+    def original(self) -> str:
+        """The song's own title: the Japanese one, else the one written as TITLE."""
+        return self.titles.get("ja") or self.title
+
+    def subtitle_in(self, language: str) -> str:
+        return self.subtitles.get(language) or self.subtitles.get("ja") or self.subtitle
 
 
 def scan_chart(path: Path) -> Song:
@@ -159,7 +178,9 @@ def scan_chart(path: Path) -> Song:
         elif key.startswith("TITLE") and len(key) > 5:
             song.titles[key[5:].lower().replace("jp", "ja").replace("cn", "zh")] = value
         elif key == "SUBTITLE":
-            song.subtitle = value.lstrip("-+")
+            song.subtitle = value.lstrip("-+").strip()
+        elif key.startswith("SUBTITLE") and len(key) > 8:
+            song.subtitles[key[8:].lower().replace("jp", "ja").replace("cn", "zh")] = value.lstrip("-+").strip()
         elif key == "WAVE":
             song.wave = value
         elif key == "BPM":
@@ -211,7 +232,7 @@ class AppError(Exception):
     pass
 
 
-def run_app(app: str, args: list[str], log=None, quiet=False) -> tuple[int, list[dict]]:
+def run_app(app: str, args: list[str], log=None, quiet=False, on_progress=None) -> tuple[int, list[dict]]:
     """Runs `OurTaikoEdit --export-video ...`; returns its exit code and its JSON lines."""
     with subprocess.Popen([app, "--export-video", *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
         events = []
@@ -229,6 +250,8 @@ def run_app(app: str, args: list[str], log=None, quiet=False) -> tuple[int, list
                 if log:
                     log.write(line + "\n")
                     log.flush()
+                if on_progress and event.get("event") == "progress":
+                    on_progress(event.get("frame", 0), max(1, event.get("frames", 1)))
                 if not quiet and event.get("event") == "progress":
                     frame, frames = event.get("frame", 0), max(1, event.get("frames", 1))
                     print(f"\r    {frame}/{frames} frames ({100 * frame / frames:5.1f}%)", end="", flush=True)
@@ -377,7 +400,7 @@ def sha256_file(path: Path) -> str:
 def cache_key(audio_hash: str, chart_hash: str, course_hashes: list, renderer: dict, output: dict) -> str:
     material = json.dumps({
         "audio": audio_hash, "chart": chart_hash, "courses": course_hashes, "renderer": renderer, "output": output,
-        "tool": TOOL_VERSION,
+        "tool": KEY_VERSION,
     }, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(material.encode("utf-8")).hexdigest()
 
@@ -423,37 +446,67 @@ def rename_cached_video(folder: Path, manifest: dict, name: str) -> Path:
 
 # ---------------------------------------------------------------------------------------------
 # Titles and descriptions (written, never uploaded)
+#
+# What a post says is the song's own facts, as its chart has them: its name, its original title,
+# its subtitle, its tempo, how long it is, and its courses with their stars. Nothing of how the
+# video was made (the results of auto play, hashes, versions) goes there: that is manifest.json's.
+
+BRAND = "太鼓之达人"
+CAPTION = "全难易度谱面确认"
+FIXED_TAGS = ("太鼓之达人", "演示", "谱面确认")
+
+
+def upload_title(name: str, courses: list | None = None) -> str:
+    """The post's title. `courses` (Chinese names) only for a video of some of the courses at once."""
+    if courses:
+        return f"【{BRAND}】{name} {'+'.join(courses)} 谱面确认"
+    return f"【{BRAND}】{name} {CAPTION}"
+
+
+def upload_tags(name: str) -> list[str]:
+    return [*FIXED_TAGS, name]
 
 
 def stars(courses: list) -> str:
     return " / ".join(f'{COURSE_ZH.get(c["difficulty"], c["difficulty"])}★{c["level"]}' for c in courses if not c.get("empty"))
 
 
-def write_texts(folder: Path, report: dict, song: Song) -> dict:
+def format_bpm(text: str) -> str:
+    try:
+        value = float(text)
+    except (TypeError, ValueError):
+        return (text or "").strip()
+    return str(int(value)) if value == int(value) else f"{value:.3f}".rstrip("0").rstrip(".")
+
+
+def format_length(seconds: float) -> str:
+    whole = int(round(seconds))
+    return f"{whole // 60}:{whole % 60:02d}"
+
+
+def description_text(name: str, original: str, subtitle: str, bpm: str, seconds: float, courses: list) -> str:
+    """`courses`: (course, level) of every course the post has; written from Easy up."""
+    lines = [name, ""]
+    about = ([f"原曲：{original}"] if original else []) + ([subtitle] if subtitle else [])
+    if about:
+        lines += [*about, ""]
+    facts = ([f"BPM：{format_bpm(bpm)}"] if format_bpm(bpm) else []) + ([f"时长：{format_length(seconds)}"] if seconds > 0 else [])
+    if facts:
+        lines += [*facts, ""]
+    levels = dict(courses)
+    listed = [c for c in PART_ORDER if c in levels] + [c for c in levels if c not in PART_ORDER]
+    lines += ["难度：", "", *[f"{COURSE_ZH.get(c, c)} ★{levels[c]}" for c in listed]]
+    return "\n".join(lines)
+
+
+def write_texts(folder: Path, report: dict, song: Song, language: str = "zh", selected: bool = False) -> dict:
     show = report["show"]
     courses = [c for c in show["courses"] if not c.get("empty")]
-    title_main = show["courses"][0].get("title") if courses else song.name
-    title_main = title_main or song.name
-    kind = "单难度" if len(courses) == 1 else "多难度同屏"
-    title = f"【太鼓达人】{title_main} {kind} AUTO 演示（{stars(courses)}）"
-    lines = [
-        f"{title_main}",
-        f"原标题：{song.title}" if song.title and song.title != title_main else "",
-        f"{song.subtitle}" if song.subtitle else "",
-        "",
-        "由自动演奏演示所选难度（从上到下：" + "、".join(COURSE_ZH.get(c["difficulty"], c["difficulty"]) for c in courses) + "）。",
-        "",
-    ]
-    for c in courses:
-        route = "" if not c.get("branching") else f"，分歧：{'→'.join(c.get('branches') or []) or '无变化'}"
-        lines.append(f'{COURSE_ZH.get(c["difficulty"], c["difficulty"])} ★{c["level"]}：{c["maxCombo"]} combo，'
-                     f'良 {c["good"]} / 可 {c["ok"]} / 不可 {c["bad"]}，连打 {c["rolls"]}，分数 {c["score"]}{route}')
-    lines += [
-        "",
-        f"BPM {song.bpm}，时长 {report['seconds']:.1f} 秒，{report['width']}x{report['height']} {report['fps']} fps。",
-        f"制作：OurTaikoEdit + course-video mod（taiko_video {TOOL_VERSION}），谱面内容哈希见 manifest.json。",
-    ]
-    description = "\n".join(line for i, line in enumerate(lines) if line or (i > 0 and lines[i - 1]))
+    name = (courses[0].get("title") if courses else "") or song.name
+    some = [COURSE_ZH.get(c["difficulty"], c["difficulty"]) for c in courses] if selected else None
+    title = upload_title(name, some)
+    description = description_text(name, song.original, song.subtitle_in(language), song.bpm, show.get("songSeconds") or 0,
+                                   [(c["difficulty"], c["level"]) for c in courses])
     (folder / "title.txt").write_text(title + "\n", encoding="utf-8")
     (folder / "description.txt").write_text(description + "\n", encoding="utf-8")
     return {"title": title, "description": description}
@@ -474,7 +527,7 @@ class Settings:
     fps: int = 60
     encoding: str = "hardware"
     workers: str = "auto"
-    audio: str = "song"
+    audio: str = DEFAULT_AUDIO
     slots: str = "existing"
     route: str = "auto"
     end: str = "song"
@@ -486,6 +539,10 @@ class Settings:
     decode_check: bool = True
     courses: str = ""
     info: str = "on"
+    per_course: bool = False
+    collection: str = ""
+    cover_font: str = ""
+    events: bool = False
 
     def output_config(self) -> dict:
         return {"width": self.width, "height": self.height, "fps": self.fps, "encoding": self.encoding, "audio": self.audio,
@@ -597,7 +654,7 @@ def export_song(song: Song, settings: Settings, renderer: dict, log_root: Path) 
                 cover = folder / "cover.png"
                 shutil.move(str(shot), cover)
         shutil.rmtree(stills, ignore_errors=True)
-        texts = write_texts(folder, report, song)
+        texts = write_texts(folder, report, song, settings.language, bool(settings.courses))
         manifest = {
             "key": key,
             "tool": TOOL_VERSION,
@@ -639,10 +696,19 @@ def make_settings(a) -> Settings:
         fps = a.fps
     if a.audio not in AUDIO_MODES and not a.audio.startswith("hits:"):
         sys.exit("--audio is song, mute, hits:top or hits:<course>")
+    per_course = bool(getattr(a, "per_course", False))
+    if per_course and a.five:
+        sys.exit("--per-course makes a video a course; --five is five lanes in one video. Use one of them.")
+    if per_course and a.audio.startswith("hits:") and a.audio != "hits:top":
+        sys.exit("--per-course: each video has its own course's hit sounds (--audio hits:top), the song alone (song) or no sound (mute).")
+    # The song's information column: beside the lanes of an all-courses video, not beside a course alone.
+    info = a.info or ("off" if per_course else "on")
     return Settings(app=app, ffprobe=ffprobe, ffmpeg=ffmpeg, out=Path(a.out), width=width, height=height, fps=fps,
                     encoding=a.encoding, workers=str(a.workers), audio=a.audio, slots="five" if a.five else "existing",
                     route=a.route, end=a.end, language=a.language, retries=a.retries, force=a.force, dry_run=a.dry_run,
-                    decode_check=not a.no_decode_check, courses=a.courses, info=a.info)
+                    decode_check=not a.no_decode_check, courses=a.courses, info=info, per_course=per_course,
+                    collection=getattr(a, "collection", "") or "", cover_font=getattr(a, "cover_font", "") or "",
+                    events=bool(getattr(a, "events", False)))
 
 
 def cmd_export(a) -> int:
@@ -653,6 +719,9 @@ def cmd_export(a) -> int:
     settings.out.mkdir(parents=True, exist_ok=True)
     print(f"{len(charts)} chart(s); app {renderer['app']}; encoder {info.get('hardwareEncoder') or info.get('softwareEncoder')}"
           f" ({settings.encoding}); {settings.width}x{settings.height}@{settings.fps}")
+    if settings.per_course:
+        import multipart
+        return multipart.export_per_course(charts, settings, renderer, info)
     results, started = [], time.time()
     for n, chart in enumerate(charts, 1):
         song = scan_chart(chart)
@@ -777,10 +846,17 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--fps", type=int)
         p.add_argument("--encoding", default="hardware", help="hardware (GPU, else x264 medium), an x264 preset, or none")
         p.add_argument("--workers", default="auto", help="copies of the app drawing frames (auto or a number)")
-        p.add_argument("--audio", default="song", help="song (default), mute, hits:top or hits:<course> (that course's hit sounds over the song)")
+        p.add_argument("--audio", default=DEFAULT_AUDIO, help="hits:top (default: the song with the hit sounds of the course shown, "
+                       "of the top lane when several are), song (the song alone), mute, or hits:<course>")
         p.add_argument("--five", action="store_true", help="five lanes always (an empty one for a missing course)")
-        p.add_argument("--courses", default="", type=parse_courses, help="only these courses, e.g. oni or edit,oni (default: all existing)")
-        p.add_argument("--info", default="on", choices=["on", "off"], help="song information sidebar")
+        p.add_argument("--courses", default="", type=parse_courses, help="only these courses, e.g. oni or edit,oni (default: all existing); "
+                       "in one video, or with --per-course a video each")
+        p.add_argument("--per-course", action="store_true", help="a video a course, and a folder a song ready to upload as one "
+                       "multi-part post (upload-ready/<song>/: parts, cover, title, description, upload.json)")
+        p.add_argument("--collection", default="太鼓×PJSK联动曲", help="with --per-course: the collection the posts go into, written to upload.json")
+        p.add_argument("--cover-font", default="", help="with --per-course: the font file of the cover's words (default: a Chinese/Japanese system font)")
+        p.add_argument("--events", action="store_true", help="with --per-course: also say what happens as lines of '@@' and a JSON object (for the window)")
+        p.add_argument("--info", default=None, choices=["on", "off"], help="song information sidebar (default: on; off with --per-course)")
         p.add_argument("--route", default="auto", choices=["auto", "normal", "expert", "master"], help="branch route (auto: judged)")
         p.add_argument("--end", default="song", choices=["song", "chart"], help="end with the song (default) or after the last note")
         p.add_argument("--language", default="zh", choices=["zh", "ja", "en"])
@@ -815,4 +891,7 @@ def main(argv: list[str] | None = None) -> int:
 if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    sys.exit(main())
+    # Run as the module other files import (multipart.py), not as a second copy named __main__.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import taiko_video
+    sys.exit(taiko_video.main())

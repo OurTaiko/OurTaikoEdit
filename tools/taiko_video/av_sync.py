@@ -14,6 +14,8 @@ on the frame the click falls in or the next one: never earlier than the click, n
 one frame later, and that offset may not grow along the song (no drift).
 
     python av_sync.py [--minutes 3] [--size 1920x1080] [--fps 60] [--encoding hardware] [--out <dir>]
+    python av_sync.py --per-course                 # the video of one course, as `export --per-course` makes it
+    python av_sync.py --per-course --audio hits    # the same with the hit sounds alone: each is heard within a frame of its flash
 
 A note due exactly on a frame's time may be struck on the next frame: the frame's time,
 begin + k / fps, can come out a hair before the note's in floating point. That is still within
@@ -69,12 +71,16 @@ def write_song(folder: Path, measures: int) -> tuple[Path, list[float]]:
     return chart, notes
 
 
-def audio_onsets(ffmpeg: str, video: Path) -> list[float]:
+def audio_onsets(ffmpeg: str, video: Path, of_peak: float | None = None) -> list[float]:
+    """Where each sound starts: where the track first passes a quarter of full scale (the clicks
+    are at 0.8), or `of_peak` of its own loudest sample (hit sounds, as loud as the settings say)."""
     raw = subprocess.run([ffmpeg, "-v", "error", "-i", str(video), "-map", "0:a:0", "-ac", "1", "-ar", str(RATE),
                           "-f", "s16le", "-"], capture_output=True, check=True).stdout
     count = len(raw) // 2
     values = struct.unpack(f"<{count}h", raw[:count * 2])
     threshold, quiet = 0.25 * 32767, int(0.5 * RATE)
+    if of_peak is not None:
+        threshold = of_peak * max((abs(v) for v in values), default=0)
     onsets, last = [], -quiet
     for i, v in enumerate(values):
         if abs(v) > threshold:
@@ -122,7 +128,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--app")
     parser.add_argument("--ffmpeg")
     parser.add_argument("--analyse-only", action="store_true", help="measure the video already in --out again")
+    parser.add_argument("--per-course", action="store_true", help="the video of the course alone, as `taiko_video.py export --per-course` makes it")
+    parser.add_argument("--audio", default="song", choices=["song", "hits"],
+                        help="with --per-course: what is listened to, the song's clicks (default) or the course's hit sounds alone")
     a = parser.parse_args(argv)
+    if a.audio == "hits" and not a.per_course:
+        parser.error("--audio hits is for --per-course")
 
     app = a.app or tv.default_app()
     ffmpeg = a.ffmpeg or tv.find_tool("ffmpeg", None)
@@ -135,16 +146,26 @@ def main(argv: list[str] | None = None) -> int:
     chart, notes = write_song(folder, measures)
     video, report_path = folder / "sync.mp4", folder / "report.json"
     if not a.analyse_only:
-        code, events = tv.run_app(app, [str(chart), "--scene", tv.SCENE, "--out", str(video), "--size", a.size,
-                                        "--fps", str(a.fps), "--encoding", a.encoding, "--workers", a.workers,
-                                        "--report", str(report_path)])
+        args = [str(chart), "--scene", tv.SCENE, "--out", str(video), "--size", a.size,
+                "--fps", str(a.fps), "--encoding", a.encoding, "--workers", a.workers, "--report", str(report_path)]
+        if a.per_course:
+            # The batch's own command for a course's video (multipart.course_app_args).
+            import multipart
+            width, height = (int(x) for x in a.size.lower().split("x"))
+            settings = tv.Settings(app=app, ffprobe="", ffmpeg=ffmpeg, out=folder, width=width, height=height, fps=a.fps,
+                                   encoding=a.encoding, workers=a.workers, audio="hits:top" if a.audio == "hits" else "song",
+                                   info="off", per_course=True)
+            args = multipart.course_app_args(settings, chart, "Oni") + ["--out", str(video), "--report", str(report_path)]
+            if a.audio == "hits":
+                args += ["--song-volume", "0"]   # the hit sounds alone, to hear where each is
+        code, events = tv.run_app(app, args)
         if code != 0:
             print(json.dumps(events[-3:], ensure_ascii=False), file=sys.stderr)
             return 1
     report = json.loads(report_path.read_text(encoding="utf-8"))
     begin, fps = report["show"]["begin"], a.fps
 
-    heard = audio_onsets(ffmpeg, video)
+    heard = audio_onsets(ffmpeg, video, 0.2 if a.audio == "hits" else None)
     seen, _ = flash_frames(ffmpeg, video, report["show"]["layout"], fps)
     # On the video's clock (0 at its first frame): where each note is, is heard and is seen.
     expected = [t - begin for t in notes]
@@ -171,12 +192,16 @@ def main(argv: list[str] | None = None) -> int:
     audio_late = [round(p["heard"] - p["time"], 6) for p in pairs]
     summary = {
         "video": str(video), "size": a.size, "fps": fps, "encoder": report.get("encoder"),
+        "mode": "per-course" if a.per_course else "all-courses", "listenedTo": "hit sounds" if a.audio == "hits" else "the song's clicks",
+        "sceneArgs": report.get("sceneArgs"),
         "notes": len(notes), "paired": n, "missing": missing, "clicksHeard": len(heard), "flashesSeen": len(seen),
         "seenMinusHeard": {"min": min(offsets, default=None), "max": max(offsets, default=None),
                            "mean": round(sum(offsets) / n, 6) if n else None},
         "heardMinusNote": {"min": min(audio_late, default=None), "max": max(audio_late, default=None)},
         "drift": {"secondsPerMinute": round(slope * 60, 6), "overSong": round(slope * span, 6), "span": round(span, 3)},
-        "withinOneFrame": bool(n) and all(-1e-3 <= o <= frame + 1e-3 for o in offsets),
+        # A hit sound is struck on the frame the drum flashes on and takes a moment to grow loud,
+        # so it may be heard a little after its flash; a click is never after its flash.
+        "withinOneFrame": bool(n) and all((-frame if a.audio == "hits" else -1e-3) <= o <= frame + 1e-3 for o in offsets),
         "noDrift": abs(slope * span) < frame / 2,
     }
     summary["ok"] = bool(summary["withinOneFrame"] and summary["noDrift"] and not missing and len(heard) == len(notes) == len(seen))

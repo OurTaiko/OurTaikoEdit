@@ -20,6 +20,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import taiko_video as tv  # noqa: E402
 
 FIXTURE = Path(__file__).resolve().parents[2] / "tests" / "OurTaikoEdit.UiTests" / "Fixtures" / "CourseVideo.tja"
+# What a post's description never says: how the video was made, and what auto play scored.
+FORBIDDEN = ("自动演奏", "良", "不可", "分数", "combo", "连击", "连打", "哈希", "hash", "sha", "OurTaikoEdit", "course-video",
+             "taiko_video", "Mod", "manifest", "fps", "x1080")
 
 
 def write_wav(path: Path, seconds: float, rate: int = 44100) -> None:
@@ -118,7 +121,8 @@ class ABatch(unittest.TestCase):
 
     def export(self, *more: str) -> tuple[int, dict]:
         code = tv.main(["export", str(self.songs), "--out", str(self.out), "--size", "640x360", "--fps", "30",
-                        "--encoding", "ultrafast", "--workers", "2", "--retries", "0", *more])
+                        "--encoding", "ultrafast", "--workers", "2", "--retries", "0",
+                        *([] if "--audio" in more else ["--audio", "song"]), *more])
         return code, json.loads((self.out / "batch.json").read_text(encoding="utf-8"))
 
     @staticmethod
@@ -146,7 +150,11 @@ class ABatch(unittest.TestCase):
         for name in (video.name, "cover.png", "title.txt", "description.txt", "report.json"):
             self.assertTrue((folder / name).exists(), name)
         self.assertFalse((folder / "video.partial.mp4").exists())
-        self.assertIn("鬼★3", (folder / "title.txt").read_text(encoding="utf-8"))
+        self.assertEqual((folder / "title.txt").read_text(encoding="utf-8"), "【太鼓之达人】Good 全难易度谱面确认\n")
+        description = (folder / "description.txt").read_text(encoding="utf-8")
+        self.assertIn("简单 ★3\n鬼 ★3", description)
+        for word in FORBIDDEN:
+            self.assertNotIn(word, description)
 
         # Again: nothing has changed, so nothing is made.
         code, batch = self.export()
@@ -199,7 +207,7 @@ class ABatch(unittest.TestCase):
         self.assertTrue((single_folder / "Good-鬼.mp4").exists())
         self.assertEqual(manifest["output"]["courses"], "oni")
         self.assertEqual([r["difficulty"] for r in manifest["results"]], ["Oni"])
-        self.assertIn("单难度", (single_folder / "title.txt").read_text(encoding="utf-8"))
+        self.assertEqual((single_folder / "title.txt").read_text(encoding="utf-8"), "【太鼓之达人】Good 鬼 谱面确认\n")
         code, batch = self.export("--courses", "oni", "--info", "off", "--audio", "hits:top")
         self.assertEqual(self.status(batch, "good")["status"], "up to date")
         code, batch = self.export("--courses", "edit", "--dry-run")

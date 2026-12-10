@@ -73,7 +73,7 @@ src/OurTaikoEdit.Mods.CourseVideo/ Mod「全难度同屏视频」：一首歌的
 src/OurTaikoEdit.Browser/   网页版的宿主（见上文「网页版」）：入口、浏览器存储、Web Audio、ffmpeg.wasm、WebCodecs、字体
 tests/OurTaikoEdit.Tests/   语言与项目的单元测试
 tests/OurTaikoEdit.UiTests/ Headless UI 测试与截图
-tools/taiko_video/          批量出全难度同屏视频的 Python 脚本（只用标准库）：扫描、缓存键、续做、校验、封面与标题、音画同步测试
+tools/taiko_video/          批量出视频的 Python 脚本（只用标准库）：全难度同屏，或逐难度出片并生成 B 站多P投稿素材包（分P视频、封面、标题、简介、upload.json）；扫描、缓存键、续做、校验、配置窗口、音画同步测试
 tools/ourtaikoplay-reference/ 用 OurTaikoPlay 仓库里的判定源码直接编译，逐难度对照视频报告里的成绩（不在 slnx 里）
 ```
 
@@ -203,7 +203,9 @@ Mod 是放在自己程序集里的功能，只通过 `OurTaikoEdit.Core` 认识�
 - 报告（`--report` 的 `show`）里每个难度有：分数、良／可／不可、连打数、最大连击、Ad-Lib、炸弹、魂槽与是否通关、走过的分歧、底分与极分线、各路线的音符数、谱面的内容哈希（`ChartHash`）。`tools/ourtaikoplay-reference` 用 OurTaikoPlay 自己的源码逐项对照这些成绩。
 - Mod 引用了应用本身（场景要用应用的游玩场景与画图），所以不能像谱面图片导入那样做成 `ShippedMod`：它构建后把自己复制到应用输出目录的 `Mods/CourseVideo/`（`ShipCourseVideo=false` 关掉），`build/package.sh` 单独构建后放进发布目录。
 
-批量出视频用 `tools/taiko_video/taiko_video.py`（见那里的 README）。
+- 只要一个难度（`courses=oni`）时，那条轨道按游戏原尺寸（1920×264）居中画一条，不缩放。读不了的难度只妨碍要显示它的视频：`courses=` 没选到它时，其余难度照常出。
+
+批量出视频用 `tools/taiko_video/taiko_video.py`（见那里的 README）：`--per-course` 每个难度出一个视频，并把一首歌整理成可以直接手工投稿的文件夹（`upload-ready/<曲名>/`）。
 
 ## 扩展新的谱面格式
 
