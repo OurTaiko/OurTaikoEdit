@@ -9,6 +9,11 @@ using OurTaikoEdit.Core.Localization;
 
 namespace OurTaikoEdit.App.ViewModels;
 
+// A play kept to a clock and a route that are not its own (a video of several courses on one
+// clock): the chart times it starts and ends at (null: its own, a lead-in before the first note
+// and two seconds after the last), and the route every branch is held to (null: judged).
+public sealed record PlayBounds(double? Begin = null, double? End = null, BranchRoute? Forced = null);
+
 // A note on its way from the judge to the soul gauge.
 public readonly record struct FlyingNote(NoteKind Kind, bool Big, double At, double ShiftX, double ShiftY);
 
@@ -30,6 +35,7 @@ public sealed partial class PlayViewModel : ViewModelBase
     // for the whole chart.
     readonly double? from;
     readonly BranchRoute route;
+    readonly PlayBounds? bounds;
     double clockFrom, clockStart, frozen;
     bool started;
 
@@ -122,9 +128,10 @@ public sealed partial class PlayViewModel : ViewModelBase
     bool nextAutoRight = true, lastKa;
 
     PlayViewModel(TaikoChart chart, string title, string subtitle, double? from, BranchRoute route, IAudioPlayer? player, double latency,
-        bool hitSounds, Action back, Func<double>? seconds, PlayMedia? media, StageBackdrop? stage)
+        bool hitSounds, Action back, Func<double>? seconds, PlayBounds? bounds, PlayMedia? media, StageBackdrop? stage)
     {
         Chart = chart; Title = title; Subtitle = subtitle; Media = media; Stage = stage;
+        this.bounds = bounds;
         this.from = from; this.route = route; this.player = player; this.latency = latency; this.back = back;
         this.hitSounds = hitSounds;
         if (seconds == null)
@@ -141,19 +148,20 @@ public sealed partial class PlayViewModel : ViewModelBase
     // played. `route`: the route a branch without all three routes is played on, and the one the
     // branches before the starting place are taken to have chosen.
     public static (PlayViewModel? Play, string? Error) Create(TaikoChart chart, string title, string subtitle, double? from, BranchRoute route,
-        IAudioPlayer? player, double latency, bool hitSounds, Action back, Func<double>? seconds = null, PlayMedia? media = null,
-        StageBackdrop? stage = null)
+        IAudioPlayer? player, double latency, bool hitSounds, Action back, Func<double>? seconds = null, PlayMedia? media = null, StageBackdrop? stage = null, PlayBounds? bounds = null)
     {
-        try { return (new PlayViewModel(chart, title, subtitle, from, route, player, latency, hitSounds, back, seconds, media, stage), null); }
-        // The game's score and soul gauge know the five courses only (not Tower or Dan).
-        catch (Exception e) when (e is NotSupportedException or ArgumentException) { media?.Dispose(); return (null, e.Message); }
+        try { return (new PlayViewModel(chart, title, subtitle, from, route, player, latency, hitSounds, back, seconds, bounds, media, stage), null); }
+        // The game's score (the parser's ShinuchiScoring) and soul gauge know the five courses only
+        // (not Tower or Dan), and a branch without all its routes is played on a fixed one only.
+        catch (NotSupportedException e) { media?.Dispose(); return (null, e.Message); }
+        catch (ArgumentException e) when (e.ParamName == "chart" && SongInfo.DifficultyOf(chart.Course) == null) { media?.Dispose(); return (null, e.Message); }
     }
 
     PlaySession NewSession()
     {
         // A branch written without #E or #M is not judged: the play keeps to the editor's route.
         bool judged = Chart.Branches.TrueForAll(b => b.HasAllRoutes);
-        BranchRoute? forced = judged ? null : route;
+        BranchRoute? forced = bounds?.Forced ?? (judged ? null : route);
         if (from is not { } at) return new PlaySession(Chart, 0, forced);
         // The branches already passed are on the editor's route; those to come are judged.
         PlaySession? before = null;
@@ -169,6 +177,7 @@ public sealed partial class PlayViewModel : ViewModelBase
     {
         get
         {
+            if (bounds?.Begin is { } asked) return asked;
             if (from is { } at) return at - LeadIn;
             double first = Chart.Notes.Count > 0 ? Chart.Notes[0].Time : 0;
             return Math.Min(0, first - LeadIn);
@@ -242,7 +251,7 @@ public sealed partial class PlayViewModel : ViewModelBase
         var shown = Session.DisplayBranchAt(Time);
         if (shown != LaneRoute) { LaneRouteBefore = LaneRoute; LaneRoute = shown; LaneRouteAt = Time; }
         Flying.RemoveAll(f => Time - f.At > 1);
-        if (Time > Chart.Duration + 2) Finish();
+        if (Time > (bounds?.End ?? Chart.Duration + 2)) Finish();
         Frame++;
     }
 

@@ -71,9 +71,12 @@ src/OurTaikoEdit.Audio/     歌曲音频：解码 OGG（NVorbis）／MP3（NLaye
 src/OurTaikoEdit.Play/      游玩的判定与歌词文件的读取：OurTaikoPlay 的 PlaySession、真打计分、魂槽、分歧条件、LyricFile／LyricAss／LyricText／LyricTrack（Game/ 下原样拷贝，见 PROVENANCE.md；Unity.cs 与 GameStandIns.cs 顶替它们用到的 Unity 类型和游戏的日志、读文本）
 src/OurTaikoEdit.App/       Avalonia 应用：Projects 与编辑两个场景，以及盖在编辑场景上的游玩场景；界面的颜色、图标与控件样式在 Theme/；`Media/` 是歌词与背景视频，`Stage/` 是游戏的舞台背景（otanim 读取、目录表、下载、各部件的行为）
 src/OurTaikoEdit.Mods.ChartImage/  Mod「谱面图片导入」：从谱面图片新建项目（见下文「Mod」）
+src/OurTaikoEdit.Mods.CourseVideo/ Mod「全难度同屏视频」：一首歌的所有难度同屏自动演奏的视频场景（见下文「Mod」）
 src/OurTaikoEdit.Browser/   网页版的宿主（见上文「网页版」）：入口、浏览器存储、Web Audio、ffmpeg.wasm、WebCodecs、字体
 tests/OurTaikoEdit.Tests/   语言与项目的单元测试
 tests/OurTaikoEdit.UiTests/ Headless UI 测试与截图
+tools/taiko_video/          批量出视频的 Python 脚本（只用标准库）：全难度同屏，或逐难度出片并生成 B 站多P投稿素材包（分P视频、封面、标题、简介、upload.json）；扫描、缓存键、续做、校验、配置窗口、音画同步测试
+tools/ourtaikoplay-reference/ 用 OurTaikoPlay 仓库里的判定源码直接编译，逐难度对照视频报告里的成绩（不在 slnx 里）
 ```
 
 ## 项目
@@ -141,6 +144,9 @@ tests/OurTaikoEdit.UiTests/ Headless UI 测试与截图
   - 桌面 `Export/ProcessFrames.cs`：以 `--draw-frames` 再启动本程序几份（无窗口，Avalonia 无界面平台＋Skia），标准输入给谱面（`FrameRequest` 的 JSON）与「draw 起始 帧数」，标准输出回每帧的像素；本进程按每 4 帧一块分给空闲的子进程，按序交给 ffmpeg（YUV 转换照旧），最多领先子进程数×8 帧。
   - 网页 `ParallelFrames.cs`：几个 Web Worker（`frame-worker.js`，从 blob 起，以便应用文件来自 distrib／镜像时也能起）各自启动同一份 .NET，不跑 `Main`，在内存里画（`FrameWorker.cs`，CJK 字体由页面传过去）；页面（`video.js` 的 `parallel`）每 3 帧一块分给空闲的 Worker，按序交给 WebCodecs，最多领先 Worker 数×6 帧。
   - 数量（`VideoWorkers`）：「自动」＝核数减 2，最多 4，且按内存估算（每份约 150 MB＋每个 1080p 画面 110 MB，不超过内存的四分之一；网页按浏览器报的，没报按 1 GB），对话框里写出自动是几；也可手选 1（不并行）到核数。不到 2 就在本进程画。子进程／Worker 没能起来、还没交出一帧时，改回本进程画。
+- **画什么**由视频场景决定（`Export/VideoScene.cs`：`IVideoScene` 打开一场 `IVideoShow`，它推进自己的时钟、给出要画的控件与打击音、最后写一段报告）。应用自带的是「游玩」（`play`，上面说的一个难度的自动演奏）；Mod 可以 `VideoScenes.Register` 加自己的，对话框多一栏「画面」。子进程画帧时按场景的 id 找回它（找不到就先加载 Mod）。
+- 编码多一档「硬件」（默认）：依次试 `h264_nvenc`、`h264_videotoolbox`、`h264_amf`、`h264_qsv`，先用 ffmpeg 编 5 帧试过能用才用，都不行就用 x264 `medium`。
+- **命令行**：`OurTaikoEdit --export-video <谱面.tja> --out <视频.mp4> [选项]`（`Export/VideoCli.cs`，选项见文件开头），不开窗口，同一套导出（含并行画帧）；标准输出每行一个 JSON 事件，`--report` 写出报告（版本与构建 id、各阶段耗时、CPU 与内存、场景的报告）；`--dry-run` 只跑一遍演奏不画图，`--draw-only` 画帧不编码（测速），`--stills 秒,秒` 存几张 PNG，`--info` 列出场景、编码器与版本。退出码 0 成功、1 失败、2 命令行不对。
 - 本机（Apple M5，Release）2 分 12 秒的歌（the EmpErroR）1080p60：桌面 `medium` 约 42–48 秒、`veryfast` 约 38 秒；网页单线程约 208 秒，4 个 Worker 约 84 秒（画帧加编码 80 秒）。
 
 ## 界面
@@ -194,6 +200,21 @@ Mod 是放在自己程序集里的功能，只通过 `OurTaikoEdit.Core` 认识�
 - 写出的谱面交给目标谱面类型读回一遍，逐小节与解码结果比对，一致才交给新项目。
 - 现在只会写 TJA，所以谱面类型一栏只有 TJA；别的谱面类型要在 `ChartImageImporter` 里加它的写法（`CanWrite` 与写出）。
 
+### 全难度同屏视频（`src/OurTaikoEdit.Mods.CourseVideo`）
+
+导出视频的一个场景（`all-courses`，对话框「画面」一栏的「全难度同屏」）：一首歌已有的单人难度，从上到下里鬼、鬼、困难、普通、简单，各占一条轨道，在同一条时间轴上同时由自动演奏打完，配歌曲本身。用于一次看完一首歌的所有谱面（第一批是 PJSK × 国行太鼓的合作曲）。
+
+- **轨道**是游玩场景那条 1920×264 的轨道带原样等比缩小（不拉伸），竖着排在左边，右边 350 像素是信息栏（标题、副标题、BPM、时间与进度、各难度的星级与音符数；标题按界面语言取 `TITLEZH`／`TITLEJA`…）。五条时缩放 0.818，四条一样大、上下留空居中。保留：难度标识、鼓、连击、分数、音符与音符上的字、良／可／不可、连打与气球（含彩球）的计数、分歧的底色与路线、GOGO 的轨道与火焰；不画选歌、投币、3D 角色、舞者、名牌。前面板只盖轨道带的左端，轨道背景、空轨与信息栏每帧不变的部分预先画好。
+- **每条轨道就是那个难度自己的一场游玩**：一份 `PlayViewModel`＋`PlaySession`（OurTaikoPlay 的判定，自动演奏），各自的计分、魂槽、连打、气球、彩球与分歧，互不相干；一帧里落下几个音符就判几个。所有难度共用视频的时钟：从最早开始的难度的第一个音符前 2 秒（不晚于歌曲开头）到最晚结束的难度结束后 2 秒，歌曲比谱面长时到歌曲结束（`end=song`，默认）。每个难度保留自己的 `OFFSET`。
+- **场景参数**（`--scene-args`，`;` 分隔）：`courses=Oni,Hard` 只要这几个；`slots=five` 固定五条轨道，没有的难度是空轨（默认 `existing`，只排已有的）；`hits=top|none|<难度>` 击打音用哪个难度的（命令行加 `--hit-sounds` 才听得到，默认最上面那条）；`route=auto|normal|expert|master` 分歧按条件判（默认）或固定一条路线，`route.<难度>=` 单独指定；`end=song|chart`；`info=off` 不要信息栏。不认识的参数是错误，不忽略。
+- **画不了原样的地方会说出来**，不会悄悄丢音符：报告的 `diagnostics` 与每个难度的 `diagnostics` 写出 `JPOSSCROLL`、复数 `SCROLL`（竖向移动）、实际移出轨道带的音符数（`OUT_OF_LANE`，轨道之间不裁剪，音符照画）、`BMSCROLL`／`HBSCROLL`、`SUDDEN`、负 `SCROLL`、只有两人谱（P1/P2）而没有单人谱的难度、没有音符的难度、TJAParser 的警告。
+- 报告（`--report` 的 `show`）里每个难度有：分数、良／可／不可、连打数、最大连击、Ad-Lib、炸弹、魂槽与是否通关、走过的分歧、底分与极分线、各路线的音符数、谱面的内容哈希（`ChartHash`）。`tools/ourtaikoplay-reference` 用 OurTaikoPlay 自己的源码逐项对照这些成绩。
+- Mod 引用了应用本身（场景要用应用的游玩场景与画图），所以不能像谱面图片导入那样做成 `ShippedMod`：它构建后把自己复制到应用输出目录的 `Mods/CourseVideo/`（`ShipCourseVideo=false` 关掉），`build/package.sh` 单独构建后放进发布目录。
+
+- 只要一个难度（`courses=oni`）时，那条轨道按游戏原尺寸（1920×264）居中画一条，不缩放。读不了的难度只妨碍要显示它的视频：`courses=` 没选到它时，其余难度照常出。
+
+批量出视频用 `tools/taiko_video/taiko_video.py`（见那里的 README）：`--per-course` 每个难度出一个视频，并把一首歌整理成可以直接手工投稿的文件夹（`upload-ready/<曲名>/`）。
+
 ## 扩展新的谱面格式
 
 实现 `IChartLanguage`（分析、补全、高亮、`IChartEditing`），在 `App.OnFrameworkInitializationCompleted` 里 `ChartLanguages.Register`（或者做成 Mod，在 `IMod.Load` 里 `host.AddLanguage`），`ourtaikoedit.json` 的 `chartType` 用它的 `Id`。预览与时间轴读的是语言无关的 `ChartAnalysis`（`TaikoChart` + 小节／字符格的源码位置）。
@@ -201,3 +222,20 @@ Mod 是放在自己程序集里的功能，只通过 `OurTaikoEdit.Core` 认识�
 ## 许可
 
 GPL-3.0-or-later（与 TJAParser 相同）。
+
+
+### R1.2 视频场景与默认策略
+
+当前解析器为 TJAParser v0.22.0，判定来源为 OurTaikoPlay `0ee79c11`，AUTO 连打为 30 Hz。
+标准 `play` 场景支持 main 的歌词、BGMOVIE 与 SCENEPRESET 舞台资源，以及多进程传递。
+CourseVideo 的 `all-courses` 场景使用独立的单轨/多轨 Board，支持 AUTO、分歧、击打音和信息栏，
+不显示歌词、背景视频或舞台舞者，也不会为这些资源下载素材。
+
+批量脚本未指定音频时：同屏（包括指定难度组合）仅 BGM，`--per-course` 默认 BGM 加当前难度击打音；
+`--audio song|hits:top|mute` 显式选择优先。GUI 的自动模式遵循相同策略，旧配置显式选择保持原样。
+`--per-course --encoding none` 会在参数阶段拒绝；标准预览仍支持无压缩 MOV。
+
+真正的 `--dry-run` 将计划及临时报告放在系统临时目录，不创建或修改输出目录、持久缓存或投稿包；
+计划通过 stdout 的 `@@` JSON 事件返回 GUI/调用者。视频/封面缓存检查内容 SHA-256、文件大小和校验状态；
+FFmpeg 身份、实际编码器和编码参数纳入生产身份，FFprobe 单独更新优先重新校验，不重编码。
+投稿包、READY/partial 语义及性能实测见 `tools/taiko_video/README.md` 与 `ACCEPTANCE-R1.md`。

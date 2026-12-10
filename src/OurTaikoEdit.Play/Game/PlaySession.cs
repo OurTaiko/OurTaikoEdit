@@ -391,6 +391,15 @@ namespace OurTaiko
             return note.IsBalloon && kusudamas[i] == null ? Math.Min(hits, note.BalloonHits) : hits;
         }
 
+        // OurTaikoEdit: when autoplay makes hit `k` (from 0) on long note `i`, so that the editor
+        // and its video export can sound each strike ahead. Not in the game.
+        public double AutoLongHitTime(int i, int k)
+        {
+            var note = Chart.Notes[i];
+            double start = Math.Max(note.Time, practiceStart);
+            return start + k / AutoLongRate(note, start);
+        }
+
         public const double AutoRollRate = 30, AutoBalloonMaxRate = 60;
 
         // Autoplay strikes a drumroll AutoRollRate times a second from its start (or the practice

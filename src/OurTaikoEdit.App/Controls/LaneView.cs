@@ -194,8 +194,11 @@ public sealed class LaneView : Control
     // A note's head from the game's sheet, 192 units square about its centre. A balloon's face
     // is shifted left by 12/128 of its width with its tail joined on the right (draw_balloon); the
     // tail goes while it is being popped. An ad-lib, which the game does not draw, is a faint ring.
-    internal static void DrawNote(DrawingContext ctx, NoteKind kind, Point c, double s, bool balloonTail, int expression = 0)
+    // `draw`: how a frame of a sheet is drawn, if not as it is (a video's pixel-sized sprites).
+    public static void DrawNote(DrawingContext ctx, NoteKind kind, Point c, double s, bool balloonTail, int expression = 0,
+        Action<IImage, Rect, Rect>? draw = null)
     {
+        draw ??= ctx.DrawImage;
         if (GameSprites.Note(kind, expression) is not { } frame)
         {
             ctx.DrawEllipse(null, ChartPalette.AdLibRim, c, SmallRadius * s * 0.8, SmallRadius * s * 0.8);
@@ -205,15 +208,15 @@ public sealed class LaneView : Control
         if (kind == NoteKind.Balloon)
         {
             left -= BalloonFace * size;
-            if (balloonTail) ctx.DrawImage(GameSprites.Notes, GameSprites.BalloonTail, new Rect(left + size, top, size, size));
+            if (balloonTail) draw(GameSprites.Notes, GameSprites.BalloonTail, new Rect(left + size, top, size, size));
         }
-        ctx.DrawImage(GameSprites.Notes, frame, new Rect(left, top, size, size));
+        draw(GameSprites.Notes, frame, new Rect(left, top, size, size));
     }
 
     // A drumroll's body from the head's centre and its tail at the end, turned toward a tail that a
     // vertical SCROLL put off the line, under the head (NoteLaneRenderer: the body is the length
     // plus 1/128 of the note's height, the tail as wide as its sprite's aspect).
-    internal static void DrawRoll(DrawingContext ctx, bool big, Point head, double length, double rise, double s)
+    public static void DrawRoll(DrawingContext ctx, bool big, Point head, double length, double rise, double s)
     {
         double size = NoteSize * s, direction = length < 0 ? -1 : 1;
         double span = Math.Sqrt(length * length + rise * rise);
@@ -229,8 +232,9 @@ public sealed class LaneView : Control
 
     // The note's text (NoteMoji) from the game's sheet, 256×48 under the note; a roll's 連打 runs
     // along moji_drumroll_mid to its ーっ!! at the tail.
-    internal static void DrawMoji(DrawingContext ctx, ChartNote n, Point at, double length, double s)
+    public static void DrawMoji(DrawingContext ctx, ChartNote n, Point at, double length, double s, Action<IImage, Rect, Rect>? draw = null)
     {
+        draw ??= ctx.DrawImage;
         if (GameSprites.MojiFrame(n.Moji) is not { } frame) return;
         double w = MojiWidth * s, h = MojiHeight * s;
         if (n.IsDrumroll)
@@ -240,9 +244,9 @@ public sealed class LaneView : Control
             var stripRect = strip >= 0 ? new Rect(at.X, at.Y - h / 2, strip, h) : new Rect(at.X + strip, at.Y - h / 2, -strip, h);
             ctx.DrawImage(GameSprites.MojiRoll, stripRect);
         }
-        ctx.DrawImage(GameSprites.Moji, frame, new Rect(at.X - w / 2, at.Y - h / 2, w, h));
+        draw(GameSprites.Moji, frame, new Rect(at.X - w / 2, at.Y - h / 2, w, h));
         if (n.IsDrumroll && GameSprites.MojiFrame(NoteMoji.Tail) is { } tail)
-            ctx.DrawImage(GameSprites.Moji, tail, new Rect(at.X + length - w / 2, at.Y - h / 2, w, h));
+            draw(GameSprites.Moji, tail, new Rect(at.X + length - w / 2, at.Y - h / 2, w, h));
     }
 
     static string Time(double seconds)

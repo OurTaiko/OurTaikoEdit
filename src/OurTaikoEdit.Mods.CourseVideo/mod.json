@@ -1,0 +1,6 @@
+{
+  "id": "course-video",
+  "name": "All-courses video",
+  "version": "0.1.0",
+  "assembly": "OurTaikoEdit.Mods.CourseVideo.dll"
+}

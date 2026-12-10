@@ -1,0 +1,19 @@
+﻿key,en,zh,ja
+# The all-courses video mod,,,
+CourseVideoModName,All-courses video,全难度同屏视频,全難易度の同時動画
+CourseVideoModInfo,"Adds a video scene that shows every course of the song at once, each played by auto play on a lane of its own, all on one clock.",为视频导出增加一个画面：歌曲的所有难度同时出现，各占一条轨道，由自动演奏在同一条时间轴上演示。,動画の書き出しに、曲のすべての難易度を同時に見せる画面を加えます。難易度ごとのレーンをオートプレイが同じ時間軸で演奏します。
+CourseVideoScene,All courses at once,所有难度同屏,すべての難易度を同時に
+CourseVideoFileTag,all courses,全难度,全難易度
+CourseVideoTag,ALL COURSES · AUTO,全难度同屏 · AUTO,全難易度 · AUTO
+CourseVideoAutoTag,AUTO PLAY,自动演奏 · AUTO,オートプレイ · AUTO
+CourseVideoEasy,Easy,简单,かんたん
+CourseVideoNormal,Normal,普通,ふつう
+CourseVideoHard,Hard,困难,むずかしい
+CourseVideoOni,Oni,鬼,おに
+CourseVideoUra,Ura Oni,里鬼,おに（裏）
+CourseVideoNotes,{0} notes,{0} 音符,{0} ノーツ
+CourseVideoNoCourse,No chart for this course,没有这个难度的谱面,この難易度の譜面はありません
+CourseVideoNeedsText,The chart's text is not known here.,这里拿不到谱面的原文。,譜面の本文がここでは分かりません。
+CourseVideoNoCourses,"The chart has no single-player course with notes (Easy, Normal, Hard, Oni or Edit).",谱面里没有带音符的单人难度（简单、普通、困难、鬼、里鬼）。,ノーツのある一人用の難易度（かんたん・ふつう・むずかしい・おに・裏）がありません。
+CourseVideoBadCourse,{0} cannot be read: {1},{0} 读不出来：{1},{0} を読めません：{1}
+CourseVideoBadArgs,The scene does not understand '{0}'. {1},画面参数“{0}”看不懂。{1},画面の引数「{0}」が分かりません。{1}

@@ -343,6 +343,9 @@ VideoEncoding,Encoding,编码,エンコード
 VideoEncodingDefault,"{0} (default)",{0}（默认）,{0}（既定）
 VideoEncodingFast,"{0} (faster, larger file)",{0}（更快，文件更大）,{0}（速い・ファイルが大きい）
 VideoEncodingSlow,"{0} (slower, smaller file)",{0}（更慢，文件更小）,{0}（遅い・ファイルが小さい）
+VideoEncodingHardware,"Hardware: the graphics card's encoder (fastest; x264 when there is none)",硬件编码：显卡编码器（最快；没有时用 x264）,ハードウェア：グラフィックカードのエンコーダー（最速・無ければ x264）
+VideoScene,Shows,画面,画面
+VideoScenePlay,The course being edited,正在编辑的难度,編集中の難易度
 VideoEncodingNone,"None: uncompressed MOV (fastest, very large file)",不编码：无压缩 MOV（最快，文件非常大）,エンコードしない：非圧縮 MOV（最速・ファイルが非常に大きい）
 VideoRawSize,"Uncompressed, this is about {0} GB a minute.",不压缩时每分钟约 {0} GB。,非圧縮では 1 分あたり約 {0} GB になります。
 VideoRawFileType,QuickTime video (uncompressed),QuickTime 视频（无压缩）,QuickTime 動画（非圧縮）

@@ -18,6 +18,12 @@ trap 'rm -rf "$PUBLISH"' EXIT
 
 dotnet publish "$ROOT/src/$NAME.App" -c Release -r "$RID" --self-contained true \
   -p:Version="$VERSION" -p:InformationalVersion="$DISPLAY" -p:DebugType=none -o "$PUBLISH"
+# The all-courses video mod is built on the app itself, so it cannot ship with it the way the chart
+# image mod does (a ShippedMod): it is built against this version of the app and laid out the same
+# way, its assembly and mod.json in Mods/CourseVideo next to the app.
+dotnet build "$ROOT/src/$NAME.Mods.CourseVideo" -c Release -p:Version="$VERSION" -p:ShipCourseVideo=false
+mkdir -p "$PUBLISH/Mods/CourseVideo"
+cp "$ROOT/src/$NAME.Mods.CourseVideo/bin/Release/net10.0/$NAME.Mods.CourseVideo.dll" "$ROOT/src/$NAME.Mods.CourseVideo/mod.json"   "$PUBLISH/Mods/CourseVideo/"
 # Native symbol files from NuGet packages (SkiaSharp, HarfBuzz) are ~100 MB and never needed by players.
 find "$PUBLISH" -name '*.pdb' -delete
 

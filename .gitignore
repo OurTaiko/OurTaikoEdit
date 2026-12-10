@@ -6,3 +6,14 @@ obj/
 .DS_Store
 *.swp
 dist/
+__pycache__/
+# What tools/taiko_video makes, and songs put beside it, are never committed: videos are made
+# outside the repository, and its default output folders are ignored in case they are not.
+*.mp4
+*.mov
+/videos/
+/av-sync/
+/songs/
+/input/
+/output/
+/.dotnet/

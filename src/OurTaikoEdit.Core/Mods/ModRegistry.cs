@@ -128,7 +128,7 @@ public static class ModRegistry
             return Failed(manifest, dir, Loc.F("ModNoAssembly", manifest.Assembly));
         try
         {
-            var assembly = new ModContext(dir).LoadFromAssemblyPath(Path.GetFullPath(file));
+            var assembly = new ModContext(dir).LoadFile(file);
             var type = assembly.GetExportedTypes().FirstOrDefault(t => typeof(IMod).IsAssignableFrom(t) && t is { IsClass: true, IsAbstract: false });
             if (type == null) return Failed(manifest, dir, Loc.T("ModNoClass"));
             var mod = (IMod)Activator.CreateInstance(type)!;
@@ -167,6 +167,14 @@ public static class ModRegistry
     // folder.
     sealed class ModContext(string folder) : AssemblyLoadContext(Path.GetFileName(folder))
     {
+        // Keep the running code in memory, without holding the installed DLL open on Windows.
+        // Its folder can then be updated for the next launch (or removed by a test).
+        public Assembly LoadFile(string file)
+        {
+            using var stream = File.OpenRead(file);
+            return LoadFromStream(stream);
+        }
+
         protected override Assembly? Load(AssemblyName name)
         {
             try
@@ -176,7 +184,7 @@ public static class ModRegistry
             }
             catch (Exception e) when (e is FileNotFoundException or FileLoadException or BadImageFormatException) { }
             string file = Path.Combine(folder, name.Name + ".dll");
-            return File.Exists(file) ? LoadFromAssemblyPath(Path.GetFullPath(file)) : null;
+            return File.Exists(file) ? LoadFile(file) : null;
         }
     }
 }

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A mod: a video of every course of a song at once, each on a lane of its own, all on one
+       clock (the "all courses" scene of the video export, and of `OurTaikoEdit -export-video`).
+       It draws, so it knows the app itself (its play scene's art, judge and exporter), not only
+       Core; the app already has every assembly it uses, so only this assembly and mod.json are
+       shipped, in Mods/CourseVideo next to the app. The app cannot build a mod that references
+       it (as it builds ChartImage), so this project lays itself out there when it is built:
+       building the solution does it, and build/package.sh publishes it into the package. -->
+  <PropertyGroup>
+    <RootNamespace>OurTaikoEdit.Mods.CourseVideo</RootNamespace>
+    <Version>0.1.0</Version>
+    <!-- Where the app looks for the mods it ships with, in its own build output. -->
+    <AppModFolder>$(MSBuildThisFileDirectory)../OurTaikoEdit.App/bin/$(Configuration)/$(TargetFramework)/Mods/CourseVideo/</AppModFolder>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../OurTaikoEdit.App/OurTaikoEdit.App.csproj" Private="false" />
+    <EmbeddedResource Include="Strings.csv" LogicalName="OurTaikoEdit.Mods.CourseVideo.Strings.csv" />
+    <None Include="mod.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="ShipToApp" AfterTargets="Build" Condition="'$(ShipCourseVideo)' != 'false'">
+    <Copy SourceFiles="$(TargetPath);$(MSBuildThisFileDirectory)mod.json" DestinationFolder="$(AppModFolder)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

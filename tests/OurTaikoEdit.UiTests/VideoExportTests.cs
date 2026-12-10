@@ -384,7 +384,8 @@ public class VideoExportTests
         string shots = Environment.GetEnvironmentVariable("OURTAIKOEDIT_SCREENSHOTS") is { Length: > 0 } dir ? dir : Path.Combine(AppContext.BaseDirectory, "screenshots");
         Directory.CreateDirectory(shots);
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-        dialog.CaptureRenderedFrame()?.Save(Path.Combine(shots, "video-dialog.png"));
+        using var frame = dialog.CaptureRenderedFrame();
+        frame?.Save(Path.Combine(shots, "video-dialog.png"));
         dialog.Close();
     }
 

@@ -15,6 +15,12 @@
     <StackPanel Margin="20,18,20,20" Spacing="14">
       <TextBlock Classes="h1" Text="{l:T VideoTitle}" />
 
+      <!-- What is shown: the app's own play scene, or one a mod added (shown when there is one) -->
+      <StackPanel Classes="field" x:Name="ScenePanel" IsVisible="False">
+        <TextBlock Classes="label" Text="{l:T VideoScene}" />
+        <ComboBox x:Name="SceneBox" HorizontalAlignment="Stretch" />
+      </StackPanel>
+
       <!-- Size: a preset or any (even) size -->
       <StackPanel Classes="field">
         <TextBlock Classes="label" Text="{l:T VideoResolution}" />

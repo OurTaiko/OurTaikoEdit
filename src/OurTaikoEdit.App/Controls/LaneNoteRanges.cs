@@ -5,7 +5,7 @@ namespace OurTaikoEdit.App.Controls;
 // Cull groups before doing per-note placement. A group of forward-scrolling notes cannot reach
 // the lane earlier than its earliest head at its slowest speed, or outlast its latest tail.
 // The caller still applies the exact sprite, judgment, branch, and appearance rules.
-internal sealed class LaneNoteRanges
+public sealed class LaneNoteRanges
 {
     const int GroupSize = 64;
     readonly record struct Group(double FirstMs, double LastMs, double MinSpeed);

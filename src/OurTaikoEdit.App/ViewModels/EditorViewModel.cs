@@ -899,8 +899,16 @@ public sealed partial class EditorViewModel : ViewModelBase
         if (IsPlaying) TogglePlay();
         string folder = Project.Folder;
         string name = string.Join("_", (string.IsNullOrWhiteSpace(Analysis.Title) ? Project.Name : Analysis.Title).Split(Path.GetInvalidFileNameChars()));
+        var hitSounds = songHits ?? HitSoundSets.Load(Settings.HitSoundSet);
+        var pops = PopSounds.Load();
+        var source = new VideoExportSource(chart, Analysis.Title, chart.Subtitle, Playhead, Route, song, hitSounds.Don, hitSounds.Ka, Volume, Settings.HitVolume,
+            pops.Balloon, pops.Kusudama) { ChartText = Analysis.Text, ChartBlock = Analysis.Block };
+        // What the video may show: the play of this course, and what the mods add (VideoScenes).
+        var scenes = VideoScenes.All.Select(s => new VideoSceneChoice(s.Id, s.DisplayName,
+            Path.Combine(folder, $"{name} ({string.Join("_", s.FileTag(source).Split(Path.GetInvalidFileNameChars()))}).mp4"), s.StartsAnywhere,
+            s.Id == VideoScenes.Play ? null : s.Unavailable(source))).ToList();
         var request = new VideoExportRequest(Path.Combine(folder, $"{name} ({chart.Course}).mp4"), Playhead,
-            Math.Min(0, chart.Notes[0].Time - PlayViewModel.LeadIn), HitSounds) { Tools = ffmpegTools };
+            Math.Min(0, chart.Notes[0].Time - PlayViewModel.LeadIn), HitSounds) { Tools = ffmpegTools, Scenes = scenes };
         var options = await dialogs.ExportVideoAsync(Settings, request);
         if (options == null) return;
         Settings.VideoWidth = options.Width;
@@ -908,24 +916,21 @@ public sealed partial class EditorViewModel : ViewModelBase
         Settings.VideoFps = options.Fps;
         Settings.VideoEncoding = options.Encoding;
         Settings.Save();
-        // Checked against the play scene first: a course it cannot judge is said at once.
-        var (check, error) = PlayViewModel.Create(chart, Analysis.Title, chart.Subtitle, null, Route, null, 0, false, () => { });
-        if (check == null) { Message = Loc.F("CannotPlay", error); return; }
-        var hitSounds = songHits ?? HitSoundSets.Load(Settings.HitSoundSet);
-        var pops = PopSounds.Load();
-        var source = new VideoExportSource(chart, Analysis.Title, chart.Subtitle, Playhead, Route, song, hitSounds.Don, hitSounds.Ka, Volume, Settings.HitVolume,
-            pops.Balloon, pops.Kusudama) { ChartText = Analysis.Text, ChartBlock = Analysis.Block, Media = ReadMedia(out string? problems) };
-        // The game's backdrop, unless a movie takes its place. (Not in a browser: a Web Worker
-        // drawing frames has none of the files.)
-        if (source.Media?.Movie == null && !OperatingSystem.IsBrowser()) source = source with { Stage = await PrepareStageAsync() };
-        // The video's own ffmpeg decodes its movie.
-        if (source.Media is { Movie: not null } && File.Exists(options.Ffmpeg)) source = source with { Media = source.Media with { Ffmpeg = options.Ffmpeg } };
+        // Checked against the scene first: a course it cannot judge is said at once.
+        if (VideoScenes.Find(options.Scene)?.Unavailable(source, options) is { } why) { Message = Loc.F("CannotPlay", why); return; }
+        string? mediaProblems = null;
+        if (options.Scene == VideoScenes.Play)
+        {
+            source = source with { Media = ReadMedia(out mediaProblems) };
+            if (source.Media?.Movie == null && !OperatingSystem.IsBrowser()) source = source with { Stage = await PrepareStageAsync() };
+            if (source.Media is { Movie: not null } && File.Exists(options.Ffmpeg)) source = source with { Media = source.Media with { Ffmpeg = options.Ffmpeg } };
+        }
         try
         {
             bool finished = await dialogs.ProgressAsync(Loc.T("VideoTitle"), Loc.T("VideoPreparing"), (done, total) => Loc.F("VideoRendering", done, total),
                 (progress, cancel) => VideoExporter.ExportAsync(source, options, progress, cancel));
             Message = finished ? Loc.F("VideoDone", options.Output) : Loc.T("VideoCancelled");
-            if (finished && problems != null) Message += " " + problems;
+            if (finished && mediaProblems != null) Message += " " + mediaProblems;
             if (finished) await dialogs.OfferAsync(options.Output);
         }
         catch (Exception e) when (e is VideoExportException or IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
