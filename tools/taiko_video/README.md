@@ -75,6 +75,8 @@ output/
 
 每个难度的缓存键 = SHA-256（音频文件、该难度的 TJAParser 内容哈希与星级、该难度自己的行（`COURSE:` 起到 `#END`，含它的 `LEVEL`／`BALLOON` 等）、所有难度共用的行、应用各程序集与 Mod 的构建 id、输出设置、`RECIPE`）。内容哈希覆盖实际打到的东西（音符时刻已含 OFFSET、BPM 变化、DELAY 的效果）；「自己的行」和「共用的行」覆盖只影响画面的东西（标题、星级、写着的 BPM）。封面另有自己的键（全部难度的哈希与星级、曲名、版式版本、字体、渲染器）。
 
+构建 id 是程序集的模块版本 id，只在编译结果变了时才变：没有改应用代码的提交（文档、测试、这个脚本）之后重新构建，id 不变，视频不重做。这靠 `Directory.Build.props` 里的 `EnableSourceControlManagerQueries=false`（否则 SDK 会把提交号写进每个程序集，每次提交后重新构建都会让全部视频重做）。改了应用或 Mod 的代码再构建，受影响的程序集 id 会变，视频全部重做。
+
 新视频先做到 `render-state/<歌>/<难度>/render.partial.mp4`，ffprobe 与整片解码校验通过后才原子地换进 `parts/`。某个难度失败（读不了、编码失败、校验不过）只影响它自己：其余难度照常做，它原来那个通过校验的视频原样留着（`manifest.json` 里标 `stale`），投稿包标为 `partial`，退出码 1；修好后再跑只重做它。中途停止（Ctrl+C、关机）后再跑，从没做完的难度接着做。
 
 歌曲与难度的状态：`planned`（已扫描未出片）、`rendering`、`partial`（缺难度）、`ready`（全部难度通过校验，封面与文案齐全）、`skipped`（没有音频、没有可出的难度）、`failed`。
