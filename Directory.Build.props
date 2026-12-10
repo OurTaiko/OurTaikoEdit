@@ -1,4 +1,10 @@
 <Project>
+  <!-- This also applies to the parser project: SDK source discovery can otherwise pick the
+       parent checkout's commit even though the parser is a pinned submodule. Its changing
+       informational version would then change every assembly that references it. -->
+  <PropertyGroup>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
   <!-- OurTaikoEdit's own projects; the TJAParser submodule under external/ keeps its own settings. -->
   <PropertyGroup Condition="!$(MSBuildProjectDirectory.Contains('external'))">
     <TargetFramework>net10.0</TargetFramework>
@@ -11,6 +17,5 @@
          otherwise write the commit into each one (the version's "+<commit>" and the debug symbols'
          source links), and its build id would change with every commit. tools/taiko_video keys its
          videos by those build ids, so a commit that changed no code would make every video again. -->
-    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
   </PropertyGroup>
 </Project>
