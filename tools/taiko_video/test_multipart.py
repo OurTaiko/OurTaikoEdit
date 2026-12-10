@@ -116,6 +116,12 @@ class WhatACourseIsKeyedBy(unittest.TestCase):
             self.assertNotEqual(key, mp.cover_key(**{**base, name: other}), name)
         with mock.patch.object(mp, "COVER_TEMPLATE", mp.COVER_TEMPLATE + 1):
             self.assertNotEqual(key, mp.cover_key(**base))
+        with tempfile.TemporaryDirectory() as directory:
+            font = Path(directory) / "same-name.ttf"
+            font.write_bytes(b"old font")
+            first = mp.cover_key(**{**base, "font": str(font)})
+            font.write_bytes(b"new font")
+            self.assertNotEqual(first, mp.cover_key(**{**base, "font": str(font)}))
         # Whether a course has its hit sounds is the videos' matter, not the cover's.
         self.assertEqual(key, mp.cover_key(**{**base, "settings": tv.Settings(**{**settings.__dict__, "audio": "mute", "encoding": "medium"})}))
 
@@ -170,7 +176,7 @@ class TheCommandLine(unittest.TestCase):
             tv.main(parser_args)
         return captured["settings"]
 
-    def test_the_song_with_the_shown_courses_hit_sounds_is_the_default(self) -> None:
+    def test_audio_defaults_follow_mode_and_explicit_choices_win(self) -> None:
         self.assertEqual(self.settings().audio, "song")
         self.assertEqual(self.settings("--per-course").audio, "hits:top")
         self.assertEqual(tv.DEFAULT_AUDIO, gui.DEFAULTS["audio"])
@@ -771,8 +777,21 @@ class APerCourseBatch(unittest.TestCase):
             _, _, manifest = self.package(batch, "single")
             row = manifest["courses"][0]
             self.assertIn(expected, row["encoder"])
+            self.assertEqual(row["encoder"], row["productionIdentity"]["encoder"])
+            self.assertTrue(row["productionIdentity"]["ffmpeg"]["sha256"])
             self.assertTrue(row["validation"]["ok"])
             self.assertEqual((row["video"]["codec"], row["video"]["pix_fmt"], row["audioStream"]["codec"]), ("h264", "yuv420p", "aac"))
+        # Updating only the production tool invalidates this existing video's cache. Updating
+        # just the validator is covered separately and must leave the video untouched.
+        identity = tv.tool_identity
+        def changed_ffmpeg(program):
+            value = identity(program)
+            return {**value, "version": value["version"] + " test-update"} if Path(program).stem.lower() == "ffmpeg" else value
+        with mock.patch.object(tv, "tool_identity", side_effect=changed_ffmpeg):
+            code, batch = self.export("--encoding", "medium", paths=[self.songs / "single"], out=self.dir / "out-medium")
+            self.assertEqual((code, batch["videos"]), (0, {"made": 1}))
+            code, batch = self.export("--encoding", "medium", paths=[self.songs / "single"], out=self.dir / "out-medium")
+            self.assertEqual((code, batch["videos"]), (0, {"up to date": 1}))
 
     def test_each_course_alone_is_judged_as_it_is_among_the_others(self) -> None:
         """The fixture the app's own tests use (OFFSET, BPMCHANGE, DELAY, MEASURE, SCROLL, BM/HB scroll,

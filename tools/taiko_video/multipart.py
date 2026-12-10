@@ -140,7 +140,8 @@ def cover_key(title: str, courses: list, audio_hash: str, renderer: dict, settin
     """`courses`: [course, content hash, level] of every course of the song."""
     return digest({"template": COVER_TEMPLATE, "title": title, "caption": tv.CAPTION, "brand": tv.BRAND, "courses": courses,
                    "audio": audio_hash, "renderer": renderer, "size": COVER_SIZE, "at": settings.cover_at, "route": settings.route,
-                   "language": settings.language, "font": Path(font).name if font else ""})
+                   "language": settings.language,
+                   "font": {"name": Path(font).name, "sha256": tv.sha256_file(Path(font)) if Path(font).is_file() else ""} if font else None})
 
 
 def course_scene_args(settings: tv.Settings, course: str) -> str:
