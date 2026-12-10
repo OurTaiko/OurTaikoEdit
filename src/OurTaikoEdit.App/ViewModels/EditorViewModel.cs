@@ -816,10 +816,28 @@ public sealed partial class EditorViewModel : ViewModelBase
         if (showPlay == null) return;
         if (Analysis.Chart is not { } chart || chart.Notes.Count == 0) { Message = Loc.T("NothingToPlay"); return; }
         if (IsPlaying) TogglePlay();
-        var (scene, error) = PlayViewModel.Create(chart, Analysis.Title, chart.Subtitle, from, Route, player, Latency, HitSounds, () => showPlay(null));
+        var media = ReadMedia(out string? problems);
+        var (scene, error) = PlayViewModel.Create(chart, Analysis.Title, chart.Subtitle, from, Route, player, Latency, HitSounds, () => showPlay(null),
+            media: media.Open(PlayMovieHeight));
         if (scene == null) { Message = Loc.F("CannotPlay", error); return; }
-        Message = null;
+        // What the chart names but could not be shown is said in the editor, under the play.
+        Message = problems;
         showPlay(scene);
+    }
+
+    // A play's movie is decoded at no more rows than this: enough for a window, and light to decode.
+    const int PlayMovieHeight = 720;
+
+    // The lyric files and the movie the chart's headers name, looked for beside the chart, as the
+    // settings have them shown. `problems`: what is named but cannot be used, or null.
+    OurTaikoEdit.App.Media.PlayMediaSpec ReadMedia(out string? problems)
+    {
+        var found = new List<string>();
+        string? ffmpeg = Settings.PlayMovie && !OperatingSystem.IsBrowser() ? VideoExporter.FindFfmpeg(Settings.Ffmpeg, ffmpegTools) : null;
+        var spec = OurTaikoEdit.App.Media.PlayMediaSpec.Read(Analysis.Text, Path.GetDirectoryName(Project.ChartPath) ?? Project.Folder,
+            Settings.PlayLyrics, Settings.PlayMovie, Settings.MovieLaneOpacity / 100.0, ffmpeg, found);
+        problems = found.Count == 0 ? null : string.Join(" ", found);
+        return spec;
     }
 
     // A preview video of the chart: the play scene with auto play, drawn frame by frame at the
@@ -848,12 +866,15 @@ public sealed partial class EditorViewModel : ViewModelBase
         var hitSounds = songHits ?? HitSoundSets.Load(Settings.HitSoundSet);
         var pops = PopSounds.Load();
         var source = new VideoExportSource(chart, Analysis.Title, chart.Subtitle, Playhead, Route, song, hitSounds.Don, hitSounds.Ka, Volume, Settings.HitVolume,
-            pops.Balloon, pops.Kusudama) { ChartText = Analysis.Text, ChartBlock = Analysis.Block };
+            pops.Balloon, pops.Kusudama) { ChartText = Analysis.Text, ChartBlock = Analysis.Block, Media = ReadMedia(out string? problems) };
+        // The video's own ffmpeg decodes its movie.
+        if (source.Media is { Movie: not null } && File.Exists(options.Ffmpeg)) source = source with { Media = source.Media with { Ffmpeg = options.Ffmpeg } };
         try
         {
             bool finished = await dialogs.ProgressAsync(Loc.T("VideoTitle"), Loc.T("VideoPreparing"), (done, total) => Loc.F("VideoRendering", done, total),
                 (progress, cancel) => VideoExporter.ExportAsync(source, options, progress, cancel));
             Message = finished ? Loc.F("VideoDone", options.Output) : Loc.T("VideoCancelled");
+            if (finished && problems != null) Message += " " + problems;
             if (finished) await dialogs.OfferAsync(options.Output);
         }
         catch (Exception e) when (e is VideoExportException or IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)

@@ -1,8 +1,15 @@
-# The game's judge
+# The game's judge and lyric files
 
 The files in `Game/` are copied unchanged from OurTaikoPlay (`Assets/OurTaiko/Runtime/Core`, main
-`0efa6911`, 2026-11-15), GPL-3.0 like OurTaikoEdit; see that repository's `NOTICE` for its
-authors. They are the game's pure C# play logic: the judge (`PlaySession`), the Shinuchi score,
-the soul gauge and its rules, branch conditions, the kusudama, the notes' faces and the timing
-statistics. To take a newer version, copy the same files again; `PlaySettings.cs` here stands in
-for the one thing they read of the game's settings.
+`0ee79c11`, 2026-12-09), GPL-3.0 like OurTaikoEdit; see that repository's `NOTICE` for its
+authors. They are the game's pure C# play logic: the judge (`PlaySession`), the running Shinuchi
+score (what each hit is worth is TJAParser's `ShinuchiScoring`), the soul gauge and its rules,
+branch conditions, the kusudama, the notes' faces and the timing statistics; and how it reads a
+chart's lyric files (`LyricFile`, `LyricAss`, `LyricText`, `LyricTrack`: LRC, SRT, WebVTT, ASS/SSA).
+To take a newer version, copy the same files again (`cmp` each against the game's to see which
+changed). Three files here stand in for what they use of the rest of the game and of Unity:
+
+- `PlaySettings.cs`: the one thing `PlaySession` reads of the game's settings;
+- `GameStandIns.cs`: the game's `Log.Warn` and `LocalSongScanner.ReadText` (the lyric files);
+- `Unity.cs`: `UnityEngine`'s `Color32`, `Color`, `Vector2`, `Mathf` and `ColorUtility`, as far
+  as the lyric files use them.

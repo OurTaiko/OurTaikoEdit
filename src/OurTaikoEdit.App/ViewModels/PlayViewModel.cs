@@ -2,6 +2,7 @@ using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OurTaiko;
+using OurTaikoEdit.App.Media;
 using OurTaikoEdit.Audio;
 using OurTaikoEdit.Core.Localization;
 
@@ -37,6 +38,14 @@ public sealed partial class PlayViewModel : ViewModelBase
     public PlaySession Session { get; private set; }
     // Whether the notes passed over at the start are hidden (a play from a place of the chart).
     public bool HidesSkipped => from != null;
+
+    // The chart's lyrics and background movie (null: it has neither, or they are turned off). The
+    // play's own: closed when the play goes back to the editor.
+    public PlayMedia? Media { get; }
+    // Where the movie is now, seconds into it (before 0 it has not started).
+    public double MovieTime => Time - (Media?.MovieOffset ?? 0);
+    // A video being exported waits for each frame of the movie; a play shows the one it has.
+    public bool MovieWaits { get; set; }
 
     // The chart's time now, as the song is heard.
     public double Time { get; private set; }
@@ -103,9 +112,9 @@ public sealed partial class PlayViewModel : ViewModelBase
     bool nextAutoRight = true, lastKa;
 
     PlayViewModel(TaikoChart chart, string title, string subtitle, double? from, BranchRoute route, IAudioPlayer? player, double latency,
-        bool hitSounds, Action back, Func<double>? seconds)
+        bool hitSounds, Action back, Func<double>? seconds, PlayMedia? media)
     {
-        Chart = chart; Title = title; Subtitle = subtitle;
+        Chart = chart; Title = title; Subtitle = subtitle; Media = media;
         this.from = from; this.route = route; this.player = player; this.latency = latency; this.back = back;
         this.hitSounds = hitSounds;
         if (seconds == null)
@@ -122,11 +131,11 @@ public sealed partial class PlayViewModel : ViewModelBase
     // played. `route`: the route a branch without all three routes is played on, and the one the
     // branches before the starting place are taken to have chosen.
     public static (PlayViewModel? Play, string? Error) Create(TaikoChart chart, string title, string subtitle, double? from, BranchRoute route,
-        IAudioPlayer? player, double latency, bool hitSounds, Action back, Func<double>? seconds = null)
+        IAudioPlayer? player, double latency, bool hitSounds, Action back, Func<double>? seconds = null, PlayMedia? media = null)
     {
-        try { return (new PlayViewModel(chart, title, subtitle, from, route, player, latency, hitSounds, back, seconds), null); }
-        // The game's soul gauge knows the five courses only (not Tower or Dan).
-        catch (NotSupportedException e) { return (null, e.Message); }
+        try { return (new PlayViewModel(chart, title, subtitle, from, route, player, latency, hitSounds, back, seconds, media), null); }
+        // The game's score and soul gauge know the five courses only (not Tower or Dan).
+        catch (Exception e) when (e is NotSupportedException or ArgumentException) { media?.Dispose(); return (null, e.Message); }
     }
 
     PlaySession NewSession()
@@ -259,6 +268,7 @@ public sealed partial class PlayViewModel : ViewModelBase
         Session.Judged -= OnJudged;
         Session.BranchSelected -= OnBranch;
         if (player?.IsPlaying == true) player.Pause();
+        Media?.Dispose();
         back();
     }
 
@@ -303,8 +313,16 @@ public sealed partial class PlayViewModel : ViewModelBase
             return false;
         }
         int hits = Session.AutoLongHitsBy(i, to);
-        while (aheadStrikes[i] < hits) Strike(i, note, Session.AutoLongHitTime(i, aheadStrikes[i]));
+        while (aheadStrikes[i] < hits) Strike(i, note, AutoLongHitTime(note, aheadStrikes[i]));
         return to < note.EndTime && !(note.Kind == NoteKind.Balloon && aheadStrikes[i] >= note.BalloonHits);
+    }
+
+    // When auto play makes hit `k` (from 0) on a long note: evenly, from where the play meets it
+    // (PlaySession.AutoLongHits counts them the same way).
+    double AutoLongHitTime(ChartNote note, int k)
+    {
+        double start = Math.Max(note.Time, from ?? double.NegativeInfinity);
+        return start + k / PlaySession.AutoLongRate(note, start);
     }
 
     void Strike(int i, ChartNote note, double at)

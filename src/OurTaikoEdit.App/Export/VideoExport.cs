@@ -6,6 +6,7 @@ using Avalonia.Platform;
 using Avalonia.Threading;
 using OurTaiko;
 using OurTaikoEdit.App.Controls;
+using OurTaikoEdit.App.Media;
 using OurTaikoEdit.App.ViewModels;
 using OurTaikoEdit.Audio;
 using OurTaikoEdit.Core.Settings;
@@ -39,6 +40,8 @@ public sealed record VideoExportSource(TaikoChart Chart, string Title, string Su
     // null when not known.
     public string? ChartText { get; init; }
     public int ChartBlock { get; init; }
+    // The chart's lyrics and background movie, as found (null: none).
+    public PlayMediaSpec? Media { get; init; }
 }
 
 // A preview video of the chart: the play scene (PlayStage) with auto play, as the play scene
@@ -59,14 +62,18 @@ public static class VideoExporter
         public required double Begin { get; init; }
     }
 
-    internal static OfflinePlay Start(VideoExportSource source, VideoExportOptions options)
+    // `media`: with the chart's lyrics and movie (the frames drawn; a rehearsal has no use for them).
+    internal static OfflinePlay Start(VideoExportSource source, VideoExportOptions options, bool media = false)
     {
         double now = 0, begin = 0;
         double songLength = source.Song?.Duration ?? double.MaxValue;
         var player = new RecordingPlayer(() => begin + now, songLength);
         var (play, error) = PlayViewModel.Create(source.Chart, source.Title, source.Subtitle, options.FromPlayhead ? source.Playhead : null,
-            source.Route, player, latency: 0, options.HitSounds, back: () => { }, seconds: () => now);
+            source.Route, player, latency: 0, options.HitSounds, back: () => { }, seconds: () => now,
+            media: media ? source.Media?.Open(options.Height) : null);
         if (play == null) throw new VideoExportException(error ?? "");
+        // Every frame of the video has the movie's frame of its time, however long it takes to decode.
+        play.MovieWaits = true;
         begin = play.Time;
         play.Auto = true;
         return new OfflinePlay { Play = play, Player = player, SetVideoTime = t => now = t, Begin = begin };
@@ -289,7 +296,7 @@ public sealed class VideoFrames : IDisposable
 
     public VideoFrames(VideoExportSource source, VideoExportOptions options, int width, int height)
     {
-        play = VideoExporter.Start(source, options);
+        play = VideoExporter.Start(source, options, media: true);
         (fps, this.width, this.height) = (options.Fps, width, height);
         stage = new PlayStage { DataContext = play.Play };
         var size = new Size(width, height);
@@ -324,7 +331,11 @@ public sealed class VideoFrames : IDisposable
         target.CopyPixels(new PixelRect(0, 0, width, height), pixels, length, width * 4);
     }
 
-    public void Dispose() => target.Dispose();
+    public void Dispose()
+    {
+        target.Dispose();
+        play.Play.Media?.Dispose();
+    }
 }
 
 // A hit sound of the play, at the song time it is heard at; a pop is a balloon popping or a
