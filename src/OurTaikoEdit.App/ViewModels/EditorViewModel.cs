@@ -851,7 +851,7 @@ public sealed partial class EditorViewModel : ViewModelBase
         Settings.VideoEncoding = options.Encoding;
         Settings.Save();
         // Checked against the scene first: a course it cannot judge is said at once.
-        if (VideoScenes.Find(options.Scene)?.Unavailable(source) is { } why) { Message = Loc.F("CannotPlay", why); return; }
+        if (VideoScenes.Find(options.Scene)?.Unavailable(source, options) is { } why) { Message = Loc.F("CannotPlay", why); return; }
         try
         {
             bool finished = await dialogs.ProgressAsync(Loc.T("VideoTitle"), Loc.T("VideoPreparing"), (done, total) => Loc.F("VideoRendering", done, total),

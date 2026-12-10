@@ -306,7 +306,7 @@ public static class VideoCli
         };
         var scene = VideoScenes.Find(options.Scene);
         if (scene == null) return Fail($"There is no video scene '{options.Scene}' (there are: {string.Join(", ", VideoScenes.All.Select(s => s.Id))}).", 1, report, about);
-        if (scene.Unavailable(source) is { } why) return Fail(why, 1, report, about);
+        if (scene.Unavailable(source, options) is { } why) return Fail(why, 1, report, about);
         double loadSeconds = whole.Elapsed.TotalSeconds;
 
         about["title"] = analysis.Title;

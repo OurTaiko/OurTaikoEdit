@@ -186,10 +186,14 @@ public sealed class CourseScene : IVideoScene
     public bool StartsAnywhere => false;
     public string FileTag(VideoExportSource source) => Loc.T("CourseVideoFileTag");
 
-    public string? Unavailable(VideoExportSource source)
+    public string? Unavailable(VideoExportSource source) => Unavailable(source, new VideoExportOptions("", 1920, 1080, 60, false, false, ""));
+
+    // With the courses asked for (courses=): a course that cannot be read is in the way only of a
+    // video that shows it, so the others can each have a video of their own.
+    public string? Unavailable(VideoExportSource source, VideoExportOptions options)
     {
         if (source.ChartText == null) return Loc.T("CourseVideoNeedsText");
-        try { _ = new CourseShow(source, new VideoExportOptions("", 1920, 1080, 60, false, false, "")); }
+        try { _ = new CourseShow(source, new VideoExportOptions("", 1920, 1080, 60, false, false, "") { SceneArgs = options.SceneArgs }); }
         catch (VideoExportException e) { return e.Message; }
         return null;
     }

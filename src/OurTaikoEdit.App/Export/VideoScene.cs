@@ -20,6 +20,9 @@ public interface IVideoScene
     bool StartsAnywhere { get; }
     // Why this chart cannot be shown this way, for the person; null when it can.
     string? Unavailable(VideoExportSource source);
+    // The same for a video asked for with these options: a scene that is asked to show only part
+    // of the chart (VideoExportOptions.SceneArgs) need not refuse it for a part it is not shown.
+    string? Unavailable(VideoExportSource source, VideoExportOptions options) => Unavailable(source);
     // What goes in a suggested file's name after the song's ("Oni", "all courses").
     string FileTag(VideoExportSource source);
     // The show from its first frame. A chart it cannot show is a VideoExportException.

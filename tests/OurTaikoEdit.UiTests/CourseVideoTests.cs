@@ -359,6 +359,11 @@ public class CourseVideoTests
         // since TJAParser 0.20).
         string broken = Text.Replace("3040304030403040,", "30403040304D3040,");
         Assert.Contains("Normal", scene.Unavailable(Source(Text) with { ChartText = broken }));
+        // It is in the way only of a video that shows it: the other courses can each be shown.
+        Assert.Contains("Normal", scene.Unavailable(Source(Text) with { ChartText = broken }, Options("courses=normal,oni")));
+        Assert.Null(scene.Unavailable(Source(Text) with { ChartText = broken }, Options("courses=oni")));
+        Assert.Equal(new[] { "Edit", "Easy" }, Courses(Show(broken, "courses=edit,easy")));
+        Assert.NotNull(scene.Unavailable(Source(Text), Options("courses=nothing")));
     }
 
     // A long chart (ten minutes, 2400 notes a course: eight a measure) is run through quickly and judged whole.
