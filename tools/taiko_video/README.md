@@ -91,7 +91,7 @@ python tools/taiko_video/taiko_video_gui.py
 
 输出模式三选一：**全部难度分别出片（多P投稿包）**、**全难度同屏**、**指定难度组合（同屏）**。逐难度时难度不勾选就是全部实际存在的难度，勾选后只出所选的；另可选声音、画质、编码器、分歧路线、结束时机、绘制进程数、信息栏、合集名称、强制重导。歌曲列表里每首歌展开为各难度，导出时逐行显示「等待中／正在导出 37%／完成／完成（已是最新）／失败／未选择」，歌曲一行显示「3/5 难度完成」「投稿包：进行中／READY／未完成」。未选择歌曲时处理输入目录的全部谱面（Ctrl / Shift 多选）。「仅试算」只判定和列计划；「停止」结束本次导出的进程树，再次开始从没做完的难度续跑。
 
-设置保存在用户的 LocalAppData/OurTaikoEdit/video-export.json，下次打开自动恢复；旧版窗口保存的设置照旧读取（「全部已有难度」→ 全难度同屏，单个难度 → 指定难度组合）。全新打开时默认逐难度出片。窗口与命令行的默认声音相同（`hits:top`）。
+设置保存在用户的 LocalAppData/OurTaikoEdit/video-export.json，下次打开自动恢复；旧版窗口保存的设置照旧读取（「全部已有难度」→ 全难度同屏，单个难度 → 指定难度组合），显式声音设置也保留。全新打开时默认逐难度出片，声音为「自动（按输出模式）」：逐难度用 `hits:top`，同屏和组合用 `song`。
 
 ## 同屏与单难度
 
@@ -119,7 +119,7 @@ python tools/taiko_video/taiko_video.py export input --out output --courses oni 
 | `--size WxH`、`--fps N` | | 盖过预设 |
 | `--encoding` | `hardware` | 硬件编码器（NVENC／VideoToolbox／AMF／QSV，应用先试编 5 帧，能用才用），都不行用 x264 `medium`；也可直接写 x264 档位（`ultrafast`…`veryslow`）；`none` 是无压缩 MOV |
 | `--workers` | `auto` | 并行画帧的应用份数 |
-| `--audio` | `hits:top` | 歌曲加上所示难度的击打音（同屏时是最上面那条轨道的，逐难度时是当前难度的）；`song` 只有歌曲；`mute` 静音（仍有 AAC 音轨）；同屏时还可 `hits:<难度>`。窗口的默认值相同 |
+| `--audio` | `auto` | 自动：同屏和组合用 `song`，逐难度用 `hits:top`；显式 `hits:top` 为歌曲加当前/最上方难度击打音；`song` 只有歌曲；`mute` 静音（仍有 AAC 音轨）；同屏还可 `hits:<难度>`。GUI 遵循相同规则 |
 | `--per-course` | | 每个难度一个视频，并生成投稿包（见上）；与 `--five` 不能同用 |
 | `--collection` | `太鼓×PJSK联动曲` | 逐难度：写进 `upload.json` 的合集名 |
 | `--cover-font` | 系统中日文字体 | 逐难度：封面文字的字体文件 |
@@ -132,7 +132,7 @@ python tools/taiko_video/taiko_video.py export input --out output --courses oni 
 | `--language` | `zh` | 信息栏与标题用哪种语言的标题（`TITLEZH`、`TITLEJA`…） |
 | `--retries` | `1` | |
 | `--force` | | 键没变也重做 |
-| `--dry-run` | | 只判定、算键，写 `plan.json`，不出视频 |
+| `--dry-run` | | 只判定、算键和输出计划；临时报告在系统临时目录，用后删除；不创建或修改 `--out`，不生成持久缓存或投稿包 |
 | `--no-decode-check` | | 校验时不整片解码 |
 
 ## 缓存键（同屏）
@@ -164,3 +164,17 @@ python tools/taiko_video/av_sync.py --minutes 3 --out av-sync
 单难度使用 `曲名-鬼.mp4`、`曲名-里鬼.mp4`、`曲名-困难.mp4`、`曲名-普通.mp4` 或 `曲名-简单.mp4`。全部难度同屏为 `曲名-全难度.mp4`，自选多个难度为 `曲名-里鬼+鬼.mp4` 等。曲名与画面中的标题一致；文件名不允许的字符替换成下划线。子目录及辅助文件名称保持原样。旧版 `video.mp4` 在正常导出的缓存命中时自动改名并更新 manifest，不重新编码；仅试算不会改名。
 
 这一轮（R1）实际跑过的构建、测试、真实成片、判定与同步核对、速度，记在 [ACCEPTANCE-R1.md](ACCEPTANCE-R1.md)。
+
+
+## R1.2 兼容性与可靠性
+
+当前判定来源为 OurTaikoPlay `0ee79c11` + TJAParser v0.22.0（30 Hz AUTO 连打）。
+同屏和指定难度组合默认 `song`，逐难度多P默认 `hits:top`；`--audio auto` 自动选择，显式音频优先。
+GUI 默认自动模式，仍保留旧配置的显式音频。多P仅接受 MP4/H.264/AAC，提前拒绝 `--encoding none`。
+CourseVideo 保持独立 Board，不带标准 Play 的歌词、BGMOVIE 或舞台舞者，不下载其资源。
+
+`--dry-run` 不创建或修改 `--out`，临时计划只存在于系统临时目录，stdout `@@plan` 事件携带完整汇总，
+多P任务事件继续供 GUI 展示。旧版本会留下计划文件的行为已取消。
+缓存检查视频及封面 SHA-256；FFmpeg 可执行文件 SHA-256/版本、实际编码器及参数影响生产身份。
+FFprobe 身份与完整解码校验要求单独记录，变化时优先重新校验现有视频。
+只修改合集/投稿文案不重编码；封面模板版本变化仅重做封面。已有 partial 投稿包补齐缺失难度即可 READY。

@@ -222,3 +222,20 @@ Mod 是放在自己程序集里的功能，只通过 `OurTaikoEdit.Core` 认识�
 ## 许可
 
 GPL-3.0-or-later（与 TJAParser 相同）。
+
+
+### R1.2 视频场景与默认策略
+
+当前解析器为 TJAParser v0.22.0，判定来源为 OurTaikoPlay `0ee79c11`，AUTO 连打为 30 Hz。
+标准 `play` 场景支持 main 的歌词、BGMOVIE 与 SCENEPRESET 舞台资源，以及多进程传递。
+CourseVideo 的 `all-courses` 场景使用独立的单轨/多轨 Board，支持 AUTO、分歧、击打音和信息栏，
+不显示歌词、背景视频或舞台舞者，也不会为这些资源下载素材。
+
+批量脚本未指定音频时：同屏（包括指定难度组合）仅 BGM，`--per-course` 默认 BGM 加当前难度击打音；
+`--audio song|hits:top|mute` 显式选择优先。GUI 的自动模式遵循相同策略，旧配置显式选择保持原样。
+`--per-course --encoding none` 会在参数阶段拒绝；标准预览仍支持无压缩 MOV。
+
+真正的 `--dry-run` 将计划及临时报告放在系统临时目录，不创建或修改输出目录、持久缓存或投稿包；
+计划通过 stdout 的 `@@` JSON 事件返回 GUI/调用者。视频/封面缓存检查内容 SHA-256、文件大小和校验状态；
+FFmpeg 身份、实际编码器和编码参数纳入生产身份，FFprobe 单独更新优先重新校验，不重编码。
+投稿包、READY/partial 语义及性能实测见 `tools/taiko_video/README.md` 与 `ACCEPTANCE-R1.md`。
