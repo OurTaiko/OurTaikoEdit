@@ -169,6 +169,7 @@ python tools/taiko_video/av_sync.py --minutes 3 --out av-sync
 ## R1.2 兼容性与可靠性
 
 当前判定来源为 OurTaikoPlay `0ee79c11` + TJAParser v0.22.0（30 Hz AUTO 连打）。
+根构建配置对应用及固定子模块均关闭提交号注入，避免文档提交改变解析器及其依赖方的 Build ID；代码和解析器源码变化仍会改变 ID。
 同屏和指定难度组合默认 `song`，逐难度多P默认 `hits:top`；`--audio auto` 自动选择，显式音频优先。
 GUI 默认自动模式，仍保留旧配置的显式音频。多P仅接受 MP4/H.264/AAC，提前拒绝 `--encoding none`。
 CourseVideo 保持独立 Board，不带标准 Play 的歌词、BGMOVIE 或舞台舞者，不下载其资源。
