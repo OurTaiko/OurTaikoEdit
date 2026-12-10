@@ -1,299 +1,145 @@
-# R1 验收报告：逐难度出片与 B 站多P投稿素材包
+# OurTaikoEdit R1.2 合并前验收报告
 
-2026-12-09，分支 `feat/all-course`。本报告记录这一轮实际跑过的构建、测试与真实成片，数字都来自本机的运行结果；没有跑过的东西不写成通过。视频、音频与曲库都在仓库之外，没有提交。
+2026-12-10，`feat/all-course`。本文替代旧 R1 报告，所有数字来自本轮本机运行。曲库、参考游戏 checkout、视频、截图、日志均未加入 Git。
 
-## 1. 结论
+## 代码与来源
 
-- `export --per-course` 可用：两首真实歌曲（四难度、五难度）共 9 个 1920×1080、60 FPS 的视频全部做出并通过校验，两个投稿包都是 `ready`。
-- 判定与上游一致：9 个真实成片的结果逐难度对 OurTaikoPlay 自己的判定，全部 `SAME`。
-- 音画同步在一帧之内，全片无漂移（歌曲声与击打音两种声音都量过）。
-- 重跑不重编码：同一命令第二次 1.9 秒结束，9 个视频的 SHA-256 与修改时间都没变。提交一次再从头重新构建之后也一样（这一点是这一轮查出来并修好的，见第 8 节）。
-- **速度没有达到 Owner 给的参考值**：单轨 2.81–3.32× 实时（两次完整运行，参考约 7×），同一次会话里同屏五轨 2.31×（参考约 5×）。出片时这台机器同时在跑一个游戏和一个安卓模拟器，所以这组数字只能说明「逐难度没有比同屏多出明显开销」，不能当作绝对速度的结论，见第 7 节。
-- 需要 Owner 决定的事在第 9 节，其中一件是：本分支只同步到 TJAParser v0.20.0，main 已经到 v0.22.0。
+- 验收代码 HEAD：`8f0d4a2e692f02e63244936a4ee602be4c617389`；本报告后续文档提交不改变程序集身份。
+- 远端 feature 基线：`9a3015b87e7f02213373b32c6c12e5b8b192e045`。
+- 已合并 main：`0cd38b53b9036e4771b98f7a4bebf105f2065ad4`，合并提交 `0bbe8e1`。完成前再次 fetch 并检查 main 是 HEAD 的祖先。
+- TJAParser v0.22.0：`9a99b37d5701296e96e4dc370d82bea81893a025`。
+- OurTaikoPlay：`0ee79c11fd7314ed48873c000b84849d50c213c8`，直接编译真实 checkout 的 Reference。13 个来源文件逐一核对；PlaySession 仅保留已标记的 `AutoLongHitTime` 本地扩展。
+- AUTO 连打为 30 Hz；击打音调度的每次事件时间、数量与判定一致，专门的回归测试通过。
 
-## 2. 提交
+本轮提交（不改写共享历史）：
 
-| 提交 | 内容 |
-|---|---|
-| `5c4f85a` | TJAParser v0.19.1 → v0.20.0（main 的 `0ff5660` 的 cherry-pick），认识手拉手音符 `A`／`B` |
-| `a7e5ea0` | 测试：`A`／`B` 在全难度场景里按大音符演奏与绘制，逐帧与 `3`／`4` 相同 |
-| `8bac291` | 修正：一个难度读不了，只妨碍要显示它的视频（之前整首歌都出不了） |
-| `b861604` | 逐难度批量出片、投稿素材包、窗口的三种输出方式 |
-| `e979a10` | 封面在相对路径 `--out` 下的修正、无字封面不算 `ready`、`manifest.json` 记解析器版本、参考判定工具接受每难度一份报告、本报告的初稿 |
-| `955e438` | 构建：程序集的构建 id 只随代码变，不随提交变 |
-| `cf5e42b` 与本报告所在的提交 | 说明与本报告的最终数字 |
+```text
+8f0d4a2 fix(video): track cover font contents and verify toolchain cache changes
+37cbb03 fix(video): update song totals as individual GUI parts finish
+09169a7 docs(build): explain stable parser and renderer build identities
+d51495c fix(build): keep pinned parser build IDs stable across documentation commits
+f70c2a5 docs(video): document R1.2 judge, scene boundaries and cache policy
+e259258 fix(video): harden production caches and restore mode-aware defaults
+0bbe8e1 Merge origin/main into feat/all-course for R1.2 compatibility
+0cd38b5 feat(play): the game's play backdrops, by the chart's SCENEPRESET
+55d74d4 feat(play): the chart's lyrics and background movie, and the game's current judge
+7731ab1 chore(parser): TJAParser v0.22.0; autoplay strikes drumrolls 30 times a second
+0ff5660 chore(parser): TJAParser v0.20.0, hand-holding notes A and B
+```
 
-基线是 `966e5ba`（`origin/feat/all-course`）。没有合并 main，没有发布版本，没有上传。
+## 构建与自动化
 
-## 3. 构建与测试
+Windows 10、Ryzen 5 7500F（6 核 12 线程）、32 GiB RAM、RTX 4060 Ti 8 GiB，NVIDIA 621.47，FFmpeg/FFprobe 8.0.1，Python 3.13.7，.NET SDK 10.0.400。
+
+| 项目 | 通过 | 失败 | 跳过 |
+|---|---:|---:|---:|
+| Release build | 成功，0 错误 | 0 | 0 |
+| OurTaikoEdit.Tests | 116 | 0 | 0 |
+| OurTaikoEdit.UiTests（含实际联网舞台资源） | 128 | 0 | 0 |
+| Python 全套（含真实 Mod/FFmpeg 成片） | 33 | 0 | 0 |
+| 最后缓存/编码工具/音频/GUI 专项回归 | 15 | 0 | 0 |
+
+clean build 有 12 个警告：7 个现有 Avalonia Bitmap.Save 过时提示（CS0618），5 个测试取消令牌提示（xUnit1051）。未隐藏警告。日志：`parser-id-fix-build.log`、`dotnet-final.log`、`python-final.log`、`targeted-final-tests.log`、`test-results/*.trx`。
+
+执行：
 
 ```powershell
 dotnet build OurTaikoEdit.slnx -c Release
-```
-
-```powershell
 dotnet test OurTaikoEdit.slnx -c Release --no-build
+python -W error::ResourceWarning -m unittest discover -s tools/taiko_video -v
 ```
 
-```powershell
-python -m unittest discover -s tools/taiko_video -v
-```
-
-| 项目 | 结果 |
-|---|---|
-| 构建（Release，.NET SDK 10.0.404，`--no-incremental`） | 0 个错误，9 个警告（都是这一轮之前就有的） |
-| `OurTaikoEdit.Tests` | 116 通过，0 失败 |
-| `OurTaikoEdit.UiTests` | 100 通过，0 失败 |
-| Python（`test_taiko_video.py`、`test_multipart.py`） | 33 通过，0 失败（315 秒，其中真实出片的测试用 640×360、30 FPS） |
-
-逐难度相关的测试在 `test_multipart.py`，分两部分。
+CI 配置为 Ubuntu + .NET 10 + Python 3.12 + FFmpeg/FFprobe + Noto CJK + Xvfb。先断言 Release 应用及 `all-courses` Mod 真正可用，再执行 Python 真实集成测试；Tk 窗口测试在 Xvfb 下运行。TRX、截图、Python 日志上传为 CI artifact。联网舞台测试保留 main 的显式 opt-in 边界，本机已启用并实际通过。CI 运行结果以 Draft PR 的 Checks 为准；本轮只运行 CI，不触发 Build/Release。
 
-不需要应用的（每次都跑）：难度的行归属与缓存键、标题／标签／简介、封面标题排版、命令行规则与默认值、窗口设置与旧设置的兼容、三种输出方式生成的命令行、任务进度文字、同名歌曲的文件夹归属。
+## 场景与兼容性
 
-需要 Release 构建与 ffmpeg 的（真实出片，640×360、30 FPS）：
+标准 Play 保留歌词、BGMOVIE、SCENEPRESET、舞台、媒体生命周期及多进程 FrameRequest 传递；CourseVideo 保留独立多轨/单轨 Board、AUTO、路线、每轨独立判定与击打音。CourseVideo 不包含歌词、背景电影或舞者，也不会准备/下载 Play 的舞台资源。
 
-| 要求 | 怎么验的 |
-|---|---|
-| 五难度、四难度、缺中间难度、只有一个难度 | 各出 5、4、3、1 个视频，分P序号连续，标题、文件名、`upload.json` 一一对应 |
-| 双人谱 | 双人的难度不算单人难度，不出片 |
-| 无音符的难度 | 不出片，`manifest.json` 写明 |
-| 缺音频 | 这首歌 `skipped`，写明原因，不影响其他歌 |
-| 读不了的谱面 | 这首歌 `failed`，写明原因 |
-| 读不了的单个难度 | 只有它 `failed`，其他难度照出，投稿包 `partial` 并写明缺哪个 |
-| 同名的两首歌 | 各有自己的文件夹，互不覆盖 |
-| 投稿包 | 一张封面；标题严格等于 `【太鼓之达人】曲名 全难易度谱面确认`；恰好四个标签；简介不含成绩、哈希、版本等；视频只存一份 |
-| 重跑 | 不重编码，不重新读谱，封面不重做 |
-| 只改鬼的谱面 | 只重做鬼 |
-| 改 OFFSET | 全部难度重做 |
-| 改合集名（文案） | 只重写元数据 |
-| 改封面版式 | 只重做封面 |
-| 新任务失败、校验不过 | 原有的合格视频原样保留 |
-| 中断后继续 | 已完成的跳过，只做剩下的 |
-| 删掉一个难度 | 它的视频离开投稿包，其余重新编号 |
-| `--courses oni,edit` | 两个独立视频，投稿包 `partial`，写明覆盖范围；之后补齐变 `ready` |
-| `--dry-run` | 不出任何文件 |
-| 三种声音 | 按音轨能量核对：`hits:top` 有当前难度的击打音，`song` 只有歌曲，`mute` 无声 |
-| 硬件编码与 x264 | 两种都出片并通过校验 |
-| 判定一致 | 各难度单独出片的结果与同屏时该轨道完全相同，含 `A`／`B` |
-| 封面的字 | `--out` 给相对路径时照样有字；没有字体时投稿包不算 `ready`，给出字体后只重做封面 |
+FrameRequest 的 Scene、SceneArgs、SongSeconds、Language、Yuv、Media、Stage 均保留。测试覆盖标准 Play 媒体/舞台真实渲染、CourseVideo 与共用 VideoExporter 的隔离、序列化恢复、单/多进程逐像素对比。AppSettings 的 PlayLyrics、PlayMovie、PlayStage、MovieLaneOpacity 与硬件编码和 Worker 配置同时保留。ChartStatistics 保持删除。
 
-谱面命令的覆盖来自测试谱面 `tests/OurTaikoEdit.UiTests/Fixtures/CourseVideo.tja`（五个难度）：OFFSET、`#BPMCHANGE`、`#DELAY`、`#SCROLL`、`#BMSCROLL`、`#HBSCROLL`、`#BRANCHSTART` 与 `#LEVELHOLD`、`#JPOSSCROLL`、`#SUDDEN`、`#MEASURE`、`#GOGOSTART`、大音符、连打、气球、彩球。密集音符与实际的变速来自真实的五难度歌曲（33 处 `#BPMCHANGE`、21 处 `#SCROLL`、分歧、里鬼 ★10）。
+CLI 与 GUI 自动音频一致：同屏/组合默认 song；逐难度默认 hits:top；显式 song、hits:top、mute 和旧配置优先。多P提前拒绝 encoding none；标准 Play 仍可导出无压缩 MOV。真正 dry-run 使用临时目录，输出目录不存在或原有文件 SHA/mtime 不变；GUI 接收歌曲与难度计划，并明确提示输出未修改。
 
-## 4. 真实成片
+## 真实成片与投稿包
 
-```powershell
-python tools/taiko_video/taiko_video.py export ../songs --out ../out/r1-multipart --per-course
-```
+最终生产批次共 **7 首、29 个分P、7 个 READY 投稿包**。另保留 GUI 续跑 4 个、benchmark 2 个、同步 2 个，共 8 个专项视频；不把它们计入 29 个投稿成片。
 
-下面的成片是在最终的构建（`955e438` 之后）上做的。默认设置：1920×1080、60 FPS、AUTO、速度 1.0、Nijiiro 皮肤、信息栏关闭、`hits:top`、硬件编码（本机是 `h264_nvenc`）、H.264 MP4 + AAC 48 kHz。每个视频是完整的单轨布局（一条轨道占满宽度），不是五轨画面的裁剪。
+全为 1920×1080、60 FPS、H.264/yuv420p、AAC 48 kHz。逐P只显示当前难度完整 1920×264 轨道（原尺寸居中），信息栏关闭，当前难度自己的击打音。ffprobe 核对帧数、CFR 时间戳、音视频时长、流信息，ffmpeg -xerror 完整解码通过。每个 manifest/state 均记录实际编码器、FFmpeg SHA/版本/路径/参数及 FFprobe 验证身份，报告与实际 h264_nvenc 一致。
 
-### バグ（四难度）— `ready`
+| 歌曲 | 分P | 每P时长 | 整首全流程耗时 | 渲染倍率 | 全流程倍率 | 投稿包 |
+|---|---:|---:|---:|---:|---:|---|
+| !!!カオスタイム!!! | 4 | 121.23 s | 90.9 s | 6.62× | 5.34× | READY |
+| 1・2・さんしのでドンドカッカッ！ | 5 | 130.78 s | 122.6 s | 6.49× | 5.33× | READY |
+| CR詠ZY | 4 | 106.32 s | 80.7 s | 6.49× | 5.27× | READY |
+| てらてら | 4 | 136.57 s | 103.1 s | 6.43× | 5.30× | READY |
+| トンデモワンダーズ | 4 | 126.97 s | 96.8 s | 6.58× | 5.25× | READY |
+| バグ | 4 | 128.50–129.18 s | 97.5 s | 6.49× | 5.29× | READY |
+| モア！ジャンプ！モア！ | 4 | 126.40 s | 94.0 s | 6.62× | 5.38× | READY |
 
-| 分P | 难度 | 文件 | 帧数 | 时长 | 大小 |
-|---|---|---|---|---|---|
-| 1 | 简单 ★3 | `parts/P01-バグ-简单.mp4` | 7710 | 128.50 s | 65.0 MB |
-| 2 | 普通 ★4 | `parts/P02-バグ-普通.mp4` | 7751 | 129.18 s | 79.6 MB |
-| 3 | 困难 ★5 | `parts/P03-バグ-困难.mp4` | 7751 | 129.18 s | 103.4 MB |
-| 4 | 鬼 ★8 | `parts/P04-バグ-鬼.mp4` | 7751 | 129.18 s | 129.5 MB |
+渲染倍率＝所有分P片长合计 / 应用 timings.total 合计；全流程倍率＝所有分P片长合计 / 歌曲总耗时（含计划、校验、封面、文案）。每P耗时、倍率、文件大小与 SHA 另存 `per-part-results.csv`，不把缓存命中速度当渲染速度。
 
-### 初音未来的消失-剧场版-（五难度，有分歧）— `ready`
+投稿包位于 `baseline/upload-ready/<曲名>`、`pjsk/upload-ready/<曲名>`：每歌一张含完整标题的封面；parts 按简单→普通→困难→鬼→里鬼；固定总标题；分P标题为曲名-难度；恰好四标签；简介不含成绩、Hash 或内部工具信息；upload.json 与实际文件对应，coverage 无缺失。PJSK 全部五首均已完成。
 
-| 分P | 难度 | 文件 | 帧数 | 时长 | 大小 |
-|---|---|---|---|---|---|
-| 1 | 简单 ★5 | `parts/P01-初音未来的消失-剧场版--简单.mp4` | 8246 | 137.43 s | 75.0 MB |
-| 2 | 普通 ★7 | `parts/P02-初音未来的消失-剧场版--普通.mp4` | 8318 | 138.63 s | 88.9 MB |
-| 3 | 困难 ★8 | `parts/P03-初音未来的消失-剧场版--困难.mp4` | 8092 | 134.87 s | 118.5 MB |
-| 4 | 鬼 ★9 | `parts/P04-初音未来的消失-剧场版--鬼.mp4` | 8092 | 134.87 s | 129.3 MB |
-| 5 | 里鬼 ★10 | `parts/P05-初音未来的消失-剧场版--里鬼.mp4` | 8092 | 134.87 s | 137.3 MB |
+原始 TJA/音频共 14 个文件最终 SHA 不变，见 `sources-before.json`、`sources-unchanged.json`。四/五难度截图为 `screenshot-4courses-single.png`、`screenshot-5courses-single.png`；各首 `cover.png` 是实际多轨画面背景加标题的歌曲级封面。图片与视频只留在独立验收目录，不入库。
 
-这首歌的曲名本身以 `-` 结尾，所以文件名里是两个 `-`：文件名与分P标题都照 `曲名-难度` 原样拼，没有改曲名。
+## 游戏判定核对
 
-各难度的时长不同，是因为视频到「这个难度的谱面结束或歌曲结束」为止（`end=song`），简单和普通的最后一个音符位置不同。
+真实四难度、五难度（含分歧）和五首 PJSK：29 份成片报告全部 SAME。另对真实五难度、CourseVideo 综合谱、含 A/B 的独立副本分别核对 auto/normal/expert/master。
 
-### 每个视频的校验（9 个视频各 15 项，全部通过）
+共 19 次 Reference 调用、89 个难度比较，每个比较 16 项：routeNotes、baseScore、kiwami、score、good/ok/bad、rolls、combo/maxCombo、adLibGood/adLibOk、minesHit、gaugePercent、clear、branches，全部 SAME。综合谱另覆盖 OFFSET、BPMCHANGE、DELAY、特殊滚动、长连打、气球、Kusudama、密集音符；A/B 副本与原始素材分开。证据：`reference-*.log`、`route-reference-*.log`、`AB-*.log`、`reference-summary.json`。
 
-容器里恰好一条视频流、一条音频流；H.264、yuv420p；1920×1080；恒定帧率（`r_frame_rate` 与 `avg_frame_rate` 都是 60/1）；帧数等于应用报告的帧数；每一帧的时间戳都相隔正好一帧（不规则的为 0，即没有丢帧和重复帧）；AAC、48000 Hz；音轨与画面等长；`ffmpeg -xerror` 完整解码无错误；画面只有一条轨道且是这个难度；击打音属于这个难度。
+## 音画同步
 
-新视频先写到 `render-state/<歌>/<难度>/render.partial.mp4`，校验通过后才原子替换进 `parts/`。结果与 SHA-256 记在各包的 `manifest.json`。
+两段 3 分钟、1080p60 的专项视频逐样本读声音起点、逐帧读鼓亮起，87 个事件全部配对，零缺失。
 
-### x264
+| 声音 | 配对 | 画面减声音 | 整段拟合漂移 | 结果 |
+|---|---:|---:|---:|---|
+| song | 87/87 | -0.042–16.625 ms | -0.721 ms | 通过 |
+| hits | 87/87 | -0.396–16.271 ms | -0.721 ms | 通过 |
 
-```powershell
-python tools/taiko_video/taiko_video.py export ../songs --out ../out/r1-x264 --per-course --courses oni --encoding medium
-```
+60 FPS 一帧约 16.667 ms，两组均 ≤ 一帧、无累积漂移。`sync-song/av-sync.json`、`sync-hits/av-sync.json` 保留全部配对。负的不足 0.4 ms 来自声音攻击起点，不是半帧/一帧错位。
 
-两首歌的鬼各一个视频（48.6 MB、48.9 MB），编码器 `libx264`，同样 15 项全部通过；两个投稿包都是 `partial`（各缺其余难度，`coverage` 写明），鬼仍是 `P04`。
+## 性能与资源
 
-## 5. 投稿包
+测速时未检测到独立游戏或模拟器进程；保留远程连接、浏览器等后台，未改 UU 启动项或重启。所有规格、CQ18 和完整解码校验均保留。四个并行画帧 Worker。
 
-```
-upload-ready/バグ/
-  parts/P01-バグ-简单.mp4 … P04-バグ-鬼.mp4
-  cover.png          1920×1080
-  title.txt          【太鼓之达人】バグ 全难易度谱面确认
-  description.txt
-  upload.json        status: ready，4 个分P
-  manifest.json
-```
+| 布局 | 模式 | 帧数 | 应用总耗时 | 实时倍率 | 编码器 |
+|---|---|---:|---:|---:|---|
+| five | draw-only | 7847 | 22.26 s | 5.88× | none (frames thrown away) |
+| five | video | 7847 | 24.34 s | 5.37× | h264_nvenc |
+| single | draw-only | 7847 | 15.95 s | 8.20× | none (frames thrown away) |
+| single | video | 7847 | 20.85 s | 6.27× | h264_nvenc |
 
-`description.txt`：
+Owner 的约 5× 五轨、7× 单轨是参考值，并非同机同负载保证。五轨达到该参考；单轨 6.27× 比约 7× 低约 10.4%。单轨 draw-only 为 8.20×，NVENC 采样峰值 100%，差别主要指向编码与帧传输开销；未通过降低画质或跳过验证提速。benchmark 的成片另经完整校验。
 
-```
-バグ
+每秒采样；CPU 是全机 12 线程归一化占用，GPU 为整卡占用/独立 NVENC 占用，内存是本次 Python→应用→Worker→FFmpeg 进程树 RSS 同时合计峰值，不等同应用单进程峰值：
 
-原曲：バグ
-25時、ナイトコードで。 × 鏡音レン 「プロジェクトセカイ カラフルステージ！ feat. 初音ミク」
+| 批次 | CPU平均/峰值 | GPU平均/峰值 | NVENC平均/峰值 | 显存峰值 | 进程树内存峰值 |
+|---|---:|---:|---:|---:|---:|
+| baseline-real | 66.4/98.4% | 35.4/61% | 66.8/99% | 1619 MiB | 3.19 GiB |
+| pjsk-real | 63.4/98.9% | 36.8/50% | 68.7/100% | 1656 MiB | 3.17 GiB |
+| benchmark-five | 61.7/88.8% | 32.8/47% | 40.2/99% | 1589 MiB | 3.48 GiB |
+| benchmark-single | 51.7/89.9% | 14.8/33% | 52.8/100% | 1579 MiB | 3.49 GiB |
 
-BPM：186
-时长：2:08
+逐秒样本及命令见 `steps.json`，各应用报告另有主进程/Worker/编码器 CPU 秒数与各自峰值。资源数据包含验证阶段，不把 GPU utilization 误作 NVENC utilization。
 
-难度：
+## 缓存、续跑与 GUI
 
-简单 ★3
-普通 ★4
-困难 ★5
-鬼 ★8
-```
+- 重跑 29 个视频的 SHA-256、mtime 均不变；baseline 续跑 5.32 s，PJSK 续跑 11.72 s，全部 up to date。
+- 同字节数修改视频、封面：分别只重做受损视频/封面；新 FFprobe 身份只重新验证，不重编码；新 FFmpeg 身份使视频重导；同名封面字体内容变化只影响封面。
+- 单难度谱变只重做它；OFFSET 变全部受影响难度重做；合集/文案变化不重编码；封面模板变化只重做封面；缺失难度 partial/补齐 ready，分P编号保持完整歌曲顺序。
+- 本轮 clean build 暴露并修复：原来解析器项目仍注入父仓库提交号。根 props 现在对固定子模块也设置 EnableSourceControlManagerQueries=false。文档提交后 clean build ID 完全相同；临时将实际 NVENC CQ18 改 CQ19 后应用 ID 改变；恢复源码再 clean build 恢复原 ID。临时改动未提交。证据 `build-id-proof.json`。
+- 只替换解析器 Build ID 的对照可改变缓存键，见 `parser-cache-proof.json`；修正解析器身份后本轮真实批次重新出片，再证明稳定续跑。
+- GUI 人工验证三模式、自动声音、难度选择、计划、合集恢复、实时进度、停止、子进程清理、重启续跑、READY、打开输出目录。停止时已完成 P01 保留，恢复仅补三P，旧视频 SHA/mtime 不变；证据 `gui-stop-proof.json`、`gui-resume-proof.json`。旧配置、同名歌曲、部分失败等由真实集成和窗口回归覆盖。
 
-标签：`太鼓之达人`、`演示`、`谱面确认`、`バグ`。分P标题：`バグ-简单`、`バグ-普通`、`バグ-困难`、`バグ-鬼`。合集：`太鼓×PJSK联动曲`。
+## 本轮问题与处理、合并边界
 
-简介里的每一项都来自谱面文件（曲名、原题、副标题、`BPM:`、音频时长、各难度的 `LEVEL:`），没有成绩、连击、哈希、工具或版本信息。五难度歌曲的谱面写的是 `BPM:100`，简介照写 100；实际速度在谱内用 `#BPMCHANGE` 变化，工具不替谱面改数字。
+1. 合并双方构造参数、FrameRequest 和媒体生命周期冲突：三方整合，标准 Play 与 CourseVideo 回归通过。
+2. 全局 hits:top 改变旧同屏行为：改为模式自动默认，显式与旧配置保留。
+3. 等字节数损坏命中缓存、工具身份缺失：加入 SHA、验证状态、实际生产/验证身份。设备在计划后变化导致编码器不一致时拒绝发布该文件，重跑会重新探测；硬件不可用的常规探测回退到 x264。
+4. dry-run 污染输出：改为临时计划，原目录不变；GUI 提示及同屏难度计划同步修正。
+5. 文档提交间接改变解析器及所有依赖方 ID：将稳定设置作用于解析器项目，clean-build 对照通过。
+6. GUI 完成单个分P后歌曲计数仍是0：按已完成难度实时统计，人工观察 3/4→4/4 READY。
 
-封面是全难度同屏的一帧（歌曲 40% 处，显示全部已有难度）加曲名与「全难易度谱面确认」。两张封面都看过：字完整，长曲名自动缩到一行内。
+没有剩余功能性阻塞。性能只承诺上述本机测量，其他 GPU、驱动或系统需各自验证。CourseVideo 的媒体/舞者边界保持原设计；不实现自动上传、登录或 Cookie 管理。合并由 Owner Review 决定，本轮不自行合并、不发布、不部署。
 
-`render-state/` 里只有状态、日志、校验结果与应用报告，没有视频。
-
-## 6. 判定与音画同步
-
-### 对上游判定
-
-`tools/ourtaikoplay-reference` 把 OurTaikoPlay 的判定源码原样编译，用游戏自己的 AUTO 逐帧演奏每个难度，再与视频的报告逐项比较（各路线音符数、基础分、极限分、得分、良／可／不可、连打数、连击与最大连击、Ad-Lib、炸弹、魂量、是否过关、走过的分歧，共 16 项）。这一轮让它可以接受每个难度各一份报告，于是比较的是**真实成片自己的报告**：
-
-| 对象 | 对 `e621a4f7`（本仓库判定的来源） | 对 `1fbb6311`（游戏改用 v0.20.0 的提交） |
-|---|---|---|
-| バグ，4 个真实成片 | SAME | SAME |
-| 初音未来的消失，5 个真实成片 | SAME | SAME |
-| 测试谱面，5 个难度 × 自动／普通／玄人／达人四种路线 | SAME | SAME |
-| 测试谱面的大音符全部改写为 `A`／`B`，同上 | SAME | SAME |
-
-游戏在 `1fbb6311` 只给手拉手音符加了双人游玩时的外观，单人的判定没有变；单人视频里它们画成普通的大音符，与游戏一致。
-
-### 音画同步
-
-```powershell
-python tools/taiko_video/av_sync.py --per-course
-```
-
-```powershell
-python tools/taiko_video/av_sync.py --per-course --audio hits
-```
-
-这一项是在加上第 8 节的构建属性之前的构建上量的，应用的代码相同。三分钟、87 个音符、音符故意落在帧与帧之间的测试曲，1920×1080、60 FPS、`h264_nvenc`，解码成片后量「鼓面闪光的那一帧」与「声音的采样位置」之差：
-
-| 声音 | 画面晚于声音 | 全片漂移 | 结论 |
-|---|---|---|---|
-| 歌曲里的节拍声 | −0.04 ms … 16.63 ms，平均 8.24 ms | −0.72 ms／176 s | 一帧之内，无漂移 |
-| 当前难度的击打音（`hits:top`） | −0.40 ms … 16.27 ms，平均 7.89 ms | −0.72 ms／176 s | 一帧之内，无漂移 |
-
-一帧是 16.67 ms。AUTO 在音符时刻之后的第一帧打击，所以画面比声音晚 0 到 1 帧是预期的。
-
-## 7. 性能
-
-机器：Ryzen 7 5800H、RTX 3060 Laptop、16 GB。**出片时机器并不空闲**：同时开着一个游戏和一个安卓模拟器，它们占着同一个 CPU 和同一块显卡。我没有去关它们。
-
-完整运行了两次（中间因为第 8 节的问题重新构建过，所以 9 个视频都做了两遍）。交付的成片来自第二次：9 个视频、共 1196.7 秒的画面，总耗时 499 秒，整体 2.40× 实时（含试算、校验、封面、文案）。
-
-| 视频 | 应用内倍率 | 载入 | 试演 | 混音 | 画帧与编码 | 含校验的墙钟 |
-|---|---|---|---|---|---|---|
-| バグ 简单 | 2.94× | 1.39 s | 0.04 s | 0.28 s | 42.0 s | 50.9 s |
-| バグ 普通 | 3.00× | 1.45 s | 0.03 s | 0.27 s | 41.3 s | 50.7 s |
-| バグ 困难 | 2.95× | 1.40 s | 0.05 s | 0.31 s | 42.1 s | 51.7 s |
-| バグ 鬼 | 2.95× | 1.59 s | 0.06 s | 0.36 s | 41.8 s | 52.3 s |
-| 初音 简单 | 2.95× | 1.66 s | 0.06 s | 0.34 s | 44.5 s | 54.4 s |
-| 初音 普通 | 2.82× | 1.65 s | 0.05 s | 0.34 s | 47.1 s | 57.4 s |
-| 初音 困难 | 2.81× | 1.69 s | 0.08 s | 0.32 s | 45.9 s | 56.9 s |
-| 初音 鬼 | 2.88× | 1.76 s | 0.08 s | 0.35 s | 44.7 s | 56.1 s |
-| 初音 里鬼 | 2.90× | 1.69 s | 0.08 s | 0.41 s | 44.4 s | 55.6 s |
-
-第一次运行同样的 9 个视频是 2.96–3.32×，总耗时 461 秒（2.59×）。两次之间的差别来自机器当时的负载，代码没有变。
-
-x264 `medium`：バグ 鬼 1.62×，初音 鬼 1.72×。
-
-同一次会话里的同屏对照（同一份代码、同样的设置、不带 `--per-course`）：
-
-| 视频 | 轨道数 | 应用内倍率 | 画帧与编码 |
-|---|---|---|---|
-| バグ 同屏 | 4 | 2.47× | 50.5 s |
-| 初音 同屏 | 5 | 2.31× | 57.9 s |
-
-同屏这一次是在两次完整运行之间量的。同一首五难度歌曲，单轨五个难度平均 2.87×（第二次）和 3.07×（第一次），对同屏五轨 2.31×，是 1.24 到 1.33 倍；参考值 7× 比 5× 是 1.4 倍。两种方式在这台机器上大致按同样的比例变慢，看不出单轨有自己额外的开销，但负载在变，这个比例本身也只准到这个程度。
-
-有没有重复的初始化、音频解码或缓存失效：
-
-- 每个难度是应用的一次独立运行，所以每个视频各载入一次（读谱、解码音频、读皮肤）：1.1–1.8 秒，加上试演和混音，占每个视频出片时间的 3–4%。这是「每个难度独立、一个失败不牵连其他」的代价，量出来不大，没有再去合并。
-- 每首歌只试算一次（一次全难度的 dry-run），结果存在 `plan.json`；重跑时不再启动应用。
-- 校验每个视频约 7 秒（ffprobe 加一次完整解码），占墙钟约 14%。这是要求里的「完整解码校验」，没有省。
-- 缓存：同一命令再跑一次 1.9 秒，9 个视频与两张封面全部 `up to date`，SHA-256 与修改时间不变。之后提交了一次、用 `--no-incremental` 从头重新构建，再跑仍是 1.8 秒、全部 `up to date`。这一条在修好之前是不成立的，见第 8 节。
-
-与参考值的差距：Owner 给的参考是同屏约 5×、单轨约 7×，本机这次量到的两个数字都明显低于参考，但两者之间的比例大致对得上（见上面的对照）。在这台机器被别的程序占用的情况下，我没有办法给出能与参考值直接比较的绝对数字；要确认绝对速度，需要在空闲的机器上重跑第 4 节的命令。
-
-## 8. 这一轮真实出片查出来的问题
-
-### 提交之后重新构建，全部视频都要重做
-
-缓存键里的「渲染器」是应用各程序集的构建 id。.NET SDK 默认把当前提交号写进每个程序集，所以哪怕提交只改了文档，之后一重新构建，所有程序集的 id 都变，9 个视频全部重做。验收时就是这样发现的：提交之后构建了一次，原本应该 2 秒结束的重跑开始重新出片。
-
-已修（`955e438`）：`Directory.Build.props` 里关掉对源码管理的查询，构建 id 只在编译结果变化时才变。核对方式：修之前，在新的提交上从头重新构建，5 个程序集和 Mod 的 id 全部改变；修之后，同样做法，全部不变，真实的 9 个视频也全部 `up to date`。代价是程序集的版本信息里不再带 `+提交号`（仓库里没有地方读它）。
-
-改了应用或 Mod 的代码再构建，视频仍然会全部重做，这是应该的。
-
-### 封面在相对路径下没有字
-
-真实出片用的是相对路径的 `--out ../out/…`，自动化测试用的是绝对路径，所以这个问题只在真实出片时出现：封面合成文字时 ffmpeg 换了工作目录，找不到用相对路径给的那一帧画面，于是封面退回成没有字的画面，而投稿包仍被标成 `ready`。
-
-已修：路径先转成绝对路径；没有字的封面不再算封面（歌曲 `partial`，命令以 1 结束，下次只重做封面）。修好后重跑同一命令（7.9 秒），两张封面重做并带字，9 个视频没有重编码。新增的测试用相对路径的 `--out` 跑一遍，并验证没有字体时不是 `ready`。
-
-### 其他
-
-完整跑 Python 测试时还查出测试自己的一个问题：一个测试改了公用的测试谱面没有改回去，使排在后面的一个测试看到的是四难度而不是五难度。之前没暴露是因为前一个测试当时在更早的地方就失败了。已改为测试结束时还原谱面，之后 33 个测试一次全部通过。
-
-另外修了一处显示：`--encoding medium` 时开头那行曾写成 `encoder h264_nvenc (medium)`，实际用的是 `libx264`（`manifest.json` 里一直是对的），现在开头也写对了。
-
-## 9. 需要 Owner 决定或知道的事
-
-1. **只同步到了 TJAParser v0.20.0。** 要求写的是同步 main 的 v0.20.0；main 现在已经到 v0.22.0（AUTO 连打改为每秒 30 次）并重新同步了游戏判定、歌词与背景视频。整个合并 main 有 8 个文件冲突（包括判定和出片的核心文件），所以这一轮只 cherry-pick 了 v0.20.0 那一个提交。本分支与 main 仍然分叉，将来合并前要先处理这些冲突；v0.22.0 会改变连打数与得分，届时本报告第 6 节要对新的上游提交重做。
-2. **命令行默认声音改成了 `hits:top`**（之前是 `song`），与窗口一致。不带 `--per-course` 的旧命令因此默认多了最上面一轨的击打音；要旧行为加 `--audio song`。
-3. **同屏模式的标题与简介也换成了新格式**（同一个 `write_texts()`）：不再写成绩与工具信息。
-4. **应用里有一处行为改动**（`8bac291`）：场景判断「能不能出片」时只看要显示的难度。
-5. **构建属性改了一处**（`955e438`）：程序集不再带提交号，见第 8 节。不想要可以单独回退这个提交，代价是每次提交后重新构建都会重做全部视频。
-6. **没有字体就不是 `ready`。** Windows 上默认用微软雅黑；别的系统若没有中日文字体，需要 `--cover-font` 指定。
-7. **速度**：见第 7 节，本机在有负载的情况下没有达到参考值。
-8. 没有做的：自动投稿、账号与登录相关的任何东西（按要求不做）。
-
-## 10. 用法
-
-把歌曲文件夹放进 `input/`，然后：
-
-```powershell
-python tools/taiko_video/taiko_video.py export input --out output --per-course --info off --audio hits:top
-```
-
-或者双击 `export-videos-parts.cmd`。窗口：
-
-```powershell
-python tools/taiko_video/taiko_video_gui.py
-```
-
-只出某些难度（各出一个视频）：
-
-```powershell
-python tools/taiko_video/taiko_video.py export input --out output --per-course --courses oni,edit
-```
-
-只看会做什么，不出文件：
-
-```powershell
-python tools/taiko_video/taiko_video.py export input --out output --per-course --dry-run
-```
-
-做完后检查 `output/upload-ready/<歌>/`：`upload.json` 的 `status` 是 `ready` 才是完整的投稿包。中断或失败后重跑同一条命令即可，已经合格的视频不会重做。全部选项见同目录的 `README.md`。
+全部本机证据：`E:\太鼓达人\OurTaikoEdit-r12-acceptance`。远端 CI 结论和 Draft 状态在 PR Checks 中核实；任何失败都不能用本机数字替代。
