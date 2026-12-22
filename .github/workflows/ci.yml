@@ -1,0 +1,32 @@
+name: CI
+
+# Pushes to main and v* tags run these checks through the Build workflow (build.yml), before packaging.
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Check, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4 # The version is package.json's packageManager.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The native ffmpeg's tests run where there is one.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: pnpm check
+      - run: pnpm test
+      - run: pnpm build
+      - run: node desktop/build.mjs

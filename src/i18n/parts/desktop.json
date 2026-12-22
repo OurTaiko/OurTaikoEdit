@@ -1,0 +1,52 @@
+{
+  "MenuAbout": { "en": "About {0}", "zh": "关于 {0}", "ja": "{0} について" },
+  "MenuServices": { "en": "Services", "zh": "服务", "ja": "サービス" },
+  "MenuHide": { "en": "Hide {0}", "zh": "隐藏 {0}", "ja": "{0} を隠す" },
+  "MenuHideOthers": { "en": "Hide Others", "zh": "隐藏其他", "ja": "ほかを隠す" },
+  "MenuShowAll": { "en": "Show All", "zh": "全部显示", "ja": "すべてを表示" },
+  "MenuQuit": { "en": "Quit {0}", "zh": "退出 {0}", "ja": "{0} を終了" },
+  "MenuFile": { "en": "File", "zh": "文件", "ja": "ファイル" },
+  "MenuOpenFolder": { "en": "Open a Project Folder…", "zh": "打开项目文件夹…", "ja": "プロジェクトのフォルダーを開く…" },
+  "MenuClose": { "en": "Close Window", "zh": "关闭窗口", "ja": "ウインドウを閉じる" },
+  "MenuEdit": { "en": "Edit", "zh": "编辑", "ja": "編集" },
+  "MenuUndo": { "en": "Undo", "zh": "撤销", "ja": "元に戻す" },
+  "MenuRedo": { "en": "Redo", "zh": "重做", "ja": "やり直す" },
+  "MenuCut": { "en": "Cut", "zh": "剪切", "ja": "カット" },
+  "MenuCopy": { "en": "Copy", "zh": "拷贝", "ja": "コピー" },
+  "MenuPaste": { "en": "Paste", "zh": "粘贴", "ja": "ペースト" },
+  "MenuSelectAll": { "en": "Select All", "zh": "全选", "ja": "すべてを選択" },
+  "MenuView": { "en": "View", "zh": "显示", "ja": "表示" },
+  "MenuZoomReset": { "en": "Actual Size", "zh": "实际大小", "ja": "実際のサイズ" },
+  "MenuZoomIn": { "en": "Zoom In", "zh": "放大", "ja": "拡大" },
+  "MenuZoomOut": { "en": "Zoom Out", "zh": "缩小", "ja": "縮小" },
+  "MenuFullScreen": { "en": "Full Screen", "zh": "全屏", "ja": "フルスクリーン" },
+  "MenuWindow": { "en": "Window", "zh": "窗口", "ja": "ウインドウ" },
+  "MenuMinimize": { "en": "Minimize", "zh": "最小化", "ja": "しまう" },
+  "MenuZoom": { "en": "Zoom", "zh": "缩放", "ja": "拡大／縮小" },
+  "MenuFront": { "en": "Bring All to Front", "zh": "前置全部窗口", "ja": "すべてを手前に移動" },
+  "LeaveTitle": { "en": "Close without saving?", "zh": "不保存就关闭吗？", "ja": "保存せずに閉じますか？" },
+  "LeaveText": {
+    "en": "The chart has changes that are not saved. They will be offered again the next time it is opened.",
+    "zh": "谱面有尚未保存的更改。下次打开这张谱面时可以恢复它们。",
+    "ja": "譜面に保存していない変更があります。次に開いたときに復元できます。"
+  },
+  "LeaveStay": { "en": "Keep Editing", "zh": "继续编辑", "ja": "編集を続ける" },
+  "LeaveGo": { "en": "Close", "zh": "关闭", "ja": "閉じる" },
+  "UseFolderTitle": { "en": "Let OurTaikoEdit use this folder?", "zh": "允许 OurTaikoEdit 使用这个文件夹吗？", "ja": "OurTaikoEdit にこのフォルダーの使用を許可しますか？" },
+  "UseFolderYes": { "en": "Allow", "zh": "允许", "ja": "許可" },
+  "UseFolderNo": { "en": "Don’t Allow", "zh": "不允许", "ja": "許可しない" },
+  "FilesAll": { "en": "All files", "zh": "所有文件", "ja": "すべてのファイル" },
+  "FilesFitting": { "en": "Files that fit", "zh": "可用的文件", "ja": "使用できるファイル" },
+  "FolderTooLarge": {
+    "en": "There are too many files in {0} for a project's folder.",
+    "zh": "{0} 里的文件太多，不像是项目文件夹。",
+    "ja": "{0} のファイルが多すぎます。プロジェクトのフォルダーではないようです。"
+  },
+  "FolderNameBad": { "en": "A folder cannot be named “{0}”.", "zh": "文件夹不能命名为“{0}”。", "ja": "フォルダーに「{0}」という名前は付けられません。" },
+  "FfmpegNotOne": { "en": "{0} is not an ffmpeg that runs here.", "zh": "{0} 不是可以在这里运行的 ffmpeg。", "ja": "{0} はここで実行できる ffmpeg ではありません。" },
+  "FfmpegArgumentOutside": {
+    "en": "ffmpeg may only use the files it is given; this argument names another place: {0}",
+    "zh": "ffmpeg 只能使用交给它的文件，这个参数指向了别处：{0}",
+    "ja": "ffmpeg が使えるのは渡されたファイルだけです。この引数は別の場所を指しています：{0}"
+  }
+}

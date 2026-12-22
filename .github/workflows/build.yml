@@ -1,0 +1,312 @@
+name: Build
+run-name: OurTaikoEdit ${{ github.ref_name }}
+
+# main publishes the rolling "nightly" pre-release; a vX.Y.Z tag publishes a formal release.
+# Both builds also go live in the RhythmHub launcher (bucket sparkbarry-public behind distrib.sparkbarry.com):
+# v* tags on its stable channel, main on its nightly channel (only the latest nightly is kept).
+# See sparkbarry/RhythmHub docs/operations.md. The checks (ci.yml) gate the builds.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
+
+jobs:
+  test:
+    name: Test
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      display: ${{ steps.v.outputs.display }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # version: the app's own (three numbers); display: file names, RhythmHub and the shipped version string.
+      - id: v
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            if ! [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]; then
+              echo "::error::Release tags must look like v1.2 or v1.2.3, got $GITHUB_REF_NAME"
+              exit 1
+            fi
+          else
+            VERSION=$(jq -r .version package.json)
+          fi
+          # Count the full history of the checked-out commit, never the CI run number.
+          BUILD_NUMBER=$(git rev-list --count HEAD)
+          DISPLAY="${VERSION}-${BUILD_NUMBER}"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+$ ]] && VERSION="$VERSION.0"
+          {
+            echo "version=$VERSION"
+            echo "display=$DISPLAY"
+          } >> "$GITHUB_OUTPUT"
+          echo "Version $VERSION, display $DISPLAY"
+
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    needs: [version, test]
+    permissions:
+      contents: read
+      id-token: write # RhythmHub upload signs in to AWS through GitHub OIDC
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-latest
+            flag: --mac
+            platform: MacOS
+            stage: release/mac-arm64
+            entrypoint: OurTaikoEdit.app
+            program: release/mac-arm64/OurTaikoEdit.app/Contents/MacOS/OurTaikoEdit
+          - name: Windows
+            os: windows-latest
+            flag: --win
+            platform: Windows
+            stage: release/win-unpacked
+            entrypoint: OurTaikoEdit.exe
+            program: release/win-unpacked/OurTaikoEdit.exe
+          # Not in RhythmHub.
+          - name: Linux
+            os: ubuntu-latest
+            flag: --linux
+    defaults:
+      run:
+        shell: bash
+    env:
+      DISPLAY_VERSION: ${{ needs.version.outputs.display }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # Unsigned (ad hoc on a Mac): build/package.mjs signs once CSC_LINK and CSC_KEY_PASSWORD are set here.
+      - name: Package
+        run: |
+          set -euo pipefail
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          pnpm build
+          node desktop/build.mjs
+          node build/package.mjs "${{ matrix.flag }}" --build "$DISPLAY_VERSION"
+
+      # Starts what was packaged, with a data folder of its own.
+      - name: Try it
+        if: matrix.program != ''
+        run: node desktop/smoke.mjs "${{ matrix.program }}" smoke
+
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.program != ''
+        with:
+          name: smoke-${{ matrix.name }}
+          path: smoke
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Collect
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          find release -maxdepth 1 -type f \( -name '*.dmg' -o -name '*.zip' -o -name '*.exe' -o -name '*.AppImage' \) -exec mv {} out/ \;
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: out-${{ matrix.name }}
+          path: out/*
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Choose RhythmHub channel
+        id: rhythmhub
+        if: matrix.platform != ''
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "channel=stable" >> "$GITHUB_OUTPUT"
+            echo "prune=false" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            echo "channel=nightly" >> "$GITHUB_OUTPUT"
+            echo "prune=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Not main or a v* tag; skipping RhythmHub."
+          fi
+
+      # build-path holds exactly the .app (macOS) or the .exe and its files (Windows).
+      - name: Publish to RhythmHub
+        if: steps.rhythmhub.outputs.channel != ''
+        uses: sparkbarry/RhythmHub/.github/actions/upload-build@main
+        with:
+          game: OurTaikoEdit
+          platform: ${{ matrix.platform }}
+          version: ${{ needs.version.outputs.display }}
+          build-path: ${{ matrix.stage }}
+          entrypoint: ${{ matrix.entrypoint }}
+          role-arn: ${{ vars.AWS_ROLE_ARN }}
+          bucket: sparkbarry-public
+          channel: ${{ steps.rhythmhub.outputs.channel }}
+          signing-key: ${{ secrets.RHYTHMHUB_SIGNING_KEY }}
+          prune-previous: ${{ steps.rhythmhub.outputs.prune }}
+
+  # The web version, built here and published by web-publish.
+  web:
+    name: Build (Web)
+    runs-on: ubuntu-latest
+    needs: [version, test]
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          pnpm build
+          node build/compress-web.mjs dist
+          python3 -I build/publish-web.py dist --channel nightly
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+
+  # To ourtaiko-public behind distrib.ourtaiko.org (and its Aliyun mirror), as the web player
+  # (OurTaikoView_Web) is: edit/<build id>/ never changes; edit-nightly.json (main) or
+  # edit-stable.json (v* tags) names the current one. See build/publish-web.py.
+  # Needs the variable OURTAIKO_PUBLIC_ROLE_ARN (a role that may write edit/* and edit-*.json);
+  # without it this job only says so.
+  web-publish:
+    name: Publish (Web)
+    runs-on: ubuntu-latest
+    needs: [version, web]
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    concurrency:
+      group: web-publish-${{ github.ref }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # AWS through GitHub OIDC
+    env:
+      ROLE: ${{ vars.OURTAIKO_PUBLIC_ROLE_ARN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Choose channel
+        id: channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$ROLE" ]]; then
+            echo "::warning::The variable OURTAIKO_PUBLIC_ROLE_ARN is not set; the web version is not published."
+            exit 0
+          fi
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "channel=stable" >> "$GITHUB_OUTPUT"
+          elif [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]]; then
+            echo "channel=nightly" >> "$GITHUB_OUTPUT"
+          else
+            echo "A newer main commit exists; this build does not replace the nightly manifest." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/download-artifact@v4
+        if: steps.channel.outputs.channel != ''
+        with:
+          name: web
+          path: site
+
+      - uses: aws-actions/configure-aws-credentials@v6.3.0
+        if: steps.channel.outputs.channel != ''
+        with:
+          role-to-assume: ${{ env.ROLE }}
+          aws-region: ap-northeast-1
+          role-session-name: ourtaikoedit-web-${{ github.run_id }}
+
+      - name: Upload, check through the CDN, switch the manifest
+        if: steps.channel.outputs.channel != ''
+        env:
+          CHANNEL: ${{ steps.channel.outputs.channel }}
+        run: |
+          set -euo pipefail
+          python3 -I build/publish-web.py site --channel "$CHANNEL" --publish \
+            --version "${{ needs.version.outputs.display }}" --commit "$GITHUB_SHA" | tee publish.log
+          {
+            echo "### Web ($CHANNEL)"
+            grep -E '^(Entry|Published):' publish.log
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: Publish ${{ startsWith(github.ref, 'refs/tags/') && 'release' || 'nightly' }}
+    runs-on: ubuntu-latest
+    needs: [version, build]
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DISPLAY_VERSION: ${{ needs.version.outputs.display }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: out-*
+          path: collected
+          merge-multiple: true
+
+      - name: Publish nightly
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          git tag -f nightly "$GITHUB_SHA"
+          git push origin -f nightly
+          gh release delete nightly -y 2>/dev/null || true
+          printf 'Automated nightly build.\nVersion: %s\nCommit: %s\nBuilt at: %s (UTC+8)\n' \
+            "$DISPLAY_VERSION" "$GITHUB_SHA" "$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S')" > notes.md
+          gh release create nightly collected/* --title "Nightly" --notes-file notes.md --prerelease
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" collected/* --verify-tag \
+            --title "OurTaikoEdit $DISPLAY_VERSION" --generate-notes
