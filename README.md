@@ -8,7 +8,7 @@
 
 ## 开发
 
-需要 Node 26 和 pnpm 12。
+需要 Node 24 以上和 pnpm 12。
 
 ```bash
 git submodule update --init
@@ -19,7 +19,15 @@ pnpm test
 pnpm build      # 静态网站，在 dist/
 ```
 
-@@DESKTOP@@
+桌面版：
+
+```bash
+pnpm desktop                                   # 构建并启动
+pnpm package                                   # 打当前系统的安装包，在 release/
+node desktop/smoke.mjs <打好的程序>             # 启动它走一遍（数据放在临时目录）
+```
+
+桌面版沿用旧版的数据目录（设置、项目列表）。窗口开沙箱，页面只能经 `desktop/preload.ts` 的接口读写项目列表里的文件夹；转码用的 ffmpeg 依次找设置里选的、应用下载的（签名清单）、系统里的。
 
 各部分怎么分、有哪些规矩，见 [docs/DESIGN.md](docs/DESIGN.md)。`dev/*.html` 是单独试一个部分的页面（`dev/embed.html` 扮演网站那一侧）。
 
@@ -67,7 +75,14 @@ pnpm build      # 静态网站，在 dist/
 
 net.ourtaiko.org 在 `/edit/app/` 放一个 iframe（`?embed=1&lang=`），两边用 `postMessage` 通信，只认同源。协议在 [src/embed/protocol.ts](src/embed/protocol.ts)，网站那边是 OurTaikoNet 的 `web/src/kit/editor-frame.tsx`，**两边一起改并保持兼容**。页面由网站给，其余文件来自 CDN，所以脚本、Worker、字体的地址都要能跨域用。
 
-@@RELEASE@@
+## 发布
+
+推 `main` 或 `v*` 标签时，`build.yml` 先跑 `ci.yml` 的检查，再打包发布。版本号是 `package.json` 的版本（标签则取标签）加提交数。
+
+- macOS（arm64、x64）、Windows（x64）、Linux（AppImage）安装包发到 GitHub Release：`main` 覆盖 `nightly`，标签建正式版。
+- macOS（arm64）和 Windows 同时上 RhythmHub（`main` 是 nightly 频道，标签是 stable）。需要 Variable `AWS_ROLE_ARN` 和 Secret `RHYTHMHUB_SIGNING_KEY`。
+- 网页版由 `build/publish-web.py` 发到 `ourtaiko-public` 的 `edit/<构建 id>/`，再改 `edit-nightly.json` 或 `edit-stable.json`。net.ourtaiko.org 读的是 `edit-nightly.json`，所以**推 `main` 就会更新网站上的编辑器**。需要 Variable `OURTAIKO_PUBLIC_ROLE_ARN`。
+- 安装包没有证书：macOS 只有 ad-hoc 签名，设了 `CSC_LINK` 等变量才正式签名。
 
 ## 许可
 

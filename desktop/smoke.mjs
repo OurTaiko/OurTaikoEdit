@@ -21,6 +21,7 @@ const TJA = 'TITLE:Smoke\nBPM:120\nCOURSE:Oni\nLEVEL:5\n#START\n1010,\n#END\n'
 await mkdir(old, { recursive: true })
 await mkdir(data)
 await writeFile(join(old, 'old.tja'), TJA)
+await writeFile(join(old, 'ourtaikoedit.json'), JSON.stringify({ name: 'Old project', chartType: 'tja', chart: 'old.tja', created: '2026-12-01T00:00:00+00:00', lastBlock: 0 }))
 await writeFile(join(work, 'secret.txt'), 'no')
 // As the old app left them.
 await writeFile(join(data, 'settings.json'), JSON.stringify({ language: 'en', projectsFolder: projects, transcodeFolder: '/kept', window: { width: 1300, height: 820, maximized: false } }))
@@ -88,6 +89,8 @@ let app = await start()
 try {
   let page = await pageOf(app)
   await page.until(`document.body.innerText.includes('Old project')`, 'the project list')
+  // Its chart's title and difficulty: the folder was read, not only listed.
+  await page.until(`document.body.innerText.includes('Smoke') && document.body.innerText.includes('★5')`, 'what the old project holds')
   check('starts, and lists the old app\'s projects')
   await page.picture('projects')
 
