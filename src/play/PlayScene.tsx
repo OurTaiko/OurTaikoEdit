@@ -9,7 +9,8 @@ import { useT } from '@/i18n'
 import { useEditor, useEditorStore } from '@/store/editor'
 import { Button, Tip, cn } from '@/ui'
 import { drumKey, drumZone } from './drum'
-import { laneOf, type Lane } from './lane'
+import { laneOf, type Lane } from '@/lane'
+import { LivePlay } from './live'
 
 /** How long what a file is refused for stays over the picture. */
 const NOTICE_MS = 9000
@@ -24,7 +25,8 @@ export function PlayScene() {
   const [host, setHost] = useState<HTMLDivElement | null>(null)
   const { phase, error, player } = useStore(lane.state)
   const [notices, setNotices] = useState<string[]>([])
-  const live = player?.live ?? null
+  const [begun, setBegun] = useState<LivePlay | null>(null)
+  const live = begun?.under ? begun : null
   const play = useEditor((s) => s.play)
 
   // What had the focus has it again afterwards.
@@ -38,17 +40,22 @@ export function PlayScene() {
   useEffect(() => {
     if (phase !== 'ready' || !host || !play) return
     let over = false
+    let live: LivePlay | null = null
     void lane.dress(host).then((said) => {
-      if (over || !said || !lane.player) return
+      if (over || !said || !lane.player || !lane.chart) return
       if (said.length > 0) store.do.say(said.join(' '))
       setNotices(said)
       const whole = play.from <= lane.player.begin + NEAR_BEGINNING
-      if (lane.player.startPlay({ from: whole ? undefined : play.from, auto: play.auto, route: store.getState().route })) return
+      live = LivePlay.begin(lane.player, lane.chart, { from: whole ? null : play.from, auto: play.auto, route: store.getState().route })
+      setBegun(live)
+      if (live) return
       store.do.say(t('NothingToPlay'))
       store.do.closePlay()
     })
     return () => {
       over = true
+      live?.end()
+      setBegun(null)
       lane.undress()
     }
     // `t` only words a message.
@@ -61,14 +68,14 @@ export function PlayScene() {
     return () => clearTimeout(timer)
   }, [notices])
 
-  useKeys(lane, () => store.do.closePlay())
+  useKeys(lane, live, () => store.do.closePlay())
   const back = () => store.do.closePlay()
   const paused = live !== null && player !== null && !player.playing && !player.ended
 
   return (
     <div ref={scene} tabIndex={-1} className="relative h-full touch-none overflow-hidden bg-black outline-none">
       <div ref={setHost} className="absolute inset-0" />
-      <Drum lane={lane} />
+      <Drum live={live} />
       {phase !== 'ready' || !live ? (
         <p role="status" className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-muted">
           {phase === 'failed' ? t('CannotPlay', error) : t('PlayPreparing')}
@@ -88,29 +95,28 @@ export function PlayScene() {
           </p>
         </div>
       ) : null}
-      {live && player?.ended && player.result ? <ResultCard result={player.result} onRestart={() => lane.player?.restartPlay()} onBack={back} /> : null}
-      <Bar lane={lane} ready={live !== null} paused={paused} ended={player?.ended ?? false} auto={live?.auto ?? false} onBack={back} />
+      {live && player?.ended && player.result ? <ResultCard result={player.result} onRestart={() => live.restart()} onBack={back} /> : null}
+      <Bar lane={lane} live={live} paused={paused} ended={player?.ended ?? false} onBack={back} />
     </div>
   )
 }
 
 /** The scene has the keyboard: D K ka, F J don, Space, R, Tab, Esc. */
-function useKeys(lane: Lane, onBack: () => void): void {
+function useKeys(lane: Lane, live: LivePlay | null, onBack: () => void): void {
   const back = useRef(onBack)
   back.current = onBack
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
-      const { player } = lane
       const drum = drumKey(event.code)
       const act = drum
-        ? () => player?.hit(drum, event.timeStamp)
+        ? () => live?.hit(drum, event.timeStamp)
         : event.code === 'Space'
-          ? () => togglePause(lane)
+          ? () => live && togglePause(lane)
           : event.code === 'KeyR'
-            ? () => player?.restartPlay()
+            ? () => live?.restart()
             : event.code === 'Tab'
-              ? () => player?.setAuto(!player.state.live?.auto)
+              ? () => live?.setAuto(!live.auto)
               : event.code === 'Escape'
                 ? () => back.current()
                 : null
@@ -121,28 +127,28 @@ function useKeys(lane: Lane, onBack: () => void): void {
     }
     // In the capture phase: a press is the drum's before it is a button's or the code's.
     window.addEventListener('keydown', press, true)
-    const hidden = () => document.hidden && lane.player?.state.live && lane.player.pause()
+    const hidden = () => document.hidden && live && lane.player?.pause()
     document.addEventListener('visibilitychange', hidden)
     return () => {
       window.removeEventListener('keydown', press, true)
       document.removeEventListener('visibilitychange', hidden)
     }
-  }, [lane])
+  }, [lane, live])
 }
 
 function togglePause({ player }: Lane): void {
-  if (player?.state.live && !player.state.ended) player.toggle()
+  if (player && !player.state.ended) player.toggle()
 }
 
 /** Fingers (or the mouse) on the picture: ka at its sides, don in the middle. */
-function Drum({ lane }: { lane: Lane }) {
+function Drum({ live }: { live: LivePlay | null }) {
   const t = useT()
   const [lit, setLit] = useState<Record<number, number>>({})
   const press = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return
     const box = event.currentTarget.getBoundingClientRect()
     const { zone, press: drum } = drumZone((event.clientX - box.left) / box.width)
-    if (lane.player?.hit(drum, event.timeStamp)) setLit((now) => ({ ...now, [zone]: (now[zone] ?? 0) + 1 }))
+    if (live?.hit(drum, event.timeStamp)) setLit((now) => ({ ...now, [zone]: (now[zone] ?? 0) + 1 }))
   }
   return (
     <div aria-label={t('PlayDrum')} role="img" onPointerDown={press} className="absolute inset-0 grid touch-none grid-cols-4">
@@ -169,8 +175,10 @@ function Drum({ lane }: { lane: Lane }) {
 /** None of it takes the focus: Space and Enter would press it again. */
 const keepFocus = (event: MouseEvent) => event.preventDefault()
 
-function Bar({ lane, ready, paused, ended, auto, onBack }: { lane: Lane; ready: boolean; paused: boolean; ended: boolean; auto: boolean; onBack: () => void }) {
+function Bar({ lane, live, paused, ended, onBack }: { lane: Lane; live: LivePlay | null; paused: boolean; ended: boolean; onBack: () => void }) {
   const t = useT()
+  const ready = live !== null
+  const auto = live?.auto ?? false
   return (
     <div
       onMouseDown={keepFocus}
@@ -184,7 +192,7 @@ function Bar({ lane, ready, paused, ended, auto, onBack }: { lane: Lane; ready: 
       </Tip>
       <Rule />
       <Tip text={t('PlayRestartTip')}>
-        <Button variant="ghost" tabIndex={-1} className="!px-2" disabled={!ready} onClick={() => lane.player?.restartPlay()}>
+        <Button variant="ghost" tabIndex={-1} className="!px-2" disabled={!ready} onClick={() => live?.restart()}>
           <ArrowClockwise size={14} weight="bold" />
           <span className="max-sm:hidden">{t('PlayRestart')}</span>
         </Button>
@@ -196,7 +204,7 @@ function Bar({ lane, ready, paused, ended, auto, onBack }: { lane: Lane; ready: 
         </Button>
       </Tip>
       <Tip text={t('PlayAutoTip')}>
-        <Button variant="ghost" tabIndex={-1} className="!px-2" pressed={auto} disabled={!ready} onClick={() => lane.player?.setAuto(!auto)}>
+        <Button variant="ghost" tabIndex={-1} className="!px-2" pressed={auto} disabled={!ready} onClick={() => live?.setAuto(!auto)}>
           {t('PlayAuto')}
         </Button>
       </Tip>

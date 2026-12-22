@@ -15,7 +15,10 @@ It runs in a browser (on its own, or inside net.ourtaiko.org) and on the desktop
    seconds on the audio's clock everywhere, as `ChartNote.time`.
 4. **The last good picture stays** while the text does not parse; the timeline is read-only then
    (`chartIsCurrent`).
-5. **Files only through `platform()`**, words only through `t`/`useT`, colours only from
+5. **OTView only plays back.** It shows and sounds what a session judged and never takes a press.
+   Playing by hand is `src/play`: it judges with OTView's rules (`otview/play`, which recorded plays
+   need too) and hands the player its session (`player.showPlay`).
+6. **Files only through `platform()`**, words only through `t`/`useT`, colours only from
    `styles.css` / `ui/palette.ts`, controls only from `src/ui`.
 
 ## Parts
@@ -23,12 +26,14 @@ It runs in a browser (on its own, or inside net.ourtaiko.org) and on the desktop
 | Folder | What | Exports the others use |
 |---|---|---|
 | `external/OTView/src/chart`, `src/editor` | TJAParser in TypeScript | `otview/chart`, `otview/editor` |
+| `external/OTView/src/play` | the game's judging rules | `otview/play` |
 | `external/OTView/src/engine`, `src/ui` | the player | `otview` (`Player`) |
 | `src/model` | what the editor knows of a chart (types), text edits, the timeline's grid | `types.ts`, `text.ts`, `grid.ts` |
 | `src/tja` | `ChartLanguage` for TJA: `language.ts`, `editing.ts` | `createTja()` |
 | `src/store` | settings, the open chart's store | `createEditor`, `useEditor`, `useEditorStore`, `useSettings` |
 | `src/code` | Monaco | `<CodeEditor/>` |
-| `src/lane` | lane preview, play scene, lyrics, movie, hit sounds, video export | `<LaneView/>`, `<PlayScene/>`, `<ExportDialog/>` |
+| `src/lane` | the open chart's one player (`laneOf`), lane preview, lyrics, movie, hit sounds, video export | `<LaneView/>`, `<ExportDialog/>`, `laneOf` |
+| `src/play` | playing the chart by hand: presses, the live session, the play scene | `<PlayScene/>` |
 | `src/timeline` | the timing timeline and its tools | `<Timeline/>` |
 | `src/app` | the scenes, dialogs, projects, new project, settings | |
 | `src/embed` | inside net.ourtaiko.org | |

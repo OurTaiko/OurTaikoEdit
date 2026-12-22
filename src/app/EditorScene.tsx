@@ -23,7 +23,7 @@ import { useApp, type OpenChart } from './state'
 const CodeEditor = part(() => import('@/code').then((module) => module.CodeEditor))
 const Timeline = part(() => import('@/timeline').then((module) => module.Timeline))
 const LaneView = part(() => import('@/lane').then((module) => module.LaneView))
-const PlayScene = part(() => import('@/lane').then((module) => module.PlayScene))
+const PlayScene = part(() => import('@/play').then((module) => module.PlayScene))
 const ExportDialog = part(() => import('@/lane').then((module) => module.ExportDialog))
 
 const NARROW = '(max-width: 899px)'

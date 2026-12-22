@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { drumKey, drumZone } from '@/lane/drum'
+import { drumKey, drumZone } from '@/play/drum'
 import { readoutAt } from '@/lane/readout'
 import { minutes, videoName } from '@/lane/video'
 import { createTja } from '@/tja'

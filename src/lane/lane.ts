@@ -36,7 +36,7 @@ export class Lane {
   private home: HTMLElement | null = null
   private gone = false
   /** The chart in the picture, and the backdrop it was opened with. */
-  private chart: TaikoChart | null = null
+  chart: TaikoChart | null = null
   private scene: string | null = null
   private opening: Promise<void> | null = null
   private drum = -1
@@ -245,7 +245,6 @@ export class Lane {
     this.home?.append(this.box)
     const { player } = this
     if (!player || this.gone) return
-    player.endPlay()
     player.setLyrics(null)
     void player.setMovie(null)
     this.bare(player)

@@ -1,3 +1,3 @@
 export { ExportDialog } from './ExportDialog'
 export { LaneView } from './LaneView'
-export { PlayScene } from './PlayScene'
+export { laneOf, type Lane } from './lane'
