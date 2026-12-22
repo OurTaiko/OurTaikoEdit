@@ -182,8 +182,8 @@ export class Lane {
   }
 
   /**
-   * The picture in `host`, as the game's play scene: all of it, with the chart's backdrop, movie
-   * and lyrics where the settings have them. Resolves once those are there, with what is to be said
+   * The picture in `host`, as the game's play scene: all of it, with the chart's backdrop, movie,
+   * picture and lyrics where the settings have them. Resolves once those are there, with what is to be said
    * of files that cannot be used; null when it was undressed meanwhile, or cannot be shown.
    */
   async dress(host: HTMLElement): Promise<string[] | null> {
@@ -193,31 +193,32 @@ export class Lane {
     await this.bring()
     const { player } = this
     if (!player || asked !== this.dressing) return null
-    const { playStage, playLyrics, playMovie, movieLaneOpacity } = useSettings.getState()
+    const { playStage, playLyrics, playMovie, playPicture, movieLaneOpacity } = useSettings.getState()
     // (The player's own black.)
     this.box.style.background = ''
     player.setFraming('whole')
     player.setSpread(1)
     player.setBackground(null)
-    const { lyrics, movie } = this.store.getState().analysis
+    const { lyrics, movie, picture } = this.store.getState().analysis
     const notices: string[] = []
     if (playLyrics && lyrics.length > 0) {
       const files = await this.readLyrics(lyrics, notices)
       if (asked !== this.dressing) return null
       for (const name of player.setLyrics(files)) notices.push(t('LyricsUnknownFormat', name, lyricExtensions.join(' ')))
     }
-    let moving = false
-    if (playMovie && movie) {
-      const file = await this.readBeside(movie.file, 'MovieUnreadable', notices)
-      if (asked !== this.dressing) return null
-      if (file) {
-        moving = await player.setMovie({ file: new Blob([file.bytes]), offset: movie.offset, laneOpacity: movieLaneOpacity / 100 })
-        if (asked !== this.dressing) return null
-        if (!moving) notices.push(t('MovieUnplayable', file.name))
-      }
-    }
-    // (A movie has the stage's place: then none is fetched.)
-    player.setVisible('stage', playStage && !moving)
+    const [film, image] = await Promise.all([
+      playMovie && movie ? this.readBeside(movie.file, 'MovieUnreadable', notices) : null,
+      playPicture && picture ? this.readBeside(picture, 'PictureUnreadable', notices) : null,
+    ])
+    if (asked !== this.dressing) return null
+    const { refused } = await player.setBackdrop({
+      movie: film && { file: new Blob([film.bytes]), offset: movie?.offset, laneOpacity: movieLaneOpacity / 100 },
+      picture: image && new Blob([image.bytes]),
+    })
+    if (asked !== this.dressing) return null
+    if (film && refused.includes('movie')) notices.push(t('MovieUnplayable', film.name))
+    if (image && refused.includes('picture')) notices.push(t('PictureUnusable', image.name))
+    player.setVisible('stage', playStage)
     return notices
   }
 
@@ -246,7 +247,7 @@ export class Lane {
     const { player } = this
     if (!player || this.gone) return
     player.setLyrics(null)
-    void player.setMovie(null)
+    void player.setBackdrop(null)
     this.bare(player)
     void this.bring()
   }

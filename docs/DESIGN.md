@@ -34,7 +34,7 @@ It runs in a browser (on its own, or inside net.ourtaiko.org) and on the desktop
 | `src/tja` | `ChartLanguage` for TJA: `language.ts`, `editing.ts`, over TJAParser's editor API in TypeScript (`analysis/`) | `createTja()` |
 | `src/store` | settings, the open chart's store | `createEditor`, `useEditor`, `useEditorStore`, `useSettings` |
 | `src/code` | Monaco | `<CodeEditor/>` |
-| `src/lane` | the open chart's one player (`laneOf`), lane preview, lyrics, movie, hit sounds, video export | `<LaneView/>`, `<ExportDialog/>`, `laneOf` |
+| `src/lane` | the open chart's one player (`laneOf`), lane preview, lyrics, the chart's movie and picture, hit sounds, video export | `<LaneView/>`, `<ExportDialog/>`, `laneOf` |
 | `src/play` | playing the chart by hand: presses, the live session, the play scene | `<PlayScene/>` |
 | `src/timeline` | the timing timeline and its tools | `<Timeline/>` |
 | `src/app` | the scenes, dialogs, projects, new project, settings | |

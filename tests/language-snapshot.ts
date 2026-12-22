@@ -38,8 +38,8 @@ export function languageSnapshot(tja: ChartLanguage, text: string, places: reado
     const offset = lines.offset(line, column - 1)
     for (const action of tja.actions(tja.analyze(text, offset % count), line, column)) edits(a, 'actions', action)
   }
-  const { lyrics, movie, scenePreset } = tja.analyze(text, 0)
-  a.add('media', lyrics.join('|'), movie?.file, movie?.offset, scenePreset)
+  const { lyrics, movie, picture, scenePreset } = tja.analyze(text, 0)
+  a.add('media', lyrics.join('|'), movie?.file, movie?.offset, picture, scenePreset)
   return a.lists
 }
 

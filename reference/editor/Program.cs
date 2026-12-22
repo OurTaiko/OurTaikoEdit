@@ -203,7 +203,7 @@ Dictionary<string, List<string>> Language(string text, int index)
     }
     SongInfo? info = null;
     try { info = SongInfo.Read(text); } catch (FormatException) { }
-    a.Add("media", string.Join("|", info?.Lyrics ?? new List<string>()), string.IsNullOrWhiteSpace(info?.Movie) ? null : info!.Movie.Trim(), string.IsNullOrWhiteSpace(info?.Movie) ? null : info!.MovieOffset, info?.ScenePreset);
+    a.Add("media", string.Join("|", info?.Lyrics ?? new List<string>()), string.IsNullOrWhiteSpace(info?.Movie) ? null : info!.Movie.Trim(), string.IsNullOrWhiteSpace(info?.Movie) ? null : info!.MovieOffset, string.IsNullOrWhiteSpace(info?.BgImage) ? null : info!.BgImage.Trim(), info?.ScenePreset);
     return a.Lists;
 }
 

@@ -1134,6 +1134,11 @@
   "zh": "游玩时播放谱面的背景视频（BGMOVIE）",
   "ja": "プレイ中に譜面の背景動画（BGMOVIE）を再生"
  },
+ "PlayPicture": {
+  "en": "Show the chart's background picture (BGIMAGE) when playing, if no movie plays",
+  "zh": "游玩时显示谱面的背景图片（BGIMAGE），有背景视频时显示视频",
+  "ja": "プレイ中に譜面の背景画像（BGIMAGE）を表示（背景動画があれば動画を優先）"
+ },
  "PlayStageArt": {
   "en": "Use the game's play backdrops (SCENEPRESET; downloaded as needed)",
   "zh": "使用游戏的演奏背景（SCENEPRESET，按需下载）",

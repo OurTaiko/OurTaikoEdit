@@ -24,6 +24,7 @@ export type Settings = {
   latencyMs: number
   playLyrics: boolean
   playMovie: boolean
+  playPicture: boolean
   playStage: boolean
   /** Percent. */
   movieLaneOpacity: number
@@ -53,6 +54,7 @@ export const defaults: Settings = {
   latencyMs: 0,
   playLyrics: true,
   playMovie: true,
+  playPicture: true,
   playStage: true,
   movieLaneOpacity: 40,
   spread: 1,

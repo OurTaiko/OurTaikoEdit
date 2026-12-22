@@ -90,6 +90,7 @@ export function makeAnalysis(written: readonly Written[]): ChartAnalysis {
     audio: null,
     lyrics: [],
     movie: null,
+    picture: null,
     scenePreset: null,
     sourceOf: (note) => heads.get(note) ?? null,
     tailOf: (note) => tails.get(note) ?? null,

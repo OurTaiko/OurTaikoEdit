@@ -65,9 +65,10 @@ export type ChartAnalysis = {
   title: string
   /** The song's file as the chart names it. */
   audio: string | null
-  /** The block's lyric files and background movie as the chart names them. */
+  /** The block's lyric files, background movie (BGMOVIE) and background picture (BGIMAGE) as the chart names them. */
   lyrics: readonly string[]
   movie: { file: string; offset: number } | null
+  picture: string | null
   /** SCENEPRESET, if the chart has one. */
   scenePreset: string | null
   sourceOf(note: ChartNote): SourceSpan | null

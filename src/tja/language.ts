@@ -155,6 +155,7 @@ export class TjaLanguage implements ChartLanguage {
       audio: audioOf(document.file.lines),
       lyrics: info?.lyrics ?? [],
       movie: info && !tjaText.isBlank(info.movie) ? { file: tjaText.trim(info.movie), offset: info.movieOffset } : null,
+      picture: info && !tjaText.isBlank(info.bgImage) ? tjaText.trim(info.bgImage) : null,
       scenePreset: info?.scenePreset || null,
     }
     const diagnostics: ChartDiagnostic[] = document
@@ -370,6 +371,7 @@ function nothing(text: string): ChartAnalysis {
     audio: null,
     lyrics: [],
     movie: null,
+    picture: null,
     scenePreset: null,
     sourceOf: () => null,
     tailOf: () => null,

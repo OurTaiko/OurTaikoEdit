@@ -8,6 +8,12 @@
     "zh": "浏览器不能播放背景视频“{0}”的格式。可以用 MP4（H.264）或 WebM。",
     "ja": "背景動画「{0}」はこのブラウザーで再生できない形式です。MP4（H.264）か WebM なら再生できます。"
   },
+  "PictureUnusable": {
+    "en": "The background picture “{0}” is not one the game shows. PNG, JPEG and WebP work, up to 8192 pixels a side and 32 MB.",
+    "zh": "游戏不能显示背景图片“{0}”。可以用 PNG、JPEG 或 WebP，边长不超过 8192 像素，文件不超过 32 MB。",
+    "ja": "背景画像「{0}」はゲームで表示できません。PNG、JPEG、WebP（一辺 8192 ピクセル、32 MB まで）が使えます。"
+  },
+  "PictureUnreadable": { "en": "The background picture “{0}” could not be read: {1}", "zh": "无法读取背景图片“{0}”：{1}", "ja": "背景画像「{0}」を読み込めませんでした：{1}" },
   "MovieUnreadable": { "en": "The background movie “{0}” could not be read: {1}", "zh": "无法读取背景视频“{0}”：{1}", "ja": "背景動画「{0}」を読み込めませんでした：{1}" },
   "LyricsUnreadable": { "en": "The lyric file “{0}” could not be read: {1}", "zh": "无法读取歌词文件“{0}”：{1}", "ja": "歌詞ファイル「{0}」を読み込めませんでした：{1}" },
   "PlayPreparing": { "en": "Getting ready…", "zh": "正在准备…", "ja": "準備中…" },

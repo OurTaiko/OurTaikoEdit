@@ -57,16 +57,17 @@ test('never throws, whatever the text and block', () => {
 })
 
 test('reads the media a chart names', () => {
-  const headers = 'LYRICS: a.lrc, b.vtt ,\nLYRICFILE:c.lrc\nBGMOVIE:movie.mp4\nMOVIEOFFSET:-1.5\nSCENEPRESET: night \nWAVE:a.ogg\nWAVE:b.ogg\n'
-  const { lyrics, movie, scenePreset, audio } = createTja().analyze(chart('1,', headers), 0)
-  expect({ lyrics, movie, scenePreset, audio }).toEqual({
+  const headers = 'LYRICS: a.lrc, b.vtt ,\nLYRICFILE:c.lrc\nBGMOVIE:movie.mp4\nMOVIEOFFSET:-1.5\nBGIMAGE: back.png\nSCENEPRESET: night \nWAVE:a.ogg\nWAVE:b.ogg\n'
+  const { lyrics, movie, picture, scenePreset, audio } = createTja().analyze(chart('1,', headers), 0)
+  expect({ lyrics, movie, picture, scenePreset, audio }).toEqual({
     lyrics: ['a.lrc', 'b.vtt'],
     movie: { file: 'movie.mp4', offset: -1.5 },
+    picture: 'back.png',
     scenePreset: 'night',
     audio: 'b.ogg',
   })
-  const none = createTja().analyze(chart('1,', 'BGMOVIE:\nSCENEPRESET:\nLYRICS:,\nWAVE:\n'), 0)
-  expect([none.lyrics, none.movie, none.scenePreset, none.audio]).toEqual([[], null, null, null])
+  const none = createTja().analyze(chart('1,', 'BGMOVIE:\nBGIMAGE:\nSCENEPRESET:\nLYRICS:,\nWAVE:\n'), 0)
+  expect([none.lyrics, none.movie, none.picture, none.scenePreset, none.audio]).toEqual([[], null, null, null, null])
 })
 
 test('a new chart reads without an error', () => {

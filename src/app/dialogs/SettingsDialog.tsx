@@ -70,7 +70,7 @@ const kept: Record<Exclude<Page, 'About'>, (keyof Settings)[]> = {
   General: ['language', 'messageLanguage', 'projectsFolder'],
   Editor: ['fontSize', 'showHints', 'wordWrap', 'division', 'splitCode', 'splitLane'],
   Playback: ['volume', 'hitSounds', 'hitVolume', 'hitSoundSet', 'latencyMs', 'spread'],
-  Play: ['playLyrics', 'playMovie', 'playStage', 'movieLaneOpacity'],
+  Play: ['playLyrics', 'playMovie', 'playPicture', 'playStage', 'movieLaneOpacity'],
 }
 
 function Reset({ page }: { page: Exclude<Page, 'About'> }) {
@@ -258,6 +258,9 @@ function Play() {
           className="!w-24"
         />
       </Field>
+      <Checkbox checked={settings.playPicture} onChange={(playPicture) => settings.set({ playPicture })}>
+        {t('PlayPicture')}
+      </Checkbox>
     </>
   )
 }

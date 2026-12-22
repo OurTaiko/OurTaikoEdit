@@ -48,6 +48,7 @@ const EMPTY: ChartAnalysis = {
   audio: null,
   lyrics: [],
   movie: null,
+  picture: null,
   scenePreset: null,
   sourceOf: () => null,
   tailOf: () => null,

@@ -14,7 +14,7 @@ static class Cases
             "1000,\n#SECTION\n#BRANCHSTART p,50,80\n#SCROLL 1.2\n#N\n1000,\n1010,\n#E\n#SCROLL 2\n2000,\n2020,\n#M\n3000,\n3030,\n#LEVELHOLD\n#BRANCHEND\n#DELAY 0.5\n7008,\n#BRANCHSTART r, 5, 15\n#E\n1,\n1,\n#M\n2,\n#BRANCHEND\n9000,\n0008,\n",
             "BALLOON:7\nBALLOONNOR:5,6\nBALLOONMAS:8\n"));
         yield return ("golden-broken", "\uFEFFTITLE:Broken\r\nBPM:x\r\nCOURSE:Oni\r\nLEVEL:12\r\nBALLOON:5,a\r\n#START P3\r\n10a0E8, // stray\r\n#SCORLL 2\r\n#MEASURE 4\r\n/* a\r\nb */5000,\r\n1[3],\r\n7[,\r\n#N\r\n#BRANCHSTART p,1\r\n#N\r\n1\r\n#E\r\n5000,\r\n#BRANCHEND\r\n#BRANCHEND\r\n#BPMCHANGE 0\r\n11111,\r\nTITLE:in\r\n#START\r\n1000");
-        yield return ("golden-two-players", "TITLE:Two\nTITLEJA:二人\nSUBTITLE:--sub\nLYRICS: a.lrc , b.lrc,\nBGMOVIE:movie.mp4\nMOVIEOFFSET:-0.25\nSCENEPRESET: night \n// COURSE:Easy\nCOURSE:3\nSTYLE:Double\nLEVEL:7\n#START P1\n#bmscroll\n1111,\n#END\n#start p2\n2222,\n#SUDDEN 2 1\n12,\n#end\nCOURSE:Edit\nLEVEL:10\nBALLOON:3\n#START\n70080000,\n70080000,\nC0G0F0A0,\n#JPOSSCROLL 1 100 1\n#LANE_ALPHA 50 500\nB000,\n#END\n");
+        yield return ("golden-two-players", "TITLE:Two\nTITLEJA:二人\nSUBTITLE:--sub\nLYRICS: a.lrc , b.lrc,\nBGMOVIE:movie.mp4\nMOVIEOFFSET:-0.25\nBGIMAGE: back.png \nSCENEPRESET: night \n// COURSE:Easy\nCOURSE:3\nSTYLE:Double\nLEVEL:7\n#START P1\n#bmscroll\n1111,\n#END\n#start p2\n2222,\n#SUDDEN 2 1\n12,\n#end\nCOURSE:Edit\nLEVEL:10\nBALLOON:3\n#START\n70080000,\n70080000,\nC0G0F0A0,\n#JPOSSCROLL 1 100 1\n#LANE_ALPHA 50 500\nB000,\n#END\n");
     }
 
     public static IEnumerable<(string, string)> Broken()
