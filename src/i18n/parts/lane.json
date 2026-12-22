@@ -2,7 +2,7 @@
   "LaneOpening": { "en": "Loading the lane…", "zh": "正在载入轨道…", "ja": "レーンを読み込み中…" },
   "LaneFailed": { "en": "The lane could not be shown: {0}", "zh": "轨道无法显示：{0}", "ja": "レーンを表示できませんでした：{0}" },
   "LaneAgain": { "en": "Try again", "zh": "重试", "ja": "もう一度試す" },
-  "LaneName": { "en": "Lane preview. Space plays and pauses; clicking a note shows it in the code", "zh": "轨道预览。空格播放或暂停；点击音符会在代码里显示它", "ja": "レーンプレビュー。Space で再生／一時停止、音符をクリックするとコード上で表示" },
+  "LaneName": { "en": "Lane preview. Space plays and pauses", "zh": "轨道预览。空格播放或暂停", "ja": "レーンプレビュー。Space で再生／一時停止" },
   "MovieUnplayable": {
     "en": "The background movie “{0}” is in a format this browser does not play. MP4 (H.264) and WebM work.",
     "zh": "浏览器不能播放背景视频“{0}”的格式。可以用 MP4（H.264）或 WebM。",

@@ -1,7 +1,7 @@
-// The lane preview: the game's lane across the pane, on the store's playhead. A click on a note
-// shows it in the code; Space plays and pauses.
+// The lane preview: the game's lane across the pane, on the store's playhead. Space plays and
+// pauses.
 
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useStore } from 'zustand'
 import { useT } from '@/i18n'
 import type { BranchRoute } from '@/model/types'
@@ -27,12 +27,6 @@ export function LaneView() {
     return () => closeLane(store)
   }, [store])
 
-  const press = (event: PointerEvent) => {
-    if (event.button !== 0) return
-    const index = lane?.player?.noteAt(event.clientX, event.clientY) ?? null
-    const note = index === null ? undefined : store.getState().analysis.chart?.notes[index]
-    if (note) store.do.reveal(note)
-  }
   const key = (event: KeyboardEvent) => {
     if (event.key !== ' ' || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
     event.preventDefault()
@@ -42,7 +36,7 @@ export function LaneView() {
   return (
     <div className="flex h-full min-h-0 flex-col bg-sunken">
       <Bar />
-      <div role="application" aria-label={t('LaneName')} tabIndex={0} onPointerDown={press} onKeyDown={key} className="relative min-h-0 grow overflow-hidden -outline-offset-2">
+      <div role="application" aria-label={t('LaneName')} tabIndex={0} onKeyDown={key} className="relative min-h-0 grow overflow-hidden -outline-offset-2">
         <div ref={home} className="absolute inset-0" />
         {lane ? <Cover lane={lane} /> : null}
       </div>
