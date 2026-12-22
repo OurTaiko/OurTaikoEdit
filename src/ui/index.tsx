@@ -45,13 +45,17 @@ export function Button({
   )
 }
 
-/** Names an icon button and says its shortcut; the child is the button. */
+/**
+ * Names an icon button and says its shortcut; the child is the button. It never takes the pointer:
+ * one that opens with the focus (a scene or a dialog closed) would eat the click meant for what is
+ * under it.
+ */
 export function Tip({ text, children }: { text: string; children: React.ReactElement<Record<string, unknown>> }) {
   return (
-    <BaseTooltip.Root>
+    <BaseTooltip.Root disableHoverablePopup>
       <BaseTooltip.Trigger render={children} aria-label={text} />
       <BaseTooltip.Portal>
-        <BaseTooltip.Positioner sideOffset={6} className="z-50">
+        <BaseTooltip.Positioner sideOffset={6} className="pointer-events-none z-50">
           <BaseTooltip.Popup className="max-w-80 rounded-md border border-line-strong bg-raised px-2 py-1 text-xs text-text shadow-lg">{text}</BaseTooltip.Popup>
         </BaseTooltip.Positioner>
       </BaseTooltip.Portal>
