@@ -69,7 +69,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
 const kept: Record<Exclude<Page, 'About'>, (keyof Settings)[]> = {
   General: ['language', 'messageLanguage', 'projectsFolder'],
   Editor: ['fontSize', 'showHints', 'wordWrap', 'division', 'splitCode', 'splitLane'],
-  Playback: ['volume', 'hitSounds', 'hitVolume', 'hitSoundSet', 'latencyMs', 'spread'],
+  Playback: ['volume', 'hitSounds', 'hitVolume', 'hitSoundSet', 'spread'],
   Play: ['playLyrics', 'playMovie', 'playPicture', 'playStage', 'movieLaneOpacity'],
 }
 
@@ -218,9 +218,6 @@ function Playback() {
             </Button>
           </Tip>
         </div>
-      </Field>
-      <Field label={t('Latency')} hint={t('LatencyHint')}>
-        <NumberInput label={t('Latency')} value={settings.latencyMs} min={-200} max={500} step={5} onChange={(latencyMs) => settings.set({ latencyMs })} className="!w-24" />
       </Field>
       <Field label={t('Spread')} hint={t('SpreadHint')}>
         <div className="flex items-center gap-3 pt-1">

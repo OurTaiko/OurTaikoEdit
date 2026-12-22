@@ -1104,26 +1104,6 @@
   "zh": "播放击打音",
   "ja": "打音を鳴らす"
  },
- "Latency": {
-  "en": "Audio latency adjustment (ms)",
-  "zh": "音频延迟微调（毫秒）",
-  "ja": "オーディオ遅延の調整（ミリ秒）"
- },
- "LatencyHint": {
-  "en": "Raise it when notes still reach the judge before you hear them (wireless headphones), lower it when they come after.",
-  "zh": "如果音符仍然先到判定点、声音后到（比如无线耳机），就调大；反过来就调小。",
-  "ja": "音が聞こえる前に音符が判定枠に届くなら（ワイヤレスイヤホンなど）値を上げ、逆なら下げてください。"
- },
- "LatencyDevice": {
-  "en": "The output device's own latency, {0} ms by the system, is allowed for already.",
-  "zh": "输出设备自身的延迟（系统报告为 {0} 毫秒）已经自动补偿。",
-  "ja": "出力デバイス自体の遅延（システムの報告では {0} ミリ秒）は自動で補正されています。"
- },
- "LatencyDeviceUnknown": {
-  "en": "The system does not say what the output device's latency is here: this is the whole of it.",
-  "zh": "这个系统上读不到输出设备的延迟：这里填的就是全部延迟。",
-  "ja": "このシステムでは出力デバイスの遅延を取得できません。ここに全体の遅延を設定します。"
- },
  "PlayLyrics": {
   "en": "Show the chart's lyrics (LYRICS) when playing",
   "zh": "游玩时显示谱面的歌词（LYRICS）",
@@ -1528,21 +1508,6 @@
   "en": "Frame rate (fps)",
   "zh": "帧率（fps）",
   "ja": "フレームレート（fps）"
- },
- "VideoRange": {
-  "en": "Start",
-  "zh": "开始位置",
-  "ja": "開始位置"
- },
- "VideoFromStart": {
-  "en": "From the beginning",
-  "zh": "从开头",
-  "ja": "最初から"
- },
- "VideoFromPlayhead": {
-  "en": "From the playhead",
-  "zh": "从当前位置",
-  "ja": "再生位置から"
  },
  "VideoEncoding": {
   "en": "Encoding",

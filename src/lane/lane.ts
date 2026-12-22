@@ -112,7 +112,6 @@ export class Lane {
     if (!player) return
     const changed = (...keys: (keyof Settings)[]) => !before || keys.some((key) => next[key] !== before[key])
     if (changed('volume', 'hitVolume', 'hitSounds')) player.setVolumes({ music: next.volume, effects: next.hitVolume }, next.hitSounds)
-    if (changed('latencyMs')) player.setLatency(next.latencyMs)
     if (changed('spread') && !this.dressed) player.setSpread(next.spread)
     if (changed('hitSoundSet')) void this.useDrum(player, next.hitSoundSet)
   }
@@ -211,7 +210,7 @@ export class Lane {
       playPicture && picture ? this.readBeside(picture, 'PictureUnreadable', notices) : null,
     ])
     if (asked !== this.dressing) return null
-    const { refused } = await player.setBackdrop({
+    const refused = await player.setBackdrop({
       movie: film && { file: new Blob([film.bytes]), offset: movie?.offset, laneOpacity: movieLaneOpacity / 100 },
       picture: image && new Blob([image.bytes]),
     })

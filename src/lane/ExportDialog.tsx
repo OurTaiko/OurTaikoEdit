@@ -1,4 +1,4 @@
-// A video of the play scene playing itself, made by the player frame by frame. The picture in the
+// A video of the whole play, the play scene playing itself, made by the player frame by frame. The picture in the
 // dialog is the player's own: while the video is made it shows the frame being drawn.
 
 import { Player, type Video } from 'otview'
@@ -12,8 +12,6 @@ import { Button, Checkbox, Dialog, Field, NumberInput, Select } from '@/ui'
 import { laneOf } from './lane'
 import { FPS, RATES, SIDE, SIZES, minutes, videoName } from './video'
 
-/** A video from the playhead begins as much before it as a play does. */
-const LEAD_IN = 2
 const CUSTOM = -1
 
 type Step = { kind: 'choosing' } | { kind: 'making'; done: number; since: number } | { kind: 'saving' } | { kind: 'unsaved'; video: Video; name: string }
@@ -33,7 +31,6 @@ export function ExportDialog() {
   const [height, setHeight] = useState(settings.videoHeight)
   const [rate, setRate] = useState(() => (RATES.some((one) => one === settings.videoFps) ? settings.videoFps : CUSTOM))
   const [fps, setFps] = useState(settings.videoFps)
-  const [fromPlayhead, setFromPlayhead] = useState(false)
   const [sounds, setSounds] = useState(settings.hitSounds)
   const [ready, setReady] = useState(false)
   const [notices, setNotices] = useState<string[]>([])
@@ -64,8 +61,7 @@ export function ExportDialog() {
 
   const close = () => store.do.setExporting(false)
   const { player } = lane
-  const begin = player?.begin ?? 0
-  const from = fromPlayhead ? Math.max(begin, store.getState().playhead - LEAD_IN) : begin
+  const seconds = player ? player.end - player.begin : 0
   const busy = step.kind === 'making' || step.kind === 'saving'
   const refusal = !Player.canExportVideo
     ? t('VideoUnsupported')
@@ -100,7 +96,7 @@ export function ExportDialog() {
     const abort = new AbortController()
     stop.current = abort
     try {
-      const video = await player.exportVideo({ width, height, fps, from, sounds, signal: abort.signal, onProgress: (done) => setStep({ kind: 'making', done, since }) })
+      const video = await player.exportVideo({ width, height, fps, sounds, signal: abort.signal, onProgress: (done) => setStep({ kind: 'making', done, since }) })
       const { title, chart } = store.getState().analysis
       await save(video, videoName(title, chart?.course ?? '', video.extension))
     } catch (reason) {
@@ -172,24 +168,13 @@ export function ExportDialog() {
               {rate === CUSTOM ? <NumberInput label={t('VideoFps')} value={fps} {...FPS} onChange={setFps} className="!w-24" /> : null}
             </div>
           </Field>
-          <Field label={t('VideoRange')}>
-            <Select
-              label={t('VideoRange')}
-              value={fromPlayhead ? 1 : 0}
-              options={[
-                { value: 0, label: t('VideoFromStart') },
-                { value: 1, label: t('VideoFromPlayhead') },
-              ]}
-              onChange={(next) => setFromPlayhead(next === 1)}
-            />
-          </Field>
           <Checkbox checked={sounds} onChange={setSounds}>
             {t('VideoHitSounds')}
           </Checkbox>
-          {player && ready ? <p className="text-xs text-faint">{t('VideoSpan', from.toFixed(1), minutes(player.end - from))}</p> : null}
+          {player && ready ? <p className="text-xs text-faint">{t('VideoSpan', minutes(seconds))}</p> : null}
         </>
       ) : (
-        <Progress step={step} fps={fps} seconds={player ? player.end - from : 0} />
+        <Progress step={step} fps={fps} seconds={seconds} />
       )}
       {notices.map((notice) => (
         <p key={notice} role="status" className="text-warning">

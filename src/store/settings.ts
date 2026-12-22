@@ -20,8 +20,6 @@ export type Settings = {
   hitSounds: boolean
   hitVolume: number
   hitSoundSet: number
-  /** Milliseconds the sound is later than the system says (−200–500). */
-  latencyMs: number
   playLyrics: boolean
   playMovie: boolean
   playPicture: boolean
@@ -51,7 +49,6 @@ export const defaults: Settings = {
   hitSounds: true,
   hitVolume: 0.8,
   hitSoundSet: 0,
-  latencyMs: 0,
   playLyrics: true,
   playMovie: true,
   playPicture: true,
@@ -71,7 +68,6 @@ const ranges: Partial<Record<keyof Settings, readonly [number, number]>> = {
   volume: [0, 1],
   hitVolume: [0, 1],
   hitSoundSet: [0, HIT_SOUND_SETS - 1],
-  latencyMs: [-200, 500],
   movieLaneOpacity: [0, 100],
   spread: [0.5, 4],
   videoWidth: [64, 7680],
@@ -87,7 +83,7 @@ const choices: Partial<Record<keyof Settings, readonly unknown[]>> = {
 }
 
 /** Kept as whole numbers; video encoders want even sides. */
-const whole = new Set<keyof Settings>(['fontSize', 'hitSoundSet', 'latencyMs', 'movieLaneOpacity', 'videoFps'])
+const whole = new Set<keyof Settings>(['fontSize', 'hitSoundSet', 'movieLaneOpacity', 'videoFps'])
 const even = new Set<keyof Settings>(['videoWidth', 'videoHeight'])
 
 export function normalize(read: Record<string, unknown>): Settings {

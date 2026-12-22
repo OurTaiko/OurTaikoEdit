@@ -34,8 +34,8 @@
   "VideoKept": { "en": "The video is ready but was not saved yet.", "zh": "视频已经生成，但还没有保存。", "ja": "動画はできていますが、まだ保存されていません。" },
   "VideoLeft": { "en": "about {0} left", "zh": "大约还需 {0}", "ja": "残り約 {0}" },
   "VideoSpan": {
-    "en": "The play scene with auto play, from {0} s to the end of its ending, {1} in all. A size that is not 16:9 is filled with black.",
-    "zh": "内容是自动演奏的游玩场景，从 {0} 秒到结束动画放完，共 {1}。非 16:9 的画面用黑色补边。",
-    "ja": "内容はオートプレイのプレイ画面で、{0} 秒から終了演出の終わりまで、全体で {1} です。16:9 以外は黒で埋めます。"
+    "en": "The whole play with auto play, to the end of its ending: {0} in all. A size that is not 16:9 is filled with black.",
+    "zh": "内容是整首的自动演奏，到结束动画放完，共 {0}。非 16:9 的画面用黑色补边。",
+    "ja": "内容は曲全体のオートプレイで、終了演出の終わりまで全部で {0} です。16:9 以外は黒で埋めます。"
   }
 }
