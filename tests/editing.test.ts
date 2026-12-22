@@ -1,7 +1,7 @@
 // The rules of timeline edits (the old app's TimelineEditTests and NewBlockTests). That every edit
 // writes just what the old app did is editing-reference.test.ts's.
 
-import { NoteKind } from 'otview/chart'
+import { NoteKind } from 'tjaparser'
 import { beforeAll, describe, expect, test } from 'vitest'
 import type { BranchRoute, ChartAnalysis, NewBlock } from '@/model/types'
 import { useSettings } from '@/store/settings'

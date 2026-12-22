@@ -2,7 +2,7 @@
 // session.ts's; the clock, the picture and the sounds are the player's, which shows the session.
 
 import type { Player, Press } from 'otview'
-import { BranchRoute, type TaikoChart } from 'otview/chart'
+import { BranchRoute, type TaikoChart } from 'tjaparser'
 import { LiveSession } from './session'
 
 /** What is asked of the player. */

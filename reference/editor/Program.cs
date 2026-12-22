@@ -27,7 +27,7 @@ var json = new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaS
 
 var golden = Cases.Golden().ToList();
 var charts = golden.Concat(Cases.Broken()).ToList();
-foreach (string file in Directory.GetFiles(Path.Combine(root, "external/OTView/tests/chart-cases"), "*.tja").Concat(Directory.GetFiles(Path.Combine(root, "tests/fixtures"), "*.tja")).Order(StringComparer.Ordinal))
+foreach (string file in Directory.GetFiles(Path.Combine(root, "external/TJAParser-TypeScript/tests/cases"), "*.tja").Concat(Directory.GetFiles(Path.Combine(root, "tests/fixtures"), "*.tja")).Order(StringComparer.Ordinal))
     charts.Add((Path.GetFileName(file), new UTF8Encoding(false).GetString(File.ReadAllBytes(file))));
 for (int seed = 0; seed < 20 * scale; seed++) charts.Add(($"clean-{seed}", ChartCorpus.Generate(seed, 8 + seed % 8, messy: false, courses: 1 + seed % 3)));
 for (int seed = 0; seed < 60 * scale; seed++) charts.Add(($"messy-{seed}", ChartCorpus.Generate(1000 + seed, 6 + seed % 10, messy: true, courses: 1 + seed % 3)));
@@ -58,7 +58,7 @@ void Write(string name, List<(string Name, string Text)> of, Func<string, int, D
     }
 }
 
-// ---- otview/editor.
+// ---- src/tja/analysis.
 
 // Every command, header and kind of diagnostic, for the first line of the file.
 Dictionary<string, List<string>> Schema()

@@ -3,13 +3,13 @@
 // spelt close to a known one, a measure of unusual slots, a branch whose routes end apart. They
 // are for the author; the game and the servers do not see them.
 
-import { ALL_ROUTES, isLong, type BranchRoute } from 'otview/chart/chart'
-import { LineKind, type LineSource, type TjaLine } from 'otview/chart/lines'
-import { roundTiesEven, tjaNumber, toI32 } from 'otview/chart/number'
-import { sideOfStart } from 'otview/chart/parser'
-import { COURSE_NAMES, difficultyOf } from 'otview/chart/songInfo'
-import { isWhiteSpace } from 'otview/chart/text'
-import type { TextSpan } from 'otview/chart/textSpan'
+import { ALL_ROUTES, isLong, type BranchRoute } from 'tjaparser/chart'
+import { LineKind, type LineSource, type TjaLine } from 'tjaparser/lines'
+import { roundTiesEven, tjaNumber, toI32 } from 'tjaparser/number'
+import { sideOfStart } from 'tjaparser/parser'
+import { COURSE_NAMES, difficultyOf } from 'tjaparser/songInfo'
+import { isWhiteSpace } from 'tjaparser/text'
+import type { TextSpan } from 'tjaparser/textSpan'
 import { formatDecimals } from './numberFormat'
 import type { ChartMeasure, TjaAnalysis } from './tjaAnalysis'
 import { TjaDiagnostic, TjaDiagnosticKind, type ProblemArg } from './tjaDiagnostic'

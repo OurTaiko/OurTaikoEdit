@@ -1,7 +1,7 @@
 // What src/tja/language.ts does that the old app did not, or that its answers about charts
 // (language-reference.test.ts) do not show.
 
-import { BranchRoute } from 'otview/chart'
+import { BranchRoute } from 'tjaparser'
 import { describe, expect, test } from 'vitest'
 import { LOOKS } from '@/code/colours'
 import { applyEdits } from '@/model/text'

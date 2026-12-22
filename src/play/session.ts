@@ -6,7 +6,7 @@
 // it is due.
 
 import type { OutsidePlay } from 'otview'
-import { type BranchRoute, type TaikoChart, hasAllRoutes } from 'otview/chart'
+import { type BranchRoute, type TaikoChart, hasAllRoutes } from 'tjaparser'
 import { type Judged, PlaySession } from 'otview/play'
 
 /**

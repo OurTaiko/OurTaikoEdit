@@ -1,7 +1,7 @@
 // TJAParser's `Runtime/TjaSignatureHelp.cs`: a command's parameters while its arguments are
 // written: the signature, where each parameter is in it, and the one the position is on.
 
-import { isWhiteSpace } from 'otview/chart/text'
+import { isWhiteSpace } from 'tjaparser/text'
 import type { TjaDocument } from './tjaDocument'
 import { signature } from './tjaHover'
 import { findKeyword, type TjaKeyword } from './tjaSchema'

@@ -1,9 +1,9 @@
 // TJAParser's `Runtime/TjaSummary.cs`: hints written into the text (a measure's number, time and
 // BPM) and each block at a glance.
 
-import { ALL_ROUTES, NoteKind, resolveRoute, type BranchRoute, type TaikoChart } from 'otview/chart/chart'
-import { hash } from 'otview/chart/canonical'
-import type { TextSpan } from 'otview/chart/textSpan'
+import { ALL_ROUTES, NoteKind, resolveRoute, type BranchRoute, type TaikoChart } from 'tjaparser/chart'
+import { hash } from 'tjaparser/canonical'
+import type { TextSpan } from 'tjaparser/textSpan'
 import { formatDecimals } from './numberFormat'
 import type { TjaDocument, TjaDocumentBlock } from './tjaDocument'
 import { formatIn } from './tjaText'

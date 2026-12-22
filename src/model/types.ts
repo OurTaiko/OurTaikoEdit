@@ -4,7 +4,7 @@
 //
 // Places in the text are 1-based lines and columns in UTF-16 units, as Monaco counts them.
 
-import type { BranchRoute, ChartNote, NoteKind, TaikoChart } from 'otview/chart'
+import type { BranchRoute, ChartNote, NoteKind, TaikoChart } from 'tjaparser'
 
 export type { BranchRoute, ChartNote, NoteKind, TaikoChart }
 

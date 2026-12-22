@@ -1,8 +1,8 @@
 // TJAParser's `Runtime/TjaCompletion.cs`: what can be written at a position: by what is written
 // before it on its line, and whether it is in a block (and in a branch there). Nothing in a comment.
 
-import { startsWithIgnoreAsciiCase, eqIgnoreAsciiCase, isWhiteSpace, trim } from 'otview/chart/text'
-import { TextSpan } from 'otview/chart/textSpan'
+import { startsWithIgnoreAsciiCase, eqIgnoreAsciiCase, isWhiteSpace, trim } from 'tjaparser/text'
+import { TextSpan } from 'tjaparser/textSpan'
 import type { TjaDocument, TjaDocumentBlock } from './tjaDocument'
 import { TJA_COMMANDS, TJA_HEADERS, TjaScope, findKeyword, summaryIn, type TjaParameter } from './tjaSchema'
 import { TjaSyntaxKind, tokenIndexAt } from './tjaSyntax'

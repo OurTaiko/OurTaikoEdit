@@ -1,8 +1,8 @@
 // TJAParser's `Runtime/TjaQuickFix.cs`: what an editor can offer to mend a diagnostic, and to
 // rewrite a block's balloon counts.
 
-import { isBalloon } from 'otview/chart/chart'
-import { TextSpan } from 'otview/chart/textSpan'
+import { isBalloon } from 'tjaparser/chart'
+import { TextSpan } from 'tjaparser/textSpan'
 import { TjaDiagnosticKind, type TjaDiagnostic } from './tjaDiagnostic'
 import type { TjaDocument } from './tjaDocument'
 import { formatIn, pick } from './tjaText'

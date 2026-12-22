@@ -2,7 +2,7 @@
 // grid, go-go time and the shown route's commands, all in order of time so that only what is in
 // view is visited.
 
-import { isLong, type TaikoChart } from 'otview/chart'
+import { isLong, type TaikoChart } from 'tjaparser'
 import { MeasureGrid, isOn } from '@/model/grid'
 import { isPlayed } from '@/model/playback'
 import type { BranchRoute, ChartAnalysis, ChartCommand, ChartNote, MeasureView } from '@/model/types'

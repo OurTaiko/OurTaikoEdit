@@ -4,3 +4,6 @@
 [submodule "external/TJAParser"]
 	path = external/TJAParser
 	url = https://github.com/OurTaiko/TJAParser.git
+[submodule "external/TJAParser-TypeScript"]
+	path = external/TJAParser-TypeScript
+	url = https://github.com/OurTaiko/TJAParser-TypeScript.git

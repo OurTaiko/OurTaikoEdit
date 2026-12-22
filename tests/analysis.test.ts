@@ -6,8 +6,8 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from 'vitest'
-import { write } from 'otview/chart/canonical'
-import { TjaError, parse } from 'otview/chart/parser'
+import { write } from 'tjaparser/canonical'
+import { TjaError, parse } from 'tjaparser/parser'
 import { TjaDiagnosticKind, TjaDocument, analyze, type TjaAnalysis } from '@/tja/analysis'
 import type { ReferenceChart } from './analysis-snapshot'
 
@@ -17,7 +17,7 @@ const golden = readFileSync(join(here, 'analysis-golden.jsonl'), 'utf8')
   .filter((line) => line.length > 0)
   .map((line) => (JSON.parse(line) as ReferenceChart).text)
   .filter((text) => text.length > 0)
-const cases = readdirSync(join(here, '../external/OTView/tests/chart-cases')).map((name) => readFileSync(join(here, '../external/OTView/tests/chart-cases', name), 'utf8'))
+const cases = readdirSync(join(here, '../external/TJAParser-TypeScript/tests/cases')).map((name) => readFileSync(join(here, '../external/TJAParser-TypeScript/tests/cases', name), 'utf8'))
 
 /** A small seeded generator (mulberry32): the same edits every run. */
 function random(seed: number): (below: number) => number {

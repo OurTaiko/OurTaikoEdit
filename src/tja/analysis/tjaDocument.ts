@@ -4,9 +4,9 @@
 // the same, only moved. Those analyses are moved to where the block now stands rather than read
 // again, and are equal to a fresh `analyze`. A snapshot is not changed by later versions.
 
-import { LineKind, type TjaLine } from 'otview/chart/lines'
-import { atLine, sideOfStart } from 'otview/chart/parser'
-import { TextSpan } from 'otview/chart/textSpan'
+import { LineKind, type TjaLine } from 'tjaparser/lines'
+import { atLine, sideOfStart } from 'tjaparser/parser'
+import { TextSpan } from 'tjaparser/textSpan'
 import { ReadText } from './readText'
 import type { TjaSourceText } from './textSpan'
 import { TjaAnalysis, analyzeRead } from './tjaAnalysis'

@@ -2,7 +2,7 @@
 // left to itself, begun again and ended.
 
 import type { OutsidePlay, PlayerState } from 'otview'
-import { BranchRoute, parse } from 'otview/chart'
+import { BranchRoute, parse } from 'tjaparser'
 import { Judgment } from 'otview/play'
 import { describe, expect, it } from 'vitest'
 import { LivePlay, type LiveOptions, type LivePlayer } from '@/play/live'

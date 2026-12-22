@@ -2,8 +2,8 @@
 // end), branches (#BRANCHSTART to #BRANCHEND, or where the branch ends without it), routes (#N,
 // #E, #M to before the next marker or the branch's end), and /* *\/ comments over several lines.
 
-import { LineKind } from 'otview/chart/lines'
-import { upperInvariant } from 'otview/chart/text'
+import { LineKind } from 'tjaparser/lines'
+import { upperInvariant } from 'tjaparser/text'
 import type { TjaDocument } from './tjaDocument'
 import { TjaSyntaxKind } from './tjaSyntax'
 

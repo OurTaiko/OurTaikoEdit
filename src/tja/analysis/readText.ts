@@ -2,7 +2,7 @@
 // asked for, and shared by everything an editor asks of that text. (Analyses keep this rather
 // than the document they came from, which would keep every version before it alive.)
 
-import { read, type LineSource, type TjaLine } from 'otview/chart/lines'
+import { read, type LineSource, type TjaLine } from 'tjaparser/lines'
 import { TjaSourceText } from './textSpan'
 
 export class ReadText {

@@ -11,15 +11,16 @@
     "noFallthroughCasesInSwitch": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "noEmit": true,
     "types": ["vite/client", "node"],
     "paths": {
       "@/*": ["./src/*"],
       "otview": ["./external/OTView/src/index.ts"],
-      "otview/chart": ["./external/OTView/src/chart/index.ts"],
-      "otview/chart/*": ["./external/OTView/src/chart/*.ts"],
-      "otview/play": ["./external/OTView/src/play/index.ts"]
+      "otview/play": ["./external/OTView/src/play/index.ts"],
+      "tjaparser": ["./external/TJAParser-TypeScript/src/index.ts"],
+      "tjaparser/*": ["./external/TJAParser-TypeScript/src/*.ts"]
     }
   },
   "include": ["src", "tests", "vite.config.ts", "desktop"]

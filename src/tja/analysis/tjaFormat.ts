@@ -4,11 +4,11 @@
 // the notes allow it. Every block's hash is checked: a block whose measures would play
 // differently keeps them as written.
 
-import { hash } from 'otview/chart/canonical'
-import { roundTiesEven } from 'otview/chart/number'
-import { TjaError, parse } from 'otview/chart/parser'
-import { upperInvariant } from 'otview/chart/text'
-import { TextSpan } from 'otview/chart/textSpan'
+import { hash } from 'tjaparser/canonical'
+import { roundTiesEven } from 'tjaparser/number'
+import { TjaError, parse } from 'tjaparser/parser'
+import { upperInvariant } from 'tjaparser/text'
+import { TextSpan } from 'tjaparser/textSpan'
 import type { ChartMeasure } from './tjaAnalysis'
 import type { TjaDocument } from './tjaDocument'
 import { applyEdits, type TjaTextEdit } from './tjaQuickFix'

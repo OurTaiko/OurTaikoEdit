@@ -1,7 +1,7 @@
-// TJAParser's `Runtime/TextSpan.cs`: spans of a text (kept in otview/chart, where the line reader
+// TJAParser's `Runtime/TextSpan.cs`: spans of a text (kept in tjaparser, where the line reader
 // makes them) and the text's lines and columns.
 
-export { TextSpan } from 'otview/chart/textSpan'
+export { TextSpan } from 'tjaparser/textSpan'
 
 /**
  * Lines and columns of a TJA text, with the breaks the line reader reads (CRLF, a lone CR, LF).

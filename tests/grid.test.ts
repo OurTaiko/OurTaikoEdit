@@ -1,7 +1,7 @@
 // The measure grid, the places in the text and what plays when (the old app's TimelineEditTests and
 // PlaybackIndexTests).
 
-import type { TaikoChart } from 'otview/chart'
+import type { TaikoChart } from 'tjaparser'
 import { expect, test } from 'vitest'
 import { MeasureGrid, findCommand, gridAt, gridTime, placeOf, routeWrittenAt, timeAt, timeWrittenAt } from '@/model/grid'
 import { RoutePlaybackIndex, playbackIndex } from '@/model/playback'

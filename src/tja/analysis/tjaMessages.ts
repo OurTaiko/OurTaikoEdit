@@ -1,7 +1,7 @@
 // TJAParser's `Runtime/TjaMessages.cs`: the diagnostics' messages in Chinese and Japanese, by
 // code, with the English ones' {0}, {1}. What `parse` throws and `TaikoChart.warnings` stay in English.
 
-import { formatMessage, type ProblemArg, type TjaDiagnosticKind } from 'otview/chart/problems'
+import { formatMessage, type ProblemArg, type TjaDiagnosticKind } from 'tjaparser/problems'
 import { languageOf } from './tjaText'
 
 const MESSAGES: Readonly<Record<string, { zh: string; ja: string }>> = {

@@ -4,7 +4,7 @@
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { NoteKind } from 'otview/chart'
+import { NoteKind } from 'tjaparser'
 import { beforeAll, expect, test } from 'vitest'
 import { MeasureGrid, isLongKind } from '@/model/grid'
 import { applyEdits } from '@/model/text'

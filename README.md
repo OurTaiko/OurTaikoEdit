@@ -3,7 +3,7 @@
 太鼓谱面编辑器，用 TypeScript 写，同一份代码跑在浏览器（单独打开，或嵌在 net.ourtaiko.org 里）和桌面（Electron）上。支持 TJA：左边写代码，右上是轨道预览，右下是可编辑的时间轴（参考 MiaCode 与 PeepoDrumKit）。
 
 - 代码编辑器是 [Monaco](https://microsoft.github.io/monaco-editor/)；轨道、试玩和导出视频用 [OTView](https://github.com/OurTaiko/OTView)。
-- 读谱只有一份：OTView 里的 TypeScript 版 TJAParser，播放和编辑用的是同一个解析器，逐项和 C# 的 [TJAParser](https://github.com/OurTaiko/TJAParser)、旧版编辑器对照过。产品里没有 .NET。
+- 读谱只有一份：[TJAParser-TypeScript](https://github.com/OurTaiko/TJAParser-TypeScript)，播放和编辑用的是同一个解析器，逐项和 C# 的 [TJAParser](https://github.com/OurTaiko/TJAParser)、旧版编辑器对照过。产品里没有 .NET。
 - 0.1.x 是 Avalonia 写的旧版，在 `0cd38b5` 及以前的历史里。
 
 ## 开发

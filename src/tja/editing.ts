@@ -4,7 +4,7 @@
 // Removing writes `0`. Balloon hit lists (BALLOON, BALLOONNOR/EXP/MAS) keep each remaining
 // balloon's count, a new one gets 5.
 
-import { ALL_ROUTES, NoteKind, isBalloon, isLong, lines as tjaLines, number, songInfo } from 'otview/chart'
+import { ALL_ROUTES, NoteKind, isBalloon, isLong, lines as tjaLines, number, songInfo } from 'tjaparser'
 import { TjaDocument, TjaSyntaxKind, type TjaAnalysis, type TjaDocumentBlock } from './analysis'
 import { t } from '@/i18n'
 import { gridTime, isLongKind, isOn, placeOf } from '@/model/grid'

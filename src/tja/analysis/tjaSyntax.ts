@@ -3,11 +3,11 @@
 // comments and blocks are read by the rules the line reader reads them by, and each line's
 // tokens follow its kind there.
 
-import { noteKindFromValue, type NoteKind } from 'otview/chart/chart'
-import { LineKind, type TjaLine } from 'otview/chart/lines'
-import { noteValue } from 'otview/chart/parser'
-import { isWhiteSpace } from 'otview/chart/text'
-import { TextSpan } from 'otview/chart/textSpan'
+import { noteKindFromValue, type NoteKind } from 'tjaparser/chart'
+import { LineKind, type TjaLine } from 'tjaparser/lines'
+import { noteValue } from 'tjaparser/parser'
+import { isWhiteSpace } from 'tjaparser/text'
+import { TextSpan } from 'tjaparser/textSpan'
 import { ReadText } from './readText'
 
 export const TjaSyntaxKind = {

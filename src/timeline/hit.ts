@@ -1,6 +1,6 @@
 // What is under the pointer.
 
-import { isLong } from 'otview/chart'
+import { isLong } from 'tjaparser'
 import type { ChartBranchMark, ChartCommand, ChartNote } from '@/model/types'
 import type { PlacedLabel } from './commands'
 import { firstFrom, notesBetween, type Content, type Row } from './content'

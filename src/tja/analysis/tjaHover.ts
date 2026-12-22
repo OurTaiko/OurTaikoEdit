@@ -1,9 +1,9 @@
 // TJAParser's `Runtime/TjaHover.cs`: what a hover over a position shows: Markdown for the editor,
 // and what it is about.
 
-import { ScrollMode, isBalloon, isLong, type ChartNote } from 'otview/chart/chart'
-import { lowerInvariant } from 'otview/chart/text'
-import { TextSpan } from 'otview/chart/textSpan'
+import { ScrollMode, isBalloon, isLong, type ChartNote } from 'tjaparser/chart'
+import { lowerInvariant } from 'tjaparser/text'
+import { TextSpan } from 'tjaparser/textSpan'
 import { formatDecimals } from './numberFormat'
 import type { ChartMeasure, TjaAnalysis } from './tjaAnalysis'
 import type { TjaDocument } from './tjaDocument'

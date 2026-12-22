@@ -1,7 +1,7 @@
 // The editing scene without its views (the old app's SceneTests of EditorViewModel): a chart in a
 // folder of the test's, a code editor and a player that only keep what they are told.
 
-import { NoteKind } from 'otview/chart'
+import { NoteKind } from 'tjaparser'
 import type { Player } from 'otview'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { applyEdits } from '@/model/text'

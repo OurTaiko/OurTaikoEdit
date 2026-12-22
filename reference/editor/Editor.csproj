@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- TJAParser's editor API and the old app's TjaLanguage (C#), compiled from this repository's
-       submodule and the old app's checkout, to compare otview/editor and src/tja/language.ts with:
+       submodule and the old app's checkout, to compare src/tja/analysis and src/tja/language.ts with:
        see Program.cs. Nothing is written into either; build output goes to reference/out. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

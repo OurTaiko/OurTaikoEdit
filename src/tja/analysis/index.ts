@@ -1,5 +1,5 @@
 // TJAParser's editor API in TypeScript (C# `Runtime/`, `Documentation~/Editor-API.md`): what an
-// editor of charts needs beyond playing them. The parser itself is otview/chart's, which records
+// editor of charts needs beyond playing them. The parser itself is tjaparser's, which records
 // spans, problems and the source map as it reads. The C# library is the reference.
 
 export { ReadText } from './readText'

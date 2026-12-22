@@ -1,19 +1,19 @@
 // TJAParser's `Runtime/TjaAnalysis.cs` and `TjaParser.Analyze`: what an editor reads of one block
 // of a file: the chart, every problem where it is, and where each part of the chart comes from.
-// `parse` (otview/chart) is for play and tracks none of this. An analysis is a snapshot: nothing in
+// `parse` (tjaparser) is for play and tracks none of this. An analysis is a snapshot: nothing in
 // it changes once it is made, the chart included.
 
-import { BranchRoute, resolveRoute, type ChartNote, type TaikoChart } from 'otview/chart/chart'
-import { LineKind, type TjaLine } from 'otview/chart/lines'
-import { captureState, record } from 'otview/chart/parser'
-import type { ChartMeasure, TjaPositionState } from 'otview/chart/recording'
-import { NO_SPAN, type TextSpan } from 'otview/chart/textSpan'
+import { BranchRoute, resolveRoute, type ChartNote, type TaikoChart } from 'tjaparser/chart'
+import { LineKind, type TjaLine } from 'tjaparser/lines'
+import { captureState, record } from 'tjaparser/parser'
+import type { ChartMeasure, TjaPositionState } from 'tjaparser/recording'
+import { NO_SPAN, type TextSpan } from 'tjaparser/textSpan'
 import { ChartSourceMap } from './chartSourceMap'
 import { ReadText } from './readText'
 import type { TjaSourceText } from './textSpan'
 import { TjaDiagnostic } from './tjaDiagnostic'
 
-export type { ChartMeasure, TjaPositionState } from 'otview/chart/recording'
+export type { ChartMeasure, TjaPositionState } from 'tjaparser/recording'
 
 export type TjaAnalysisParts = {
   file: ReadText

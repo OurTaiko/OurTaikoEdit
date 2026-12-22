@@ -3,7 +3,7 @@
 // editor applies (so undo covers them).
 
 import type { Player } from 'otview'
-import { NoteKind, resolveRoute } from 'otview/chart'
+import { NoteKind, resolveRoute } from 'tjaparser'
 import { createStore } from 'zustand/vanilla'
 import { encodingName, readText } from '@/app/encoding'
 import { language as interfaceLanguage, plural, t } from '@/i18n'

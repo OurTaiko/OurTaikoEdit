@@ -2,10 +2,10 @@
 // OurTaikoEdit's repository (reference/editor/Program.cs, `Library`) writes of TJAParser's editor
 // API, so that the two can be compared line by line.
 
-import { ALL_ROUTES } from 'otview/chart/chart'
-import { hash } from 'otview/chart/canonical'
-import { formatR } from 'otview/chart/number'
-import type { TextSpan } from 'otview/chart/textSpan'
+import { ALL_ROUTES } from 'tjaparser/chart'
+import { hash } from 'tjaparser/canonical'
+import { formatR } from 'tjaparser/number'
+import type { TextSpan } from 'tjaparser/textSpan'
 import {
   ALL_DIAGNOSTIC_KINDS,
   TJA_COMMANDS,
@@ -26,7 +26,7 @@ import {
   type TjaCodeAction,
   type TjaDocumentBlock,
 } from '@/tja/analysis'
-import { TextSpan as Span } from 'otview/chart/textSpan'
+import { TextSpan as Span } from 'tjaparser/textSpan'
 
 export type Snapshot = Record<string, string[]>
 /** A line of the reference: `answers` is null for a chart the C# library fails on (`crash`). */

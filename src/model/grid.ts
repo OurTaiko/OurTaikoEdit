@@ -1,7 +1,7 @@
 // Times, beats and grid steps of a chart's measures, and what is written where (the old app's
 // MeasureGrid.cs and the lookups of its ChartAnalysis.cs).
 
-import { NoteKind, number } from 'otview/chart'
+import { NoteKind, number } from 'tjaparser'
 import type { BranchRoute, ChartAnalysis, ChartBranchMark, ChartCommand, ChartNote, ChartSlot, GridPosition, MeasureView, SourceSpan } from './types'
 
 const clamp01 = (value: number) => Math.min(Math.max(value, 0), 1)

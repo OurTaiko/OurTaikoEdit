@@ -8,6 +8,7 @@ import { defineConfig, type Plugin } from 'vite'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const otview = resolve(here, 'external/OTView')
+const tjaparser = resolve(here, 'external/TJAParser-TypeScript/src')
 
 const types: Record<string, string> = { '.png': 'image/png', '.ogg': 'audio/ogg', '.json': 'application/json', '.webp': 'image/webp' }
 
@@ -44,8 +45,10 @@ export default defineConfig({
     alias: [
       { find: /^@\//, replacement: `${resolve(here, 'src')}/` },
       { find: /^otview$/, replacement: join(otview, 'src/index.ts') },
-      { find: /^otview\/(chart|play)$/, replacement: join(otview, 'src/$1/index.ts') },
-      { find: /^otview\/chart\/(\w+)$/, replacement: join(otview, 'src/chart/$1.ts') },
+      { find: /^otview\/play$/, replacement: join(otview, 'src/play/index.ts') },
+      // OTView's imports of the parser come here too: the player and the editor share this one.
+      { find: /^tjaparser$/, replacement: join(tjaparser, 'index.ts') },
+      { find: /^tjaparser\/(\w+)$/, replacement: join(tjaparser, '$1.ts') },
     ],
     dedupe: ['pixi.js', 'three', 'mediabunny'],
   },

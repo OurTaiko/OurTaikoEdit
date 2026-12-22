@@ -1,7 +1,7 @@
 // Charts made by hand for the timeline's tests: each measure as its characters, all routes' slots
 // at even times. Only what the timeline reads.
 
-import { defaultChart, isLong, type ChartBranch } from 'otview/chart'
+import { defaultChart, isLong, type ChartBranch } from 'tjaparser'
 import type { BranchRoute, ChartAnalysis, ChartBranchMark, ChartCommand, ChartNote, ChartSlot, MeasureView, NoteKind, SourceSpan } from '@/model/types'
 
 export type Written = {

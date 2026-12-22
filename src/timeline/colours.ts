@@ -1,7 +1,7 @@
 // The notes' own colours, as in the game, shared by the timeline and its tools. The interface's
 // are in src/ui/palette.ts.
 
-import { NoteKind } from 'otview/chart'
+import { NoteKind } from 'tjaparser'
 import { palette } from '@/ui/palette'
 
 export const colours = {

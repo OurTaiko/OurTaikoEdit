@@ -2,11 +2,11 @@
 // measure split in two at a slot, or joined with the next. Each is checked on its result (the
 // same notes at the same times, one bar line more or less) and not offered otherwise.
 
-import { write } from 'otview/chart/canonical'
-import type { TaikoChart } from 'otview/chart/chart'
-import { formatR, roundTiesEven } from 'otview/chart/number'
-import { isBlank, trim } from 'otview/chart/text'
-import { TextSpan } from 'otview/chart/textSpan'
+import { write } from 'tjaparser/canonical'
+import type { TaikoChart } from 'tjaparser/chart'
+import { formatR, roundTiesEven } from 'tjaparser/number'
+import { isBlank, trim } from 'tjaparser/text'
+import { TextSpan } from 'tjaparser/textSpan'
 import { analyze, type ChartMeasure, type TjaAnalysis } from './tjaAnalysis'
 import type { TjaDocument } from './tjaDocument'
 import { applyEdits, type TjaCodeAction, type TjaTextEdit } from './tjaQuickFix'

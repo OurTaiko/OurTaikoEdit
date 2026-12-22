@@ -16,7 +16,7 @@ import {
   type SongInfo,
   type TaikoChart,
   type TjaBlock,
-} from 'otview/chart'
+} from 'tjaparser'
 import {
   TextSpan,
   TjaDiagnostic,

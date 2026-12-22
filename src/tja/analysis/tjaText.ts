@@ -3,11 +3,11 @@
 // code actions and block summaries. Languages are named as `TjaDiagnostic.messageIn` takes them:
 // `zh…`, `ja…`, anything else English.
 
-import { BranchRoute, NoteKind } from 'otview/chart/chart'
-import { parseInt } from 'otview/chart/number'
-import { formatMessage, type ProblemArg } from 'otview/chart/problems'
-import { COURSE_NAMES } from 'otview/chart/songInfo'
-import { lowerInvariant } from 'otview/chart/text'
+import { BranchRoute, NoteKind } from 'tjaparser/chart'
+import { parseInt } from 'tjaparser/number'
+import { formatMessage, type ProblemArg } from 'tjaparser/problems'
+import { COURSE_NAMES } from 'tjaparser/songInfo'
+import { lowerInvariant } from 'tjaparser/text'
 import type { TjaKeyword } from './tjaSchema'
 
 export type TjaLanguageName = 'en' | 'zh' | 'ja'

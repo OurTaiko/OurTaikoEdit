@@ -3,8 +3,8 @@
 // ended it), a bar line its measure (first note to comma), and an event its command line (tempo,
 // gogo, section, judge move, lane alpha, branch). By the objects in the chart itself.
 
-import type { ChartNote } from 'otview/chart/chart'
-import type { TextSpan } from 'otview/chart/textSpan'
+import type { ChartNote } from 'tjaparser/chart'
+import type { TextSpan } from 'tjaparser/textSpan'
 
 type Written = { readonly span: TextSpan; readonly note: ChartNote; readonly tail: boolean }
 

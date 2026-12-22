@@ -8,7 +8,8 @@ It runs in a browser (on its own, or inside net.ourtaiko.org) and on the desktop
 
 1. **The text is the only truth.** A change on the timeline becomes text edits, Monaco applies them
    as one undoable change, and the chart is read again. Nothing keeps a second model of the chart.
-2. **One reader.** `external/OTView/src/chart` reads charts for the player and for the editor; the
+2. **One reader.** `external/TJAParser-TypeScript` reads charts for the player and for the editor
+   (OTView's own submodule of it is not used here: `vite.config.ts` gives both this one); the
    editor's side of TJAParser (diagnostics, completion, formatting …) is `src/tja/analysis`, over what
    that parser notes of where things are written when an editor asks it to (`recording.ts`).
    The C# TJAParser is the reference both are compared with.
@@ -26,7 +27,7 @@ It runs in a browser (on its own, or inside net.ourtaiko.org) and on the desktop
 
 | Folder | What | Exports the others use |
 |---|---|---|
-| `external/OTView/src/chart` | TJAParser's reading of charts in TypeScript | `otview/chart` |
+| `external/TJAParser-TypeScript` | TJAParser's reading of charts in TypeScript | `tjaparser` |
 | `external/OTView/src/play` | the game's judging rules | `otview/play` |
 | `external/OTView/src/engine`, `src/ui` | the player | `otview` (`Player`) |
 | `src/model` | what the editor knows of a chart (types), text edits, the timeline's grid | `types.ts`, `text.ts`, `grid.ts` |

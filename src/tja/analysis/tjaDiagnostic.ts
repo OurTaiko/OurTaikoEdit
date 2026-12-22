@@ -1,11 +1,11 @@
-// TJAParser's `Runtime/TjaDiagnostic.cs`: the parser's problems (otview/chart/problems.ts), the
+// TJAParser's `Runtime/TjaDiagnostic.cs`: the parser's problems (tjaparser/problems.ts), the
 // editor's own checks (TJA3xxx, `tjaLint.ts`), and one problem found where it is.
 
-import { PROBLEMS, TjaDiagnosticKind as Kind, type ProblemArg, type TjaSeverity } from 'otview/chart/problems'
-import type { TextSpan } from 'otview/chart/textSpan'
+import { PROBLEMS, TjaDiagnosticKind as Kind, type ProblemArg, type TjaSeverity } from 'tjaparser/problems'
+import type { TextSpan } from 'tjaparser/textSpan'
 import { format } from './tjaMessages'
 
-export type { ProblemArg, TjaSeverity } from 'otview/chart/problems'
+export type { ProblemArg, TjaSeverity } from 'tjaparser/problems'
 
 export type TjaDiagnosticKind = Kind
 

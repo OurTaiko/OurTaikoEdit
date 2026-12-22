@@ -2,7 +2,7 @@
 // playhead, for the box in the code and the caret that follows playback, and the notes to be hit
 // that have passed. Looking up works in either seek direction.
 
-import { isAdlib, isLong, isMine, resolveRoute } from 'otview/chart'
+import { isAdlib, isLong, isMine, resolveRoute } from 'tjaparser'
 import type { BranchRoute, ChartAnalysis, SourceSpan, TaikoChart } from './types'
 
 /** Whether what is written on a branch's route is played when `route` is asked for (a route a branch lacks is played as another). */

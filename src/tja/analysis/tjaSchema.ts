@@ -1,8 +1,8 @@
 // TJAParser's `Runtime/TjaSchema.cs`: every command and header the library reads, in one table
 // for an editor's completion and hover, and the specification's command list.
 
-import { COURSE_NAMES } from 'otview/chart/songInfo'
-import { upperInvariant } from 'otview/chart/text'
+import { COURSE_NAMES } from 'tjaparser/songInfo'
+import { upperInvariant } from 'tjaparser/text'
 import { summary } from './tjaText'
 
 /** Where a command or header may be written (flags). */
