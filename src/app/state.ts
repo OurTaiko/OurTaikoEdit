@@ -10,8 +10,11 @@ export type OpenChart = {
   store: EditorStore
   /** A file beside the chart. */
   writeFile: (name: string, data: Uint8Array) => Promise<void>
-  /** The website's chart: leaving goes back to its page. */
-  leave: () => void
+  /**
+   * Asks about unsaved work, then closes the chart; false when the person stays. The website's
+   * chart: leaving goes back to its page.
+   */
+  leave: () => Promise<boolean>
   /** Told when the chart is closed for good. */
   close: () => void
 }

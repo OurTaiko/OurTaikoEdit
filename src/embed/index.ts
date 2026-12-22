@@ -46,13 +46,14 @@ async function open(chart: HandedChart): Promise<void> {
   const { store, letGo, done } = await openChart(`online:${chart.id}`, text, host, () => tell({ type: 'opened' }))
   if (mine !== opened) return done()
   const leave = async () => {
-    if (!(await store.do.confirmLeave())) return
+    if (!(await store.do.confirmLeave())) return false
     // Nothing is unsaved any more, whatever the page asks when it is left.
     await letGo()
     if (store.getState().dirty) tell({ type: 'dirty', dirty: false })
     tell({ type: 'leave' })
+    return true
   }
-  showScene({ kind: 'editor', chart: { store, writeFile: async (name, data) => void files.set(name, data), leave: () => void leave(), close: () => void done() } })
+  showScene({ kind: 'editor', chart: { store, writeFile: async (name, data) => void files.set(name, data), leave, close: () => void done() } })
 }
 
 export function listenToPage(): void {

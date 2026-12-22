@@ -74,6 +74,9 @@ export async function openChart(of: string, chart: Uint8Array | null, host: (uns
   }
 }
 
+/** The project whose chart is open. */
+let shown: Project | null = null
+
 async function openProject(project: Project): Promise<void> {
   const { folder, file } = project
   showScene({ kind: 'opening', name: file.name })
@@ -82,20 +85,30 @@ async function openProject(project: Project): Promise<void> {
   let host: ReturnType<typeof projectHost> | undefined
   const { store, done } = await openChart(folder.id, chart, (unsaved) => (host = projectHost(project, chart, unsaved)))
   await markOpened(folder.id)
+  shown = project
   const close = async () => {
+    shown = null
     // The scene is gone before its store is.
     flushSync(() => showScene({ kind: 'projects' }))
     await host?.close()
     await done()
   }
   const leave = async () => {
-    if (await store.do.confirmLeave()) await close()
+    if (!(await store.do.confirmLeave())) return false
+    await close()
+    return true
   }
-  showScene({ kind: 'editor', chart: { store, writeFile: (name, data) => folder.write(name, data), leave: () => void leave(), close: () => void close() } })
+  showScene({ kind: 'editor', chart: { store, writeFile: (name, data) => folder.write(name, data), leave, close: () => void close() } })
 }
 
+let current: Promise<void> = Promise.resolve()
+
 /** Runs what may open a project; a failure is said and the list is there again. */
-export async function opening(title: string, open: () => Promise<Project | null>): Promise<void> {
+export function opening(title: string, open: () => Promise<Project | null>): Promise<void> {
+  return (current = run(title, open))
+}
+
+async function run(title: string, open: () => Promise<Project | null>): Promise<void> {
   try {
     const project = await open()
     if (project) await openProject(project)
@@ -114,6 +127,24 @@ export const openTracked = (id: string) =>
     if (!folder) throw new Error(t('FolderMissing'))
     return openFolder(folder, choose(folder.name))
   })
+
+let fromOutside: Promise<void> = Promise.resolve()
+
+/**
+ * Charts opened from outside the page (the command line, the Finder), one after another: the open
+ * chart is left first, and stays when the person does. One that is open already is only shown.
+ */
+export function listenToOutside(): void {
+  platform().onOpen?.((folder, chart) => {
+    fromOutside = fromOutside.then(async () => {
+      await current
+      if (shown?.folder.id === folder.id && (chart === null || chart === shown.file.chart)) return
+      const { scene } = useApp.getState()
+      if (scene.kind === 'editor' && !(await scene.chart.leave())) return
+      await opening(t('CouldNotOpenFolder'), () => openFolder(folder, choose(folder.name), chart ?? undefined))
+    })
+  })
+}
 
 export function unsavedWork(): boolean {
   const { scene } = useApp.getState()

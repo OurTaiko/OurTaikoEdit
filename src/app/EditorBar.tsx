@@ -100,7 +100,7 @@ export function EditorBar({ chart }: { chart: OpenChart }) {
     <header className="grid h-11 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center border-b border-line bg-panel px-2 max-[900px]:flex max-[900px]:gap-1">
       <div className="flex min-w-0 items-center gap-0.5 max-[900px]:grow">
         <Tip text={t(hosted ? 'BackToChart' : 'Projects')}>
-          <Button variant="ghost" className="!gap-1 !px-2" onClick={chart.leave}>
+          <Button variant="ghost" className="!gap-1 !px-2" onClick={() => void chart.leave()}>
             <CaretLeft size={14} weight="bold" />
             <span className="max-xl:hidden">{t(hosted ? 'BackToChart' : 'Projects')}</span>
           </Button>
