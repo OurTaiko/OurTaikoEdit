@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The old app's timeline edits (C#), compiled from its checkout with this repository's
+       TJAParser, to compare src/tja/editing.ts with: see Program.cs. Nothing is written into
+       either; build output goes to reference/out. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8619;CS8620;CS8625;CS8632;CS8765;CS8767;CS8073;CS0168</NoWarn>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <OldApp Condition="'$(OldApp)' == ''">$(MSBuildThisFileDirectory)../../../../</OldApp>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="$(OldApp)src/OurTaikoEdit.Tja/*.cs" />
+    <Compile Include="$(OldApp)src/OurTaikoEdit.Core/Languages/*.cs" />
+    <Compile Include="$(OldApp)src/OurTaikoEdit.Core/Localization/*.cs" />
+    <Compile Include="../../external/TJAParser/Runtime/*.cs" />
+    <EmbeddedResource Include="$(OldApp)src/OurTaikoEdit.Core/Localization/Strings.csv" LogicalName="OurTaikoEdit.Core.Localization.Strings.csv" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,387 @@
+{
+  "FolderNotAllowed": {
+    "en": "The browser was not allowed to read the folder “{0}”.",
+    "zh": "浏览器没有获得读取文件夹“{0}”的权限。",
+    "ja": "フォルダー「{0}」の読み取りが許可されませんでした。"
+  },
+  "StorageFull": {
+    "en": "There is no room left in this browser's storage. Delete a project you no longer need, or free some disk space.",
+    "zh": "这个浏览器的存储空间已满。请删除不再需要的项目，或腾出一些磁盘空间。",
+    "ja": "このブラウザーの保存領域がいっぱいです。不要なプロジェクトを削除するか、ディスクの空き容量を増やしてください。"
+  },
+  "ListUnreadable": {
+    "en": "The list of projects could not be read",
+    "zh": "无法读取项目列表",
+    "ja": "プロジェクト一覧を読み込めません"
+  },
+  "SearchProjects": {
+    "en": "Search projects",
+    "zh": "搜索项目",
+    "ja": "プロジェクトを検索"
+  },
+  "ProjectCount": {
+    "en": "{0} projects",
+    "zh": "{0} 个项目",
+    "ja": "{0} 件のプロジェクト"
+  },
+  "ProjectCountOne": {
+    "en": "{0} project",
+    "zh": "",
+    "ja": ""
+  },
+  "NothingFound": {
+    "en": "No project matches “{0}”.",
+    "zh": "没有与“{0}”相符的项目。",
+    "ja": "「{0}」に一致するプロジェクトはありません。"
+  },
+  "EmptyList": {
+    "en": "No projects yet: {new}, or {open} that holds a .tja chart.",
+    "zh": "还没有项目：{new}，或{open}一个含有 .tja 谱面的文件夹。",
+    "ja": "プロジェクトはまだありません。{new}か、.tja 譜面の入ったフォルダーを{open}。"
+  },
+  "EmptyListNew": {
+    "en": "create one",
+    "zh": "新建一个",
+    "ja": "新規作成する"
+  },
+  "EmptyListOpen": {
+    "en": "open a folder",
+    "zh": "打开",
+    "ja": "開いてください"
+  },
+  "KeptInBrowser": {
+    "en": "Projects created or imported here are kept in this browser only. Download the ones you want to keep safe.",
+    "zh": "在这里新建或导入的项目只保存在这个浏览器中。重要的项目请下载备份。",
+    "ja": "ここで作成・取り込みしたプロジェクトは、このブラウザーの中だけに保存されます。大切なものはダウンロードして控えを残してください。"
+  },
+  "OnThisComputer": {
+    "en": "a folder on this computer",
+    "zh": "这台电脑上的文件夹",
+    "ja": "このコンピューターのフォルダー"
+  },
+  "AsksAgain": {
+    "en": "The browser asks for permission to read this folder when you open it.",
+    "zh": "打开时浏览器会再次询问是否允许读取这个文件夹。",
+    "ja": "開くときに、ブラウザーがこのフォルダーを読み取る許可を求めます。"
+  },
+  "JustNow": {
+    "en": "just now",
+    "zh": "刚刚",
+    "ja": "たった今"
+  },
+  "Import": {
+    "en": "Import…",
+    "zh": "导入…",
+    "ja": "取り込む…"
+  },
+  "ImportTip": {
+    "en": "Bring in a project's .zip, or a .tja with its audio; or drop them here",
+    "zh": "导入项目的 .zip，或 .tja 及其音频；也可以直接拖进来",
+    "ja": "プロジェクトの .zip、または .tja と音源を取り込みます。ここへドロップしても構いません"
+  },
+  "ImportFailed": {
+    "en": "Could not import",
+    "zh": "无法导入",
+    "ja": "取り込めません"
+  },
+  "NothingToImport": {
+    "en": "There is no chart (.tja), project (.zip) or song among these files.",
+    "zh": "这些文件里没有谱面（.tja）、项目（.zip）或歌曲。",
+    "ja": "譜面（.tja）、プロジェクト（.zip）、曲のいずれも見つかりません。"
+  },
+  "ZipUnreadable": {
+    "en": "“{0}” could not be read as a zip archive.",
+    "zh": "无法把“{0}”作为 zip 压缩包读取。",
+    "ja": "「{0}」を zip として読み込めません。"
+  },
+  "ZipNoChart": {
+    "en": "There is no .tja chart in “{0}”.",
+    "zh": "“{0}”里没有 .tja 谱面。",
+    "ja": "「{0}」に .tja 譜面がありません。"
+  },
+  "DropHere": {
+    "en": "Drop a project folder, a .zip, or a .tja with its audio",
+    "zh": "松开以打开项目文件夹、.zip，或 .tja 及其音频",
+    "ja": "プロジェクトのフォルダー、.zip、または .tja と音源をドロップ"
+  },
+  "ExportZipAs": {
+    "en": "Download as .zip",
+    "zh": "下载为 .zip",
+    "ja": ".zip でダウンロード"
+  },
+  "Reveal": {
+    "en": "Show in the file manager",
+    "zh": "在文件管理器中显示",
+    "ja": "ファイルマネージャーで表示"
+  },
+  "MoreFor": {
+    "en": "More for {0}",
+    "zh": "{0}的更多操作",
+    "ja": "{0} のその他の操作"
+  },
+  "RemoveMenu": {
+    "en": "Remove from the list…",
+    "zh": "从列表中移除…",
+    "ja": "一覧から外す…"
+  },
+  "DeleteMenu": {
+    "en": "Delete…",
+    "zh": "删除…",
+    "ja": "削除…"
+  },
+  "DeleteTitle": {
+    "en": "Delete the project",
+    "zh": "删除项目",
+    "ja": "プロジェクトを削除"
+  },
+  "DeleteMessage": {
+    "en": "Delete “{0}” with its chart and audio? It is kept in this browser only, and this cannot be undone.",
+    "zh": "要删除“{0}”及其谱面和音频吗？它只保存在这个浏览器中，删除后无法恢复。",
+    "ja": "「{0}」を譜面と音源ごと削除しますか？このブラウザーの中だけに保存されているため、元に戻せません。"
+  },
+  "CouldNotRemove": {
+    "en": "Could not remove the project",
+    "zh": "无法移除项目",
+    "ja": "プロジェクトを外せません"
+  },
+  "ChooseChartTitle": {
+    "en": "Choose a chart",
+    "zh": "选择谱面",
+    "ja": "譜面を選ぶ"
+  },
+  "ChooseChartText": {
+    "en": "“{0}” holds several charts. Which one is the project's?",
+    "zh": "“{0}”里有多个谱面。要用哪一个作为项目的谱面？",
+    "ja": "「{0}」には譜面が複数あります。どれをプロジェクトの譜面にしますか？"
+  },
+  "Creating": {
+    "en": "Creating…",
+    "zh": "正在创建…",
+    "ja": "作成中…"
+  },
+  "RemoveFile": {
+    "en": "Take this file out",
+    "zh": "去掉这个文件",
+    "ja": "このファイルを外す"
+  },
+  "ImageHint": {
+    "en": "Only the original PNG as TJAAnalyzer draws it can be read: not a screenshot, nor one that was resized or saved again.",
+    "zh": "只能读取 TJAAnalyzer 画出的原始 PNG；截图、缩放过或另存过的图都不行。",
+    "ja": "読み取れるのは TJAAnalyzer が描いた元の PNG だけです。スクリーンショットや、拡大縮小・再保存した画像は読めません。"
+  },
+  "Opening": {
+    "en": "Opening…",
+    "zh": "正在打开…",
+    "ja": "開いています…"
+  },
+  "DraftTitle": {
+    "en": "Unsaved changes were found",
+    "zh": "发现未保存的更改",
+    "ja": "保存されていない変更があります"
+  },
+  "DraftText": {
+    "en": "This chart was closed without saving. Its text from {0} is still here.",
+    "zh": "这张谱面上次关闭时没有保存。{0} 的内容还在。",
+    "ja": "この譜面は保存されずに閉じられました。{0} 時点の内容が残っています。"
+  },
+  "DraftStale": {
+    "en": "The saved chart has changed since then; restoring replaces its text when you save.",
+    "zh": "在那之后，已保存的谱面有过改动；恢复后再保存会覆盖那些改动。",
+    "ja": "その後、保存済みの譜面が変更されています。復元して保存すると、その変更は上書きされます。"
+  },
+  "DraftRestore": {
+    "en": "Restore",
+    "zh": "恢复",
+    "ja": "復元"
+  },
+  "DraftDiscard": {
+    "en": "Discard",
+    "zh": "丢弃",
+    "ja": "破棄"
+  },
+  "PartFailed": {
+    "en": "{0} stopped working. Your text is safe.",
+    "zh": "{0}出错了。你的文本没有丢失。",
+    "ja": "{0}が停止しました。テキストは失われていません。"
+  },
+  "TryAgain": {
+    "en": "Try again",
+    "zh": "重试",
+    "ja": "もう一度試す"
+  },
+  "Parts": {
+    "en": "Parts of the editor",
+    "zh": "编辑器的各部分",
+    "ja": "エディターの部分"
+  },
+  "PartCode": {
+    "en": "Code",
+    "zh": "代码",
+    "ja": "コード"
+  },
+  "PartChart": {
+    "en": "Lane and timeline",
+    "zh": "轨道与时间轴",
+    "ja": "レーンとタイムライン"
+  },
+  "PartLane": {
+    "en": "The lane",
+    "zh": "轨道预览",
+    "ja": "レーン"
+  },
+  "PartTimeline": {
+    "en": "The timeline",
+    "zh": "时间轴",
+    "ja": "タイムライン"
+  },
+  "PartPlay": {
+    "en": "The play scene",
+    "zh": "游玩场景",
+    "ja": "プレイ画面"
+  },
+  "SplitCode": {
+    "en": "Width of the code",
+    "zh": "代码区的宽度",
+    "ja": "コードの幅"
+  },
+  "SplitLane": {
+    "en": "Height of the lane",
+    "zh": "轨道预览的高度",
+    "ja": "レーンの高さ"
+  },
+  "More": {
+    "en": "More",
+    "zh": "更多",
+    "ja": "その他"
+  },
+  "Mute": {
+    "en": "Mute the song",
+    "zh": "歌曲静音",
+    "ja": "曲をミュート"
+  },
+  "Unmute": {
+    "en": "Unmute the song",
+    "zh": "取消歌曲静音",
+    "ja": "曲のミュートを解除"
+  },
+  "PlayStart": {
+    "en": "Play from the beginning",
+    "zh": "从开头开始游玩",
+    "ja": "最初からプレイ"
+  },
+  "ConvertSong": {
+    "en": "Convert the song…",
+    "zh": "转换歌曲…",
+    "ja": "曲を変換…"
+  },
+  "AudioFailed": {
+    "en": "{0} cannot be played",
+    "zh": "无法播放 {0}",
+    "ja": "{0} を再生できません"
+  },
+  "ReadOnly": {
+    "en": "Read only",
+    "zh": "只读",
+    "ja": "読み取り専用"
+  },
+  "ReadOnlyTip": {
+    "en": "This folder can only be read: the browser was not allowed to write to it",
+    "zh": "这个文件夹是只读的：没有获得写入权限",
+    "ja": "このフォルダーは読み取り専用です。書き込みが許可されていません"
+  },
+  "LeaveQuestion": {
+    "en": "Leave {0}?",
+    "zh": "离开 {0}？",
+    "ja": "{0} を閉じますか？"
+  },
+  "LeaveReadOnly": {
+    "en": "This folder can only be read, so your changes cannot be saved in it. They are lost if you leave.",
+    "zh": "这个文件夹是只读的，更改无法保存到其中。离开后更改将会丢失。",
+    "ja": "このフォルダーは読み取り専用のため、変更を保存できません。閉じると変更は失われます。"
+  },
+  "NeedsTempo": {
+    "en": "The tempo is a number above 0, such as 150 or 182.5.",
+    "zh": "速度必须是大于 0 的数字，例如 150 或 182.5。",
+    "ja": "テンポは 0 より大きい数値で入力してください（例: 150、182.5）。"
+  },
+  "NeedsScroll": {
+    "en": "The scroll speed is a number, such as 1.5, or a complex one, such as 1+2i.",
+    "zh": "滚动速度必须是数字（例如 1.5）或复数（例如 1+2i）。",
+    "ja": "スクロール速度は数値（例: 1.5）か複素数（例: 1+2i）で入力してください。"
+  },
+  "NeedsMeasure": {
+    "en": "The time signature is two numbers above 0, such as 3/4.",
+    "zh": "拍号必须是两个大于 0 的数字，例如 3/4。",
+    "ja": "拍子は 0 より大きい 2 つの数値で入力してください（例: 3/4）。"
+  },
+  "NeedsSeconds": {
+    "en": "The delay is a number of seconds, such as 0.25.",
+    "zh": "延迟必须是秒数，例如 0.25。",
+    "ja": "遅延は秒数で入力してください（例: 0.25）。"
+  },
+  "Done": {
+    "en": "Done",
+    "zh": "完成",
+    "ja": "完了"
+  },
+  "ResetPage": {
+    "en": "Back to the defaults",
+    "zh": "恢复默认值",
+    "ja": "既定値に戻す"
+  },
+  "SectionEditing": {
+    "en": "Editing",
+    "zh": "编辑",
+    "ja": "編集"
+  },
+  "SectionPlay": {
+    "en": "Play scene",
+    "zh": "游玩场景",
+    "ja": "プレイ画面"
+  },
+  "SectionAbout": {
+    "en": "About",
+    "zh": "关于",
+    "ja": "このアプリについて"
+  },
+  "Listen": {
+    "en": "Listen",
+    "zh": "试听",
+    "ja": "試聴"
+  },
+  "Spread": {
+    "en": "Note spacing",
+    "zh": "音符间距",
+    "ja": "音符の間隔"
+  },
+  "SpreadHint": {
+    "en": "How far apart the lane preview draws the notes; 1 is as in the game.",
+    "zh": "轨道预览里音符之间的距离；1 与游戏相同。",
+    "ja": "レーンのプレビューでの音符どうしの間隔。1 がゲームと同じです。"
+  },
+  "AboutLine": {
+    "en": "A chart editor for taiko",
+    "zh": "太鼓谱面编辑器",
+    "ja": "太鼓の譜面エディター"
+  },
+  "AboutLicence": {
+    "en": "Free software under the GNU General Public License, version 3 or later, without any warranty.",
+    "zh": "本软件是自由软件，以 GNU 通用公共许可证第 3 版或更新版本发布，不提供任何担保。",
+    "ja": "GNU 一般公衆利用許諾書バージョン 3 以降で配布される自由ソフトウェアです。いかなる保証もありません。"
+  },
+  "AboutAssets": {
+    "en": "Notes, lanes and hit sounds are from OurTaikoPlay, whose NOTICE names their authors.",
+    "zh": "音符、轨道与击打音来自 OurTaikoPlay，作者见该仓库的 NOTICE。",
+    "ja": "音符・レーン・打音は OurTaikoPlay のものです。作者は同リポジトリの NOTICE に記載されています。"
+  },
+  "Hints": {
+    "en": "{0} hints",
+    "zh": "{0} 条提示",
+    "ja": "{0} 件のヒント"
+  },
+  "HintsOne": {
+    "en": "{0} hint",
+    "zh": "",
+    "ja": ""
+  }
+}

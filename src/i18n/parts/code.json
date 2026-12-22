@@ -1,0 +1,27 @@
+{
+ "CodeActions": {
+  "en": "Fixes and Refactorings…",
+  "zh": "修复与重构…",
+  "ja": "修正・リファクタリング…"
+ },
+ "CodeLabel": {
+  "en": "Chart code. Ctrl+M (Mac: ⌃⇧M): whether Tab leaves the editor",
+  "zh": "谱面代码。Ctrl+M（Mac：⌃⇧M）：切换 Tab 键是否离开编辑器",
+  "ja": "譜面コード。Ctrl+M（Mac：⌃⇧M）：Tab キーでエディターから出るかを切り替え"
+ },
+ "CodeReadOnly": {
+  "en": "This chart is read-only.",
+  "zh": "这张谱面是只读的。",
+  "ja": "この譜面は読み取り専用です。"
+ },
+ "CodeFailed": {
+  "en": "The code editor could not be loaded.",
+  "zh": "代码编辑器加载失败。",
+  "ja": "コードエディターを読み込めませんでした。"
+ },
+ "CodeAgain": {
+  "en": "Try again",
+  "zh": "重试",
+  "ja": "再試行"
+ }
+}

@@ -1,0 +1,31 @@
+/* The slot at the playhead, boxed. */
+.tja-playhead {
+  box-sizing: border-box;
+  margin-left: -1px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 85%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-accent) 28%, transparent);
+}
+
+/* A branch's routes that are not the one shown and played. */
+.tja-other-route {
+  opacity: 0.5;
+}
+
+/* Monaco lays itself out in content boxes and measures its lists so; the app's reset says
+   otherwise. With no weight at all, so that every rule of Monaco's own still wins. */
+:where(.monaco-component) :where(*) {
+  box-sizing: content-box;
+}
+
+/* Its menus, lists and boxes in the interface's letters (the code has its own). */
+.monaco-component,
+.monaco-component .monaco-editor,
+.monaco-component .context-view {
+  font-family: var(--font-sans);
+}
+
+/* `contents` is a class of its suggestion list's rows, and one of Tailwind's. */
+.monaco-component .suggest-widget .monaco-list-row > .contents {
+  display: block;
+}

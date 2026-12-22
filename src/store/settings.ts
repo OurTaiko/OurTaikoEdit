@@ -84,6 +84,10 @@ const choices: Partial<Record<keyof Settings, readonly unknown[]>> = {
   division: DIVISIONS,
 }
 
+/** Kept as whole numbers; video encoders want even sides. */
+const whole = new Set<keyof Settings>(['fontSize', 'hitSoundSet', 'latencyMs', 'movieLaneOpacity', 'videoFps'])
+const even = new Set<keyof Settings>(['videoWidth', 'videoHeight'])
+
 export function normalize(read: Record<string, unknown>): Settings {
   const out: Record<string, unknown> = { ...defaults }
   for (const key of Object.keys(defaults) as (keyof Settings)[]) {
@@ -97,7 +101,9 @@ export function normalize(read: Record<string, unknown>): Settings {
     const range = ranges[key]
     if (range) {
       const n = value as number
-      if (Number.isFinite(n)) out[key] = Math.min(Math.max(n, range[0]), range[1])
+      if (!Number.isFinite(n)) continue
+      const kept = whole.has(key) ? Math.round(n) : even.has(key) ? Math.floor(n / 2) * 2 : n
+      out[key] = Math.min(Math.max(kept, range[0]), range[1])
     } else if (!choices[key] || choices[key].includes(value)) out[key] = value
   }
   return out as Settings
@@ -107,17 +113,26 @@ type SettingsStore = Settings & { set(change: Partial<Settings>): void }
 
 let saving: ReturnType<typeof setTimeout> | undefined
 
+function save(): void {
+  clearTimeout(saving)
+  saving = undefined
+  const { set: _set, ...settings } = useSettings.getState()
+  platform()
+    .writeData('settings.json', JSON.stringify(settings, null, 2))
+    .catch((error: unknown) => console.error('The settings could not be saved.', error))
+}
+
 export const useSettings = create<SettingsStore>()((set, get) => ({
   ...defaults,
   set(change) {
     set(normalize({ ...get(), ...change }))
     clearTimeout(saving)
-    saving = setTimeout(() => {
-      const { set: _set, ...settings } = get()
-      void platform().writeData('settings.json', JSON.stringify(settings, null, 2))
-    }, 300)
+    saving = setTimeout(save, 300)
   },
 }))
+
+// The page may go before the wait is over.
+if (typeof window !== 'undefined') addEventListener('pagehide', () => saving !== undefined && save())
 
 /** Before anything is drawn. */
 export async function loadSettings(): Promise<void> {

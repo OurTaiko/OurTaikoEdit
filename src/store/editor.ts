@@ -11,7 +11,13 @@ export interface ChartHost {
   readOnly: boolean
   /** The chart file's bytes as they are; null for a new one (the template is used). */
   readChart(): Promise<Uint8Array | null>
-  /** UTF-8 without BOM. Rejects with an Error whose message is shown; `line` moves the caret there. */
+  /** Text kept from before a crash: the editor starts with it, unsaved, instead of the file's. */
+  unsaved?: string | null
+  /**
+   * UTF-8 without BOM. Nothing: saved. An object: not saved; its message (none: the person called
+   * it off) is shown and the caret goes to its line. Rejects with an Error when the file could not
+   * be written.
+   */
   saveChart(text: string): Promise<{ line?: number; message?: string } | void>
   readFile(name: string): Promise<Uint8Array | null>
   writeFile(name: string, data: Uint8Array): Promise<void>
@@ -20,9 +26,7 @@ export interface ChartHost {
   dirtyChanged(dirty: boolean): void
 }
 
-export function createEditor(_host: ChartHost): Promise<EditorStore> {
-  throw new Error('not written yet')
-}
+export { clock, createEditor } from './create'
 
 const Context = createContext<EditorStore | null>(null)
 export const EditorProvider = Context.Provider

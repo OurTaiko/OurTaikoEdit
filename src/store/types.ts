@@ -48,7 +48,7 @@ export type AudioState =
 
 /** What the code editor (src/code) gives the store when it is there. */
 export interface CodeHandle {
-  /** As one undoable change; the caret stays with its text. */
+  /** As one undoable change; the caret stays with its text. `textChanged` is called before it returns. */
   apply(edits: readonly TextEdit[]): void
   reveal(line: number, column: number, focus?: boolean): void
   undo(): void
@@ -65,6 +65,8 @@ export type DialogRequest =
   | { kind: 'newBlock'; resolve(value: NewBlock | null): void }
   | { kind: 'confirmLeave'; resolve(value: 'save' | 'discard' | 'cancel'): void }
   | { kind: 'notice'; title: string; text: string; resolve(): void }
+  /** `yes` is the words of the button that goes on. */
+  | { kind: 'confirm'; title: string; text: string; yes: string; resolve(value: boolean): void }
 
 export type PlayScene = { from: number; auto: boolean }
 
@@ -92,6 +94,11 @@ export type EditorState = {
   caret: { line: number; column: number }
   /** Seconds on the audio's clock, as ChartNote.time. Changes every frame while playing: read it with `subscribe`, not a hook. */
   playhead: number
+  /**
+   * What put the playhead where it is, set together with it: `caret` when it followed the code's
+   * caret, which must then not be moved back to it; `play` while playing; `seek` by hand.
+   */
+  playheadBy: 'caret' | 'play' | 'seek'
   playing: boolean
   route: BranchRoute
   /** Grid lines per 4/4 measure. */
@@ -130,7 +137,10 @@ export interface EditorActions {
   goTo(diagnostic: ChartDiagnostic): void
   toggleProblems(): void
 
-  // The player (src/lane)
+  // The player (src/lane). The store starts, pauses and seeks it, always with the playhead; whoever
+  // attaches it opens the chart, the song, the route and the volumes in it. Opening another text in
+  // it stops it: null is attached meanwhile (playing goes on by the page's clock) and the player
+  // again once it is open, which then goes on from the playhead.
   attachPlayer(player: Player | null): void
   togglePlay(): void
   rewind(): void
@@ -139,6 +149,7 @@ export interface EditorActions {
   playScene(from: 'here' | 'start'): void
   closePlay(): void
   setRoute(route: BranchRoute): void
+  /** The shown block chosen again: back to its start, the playhead and the code. */
   setBlock(block: number): void
 
   // The timeline

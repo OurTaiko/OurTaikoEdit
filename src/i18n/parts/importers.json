@@ -1,0 +1,182 @@
+{
+  "ChartImageSource": {
+    "en": "Chart image",
+    "zh": "谱面图片",
+    "ja": "譜面画像"
+  },
+  "ChartImageFailed": {
+    "en": "The image could not be read as a chart. {0}",
+    "zh": "无法把这张图片读成谱面。{0}",
+    "ja": "この画像を譜面として読めませんでした。{0}"
+  },
+  "ChartImageHint": {
+    "en": "Only the original PNG is read, pixel by pixel: a screenshot, a resized copy or one saved again as JPEG is not.",
+    "zh": "只能读原始的 PNG（逐像素比对）；截图、缩放过的或另存为 JPEG 的图片都不行。",
+    "ja": "読めるのは元の PNG だけです（ピクセル単位で照合します）。スクリーンショット、拡大縮小したもの、JPEG で保存し直したものは読めません。"
+  },
+  "ChartImageNotPng": {
+    "en": "It is not a PNG file.",
+    "zh": "它不是 PNG 文件。",
+    "ja": "PNG ファイルではありません。"
+  },
+  "ChartImageBadPng": {
+    "en": "The PNG file is damaged, or of a kind that is not read.",
+    "zh": "PNG 文件已损坏，或是无法读取的类型。",
+    "ja": "PNG ファイルが壊れているか、読めない種類です。"
+  },
+  "ChartImageInterlaced": {
+    "en": "Interlaced PNG files are not read.",
+    "zh": "不支持隔行扫描的 PNG。",
+    "ja": "インターレース PNG は読めません。"
+  },
+  "ChartImageNoLanes": {
+    "en": "No chart lanes were found in it.",
+    "zh": "图里没有找到谱面轨道。",
+    "ja": "譜面のレーンが見つかりません。"
+  },
+  "ChartImageGlyph": {
+    "en": "A character in row {0} at x={1} could not be read.",
+    "zh": "第 {0} 行 x={1} 处的字符读不出来。",
+    "ja": "{0} 段目 x={1} の文字を読めません。"
+  },
+  "ChartImageMeasureNumber": {
+    "en": "A measure number in row {0} reads “{1}”.",
+    "zh": "第 {0} 行的一个小节号读成了“{1}”。",
+    "ja": "{0} 段目の小節番号が「{1}」と読めます。"
+  },
+  "ChartImageLabel": {
+    "en": "A BPM or HS label in row {0} at x={1} reads “{2}”; two labels are probably drawn over each other.",
+    "zh": "第 {0} 行 x={1} 处的 BPM 或 HS 标签读成了“{2}”，多半是两个标签叠在了一起。",
+    "ja": "{0} 段目 x={1} の BPM／HS ラベルが「{2}」と読めます。ラベルが重なっているようです。"
+  },
+  "ChartImageNoteClipped": {
+    "en": "A note in row {0} ending at x={1} is covered too far to tell small from big.",
+    "zh": "第 {0} 行止于 x={1} 的音符被遮住太多，分不出大小。",
+    "ja": "{0} 段目の x={1} で終わる音符は隠れすぎていて、大小を判別できません。"
+  },
+  "ChartImageNoteShape": {
+    "en": "What ends at x={1} in row {0} is not shaped like a note.",
+    "zh": "第 {0} 行止于 x={1} 的东西不是音符的形状。",
+    "ja": "{0} 段目の x={1} で終わるものは、音符の形をしていません。"
+  },
+  "ChartImageHeadShape": {
+    "en": "The start of the drumroll in row {0} at x={1} is not shaped like one.",
+    "zh": "第 {0} 行 x={1} 处的连打开头不是应有的形状。",
+    "ja": "{0} 段目 x={1} の連打の始点が、あるべき形をしていません。"
+  },
+  "ChartImageHeadCovered": {
+    "en": "The start of a drumroll in row {0} at x={1} is covered by another note and cannot be placed.",
+    "zh": "第 {0} 行 x={1} 处的连打开头被别的音符盖住，无法确定位置。",
+    "ja": "{0} 段目 x={1} の連打の始点が他の音符に隠れていて、位置を決められません。"
+  },
+  "ChartImageBalloonCount": {
+    "en": "The hit count of {0} balloon(s) could not be read; their places in BALLOON: are left empty, and the chart warns at each.",
+    "zh": "有 {0} 个气球读不出打数，BALLOON: 里对应的位置留空了，谱面会在这些气球处报警告。",
+    "ja": "{0} 個の風船の打数を読めませんでした。BALLOON: の該当箇所は空にしてあり、譜面がそれぞれの風船で警告します。"
+  },
+  "ChartImageMeasureNotFound": {
+    "en": "It was not found in the image.",
+    "zh": "图里找不到这个小节。",
+    "ja": "画像の中に見つかりません。"
+  },
+  "ChartImageBlankComment": {
+    "en": "Measure {0} could not be read and is left empty: {1}",
+    "zh": "第 {0} 小节读不出来，留空了：{1}",
+    "ja": "小節 {0} は読めなかったので空にしました：{1}"
+  },
+  "ChartImageBlankMeasures": {
+    "en": "Measures written empty, to be filled in by hand: {0}. Each has a comment in the code saying why.",
+    "zh": "以下小节读不出来，已留空，需要手动补上：{0}。代码里每个空小节前都有一行注释说明原因。",
+    "ja": "次の小節は読めなかったので空にしました。手で補ってください：{0}。コードの各小節の前に理由のコメントがあります。"
+  },
+  "ChartImageNoMeasureLines": {
+    "en": "Row {0} has no measure lines.",
+    "zh": "第 {0} 行没有小节线。",
+    "ja": "{0} 段目に小節線がありません。"
+  },
+  "ChartImageMeasureUnlabelled": {
+    "en": "Row {0} does not number its first measure.",
+    "zh": "第 {0} 行的第一个小节没有小节号。",
+    "ja": "{0} 段目の最初の小節に番号がありません。"
+  },
+  "ChartImageMeasureLabel": {
+    "en": "Row {0} numbers measure {1} as {2}.",
+    "zh": "第 {0} 行把第 {1} 小节标成了 {2}。",
+    "ja": "{0} 段目で小節 {1} が {2} と書かれています。"
+  },
+  "ChartImageWrap": {
+    "en": "A drumroll or balloon at the edge of row {0} does not match what continues on the next row.",
+    "zh": "第 {0} 行边缘的连打或气球与下一行接续的部分对不上。",
+    "ja": "{0} 段目の端の連打・風船が、次の段の続きと合いません。"
+  },
+  "ChartImageLayout": {
+    "en": "The rows of the image are not laid out alike.",
+    "zh": "图片各行的版式不一致。",
+    "ja": "画像の各段のレイアウトが揃っていません。"
+  },
+  "ChartImageNoBeatLines": {
+    "en": "No beat lines were found, so the scale of the image is unknown.",
+    "zh": "没有找到拍线，无法确定图片的比例。",
+    "ja": "拍の線が見つからず、画像の縮尺が分かりません。"
+  },
+  "ChartImageMeasureWidth": {
+    "en": "Measure {0} is {1} px wide, which is not a whole or half number of beats.",
+    "zh": "第 {0} 小节宽 {1} 像素，不是整数拍或半拍。",
+    "ja": "小節 {0} の幅は {1} px で、拍の整数倍でも半拍単位でもありません。"
+  },
+  "ChartImageNoGrid": {
+    "en": "What is drawn in measure {0} does not fall on any grid down to 2 px a position.",
+    "zh": "第 {0} 小节里画的内容落不到任何网格上（最细到每格 2 像素）。",
+    "ja": "小節 {0} の内容は、どのグリッドにも乗りません（1 マス 2 px まで）。"
+  },
+  "ChartImageTwoNotes": {
+    "en": "Two notes of measure {0} land on the same position.",
+    "zh": "第 {0} 小节有两个音符落在同一格。",
+    "ja": "小節 {0} で二つの音符が同じ位置になります。"
+  },
+  "ChartImageLongOpen": {
+    "en": "The drumroll or balloon that starts in measure {0} has no end of its own.",
+    "zh": "第 {0} 小节开始的连打或气球没有自己的结束。",
+    "ja": "小節 {0} で始まる連打・風船に終点がありません。"
+  },
+  "ChartImageLongEnd": {
+    "en": "A drumroll or balloon ends in measure {0} without having started.",
+    "zh": "第 {0} 小节有一个连打或气球的结束，却没有开头。",
+    "ja": "小節 {0} に、始点のない連打・風船の終点があります。"
+  },
+  "ChartImageBalloons": {
+    "en": "{0} balloons were found but {1} hit counts were read.",
+    "zh": "找到 {0} 个气球，却读到 {1} 个打数。",
+    "ja": "風船は {0} 個ありますが、読めた打数は {1} 個です。"
+  },
+  "ChartImageNoBpm": {
+    "en": "No BPM label was found.",
+    "zh": "没有找到 BPM 标签。",
+    "ja": "BPM のラベルが見つかりません。"
+  },
+  "ChartImageRoundTrip": {
+    "en": "Measure {0} did not read back as it was written.",
+    "zh": "第 {0} 小节写出后再读回来，与原来不一致。",
+    "ja": "小節 {0} は、書き出したものを読み戻すと一致しません。"
+  },
+  "ChartImageRoundTripErrors": {
+    "en": "The chart written from the image does not read back: {0}",
+    "zh": "由图片写出的谱面读不回来：{0}",
+    "ja": "画像から書き出した譜面を読み戻せません：{0}"
+  },
+  "ChartImageReport": {
+    "en": "Read {0} measures from the image: {1} notes, {2} drumrolls and balloons.",
+    "zh": "从图片读出 {0} 个小节：{1} 个音符，{2} 个连打与气球。",
+    "ja": "画像から {0} 小節を読み取りました：音符 {1} 個、連打・風船 {2} 個。"
+  },
+  "ChartImageTight": {
+    "en": "These measures are drawn at under 4 px a position, where neighbouring positions are barely told apart; check them: {0}",
+    "zh": "这些小节每格不到 4 像素，相邻的位置几乎分不开，请核对：{0}",
+    "ja": "次の小節は 1 マス 4 px 未満で描かれていて、隣の位置との区別がほとんどつきません。確認してください：{0}"
+  },
+  "ChartImageMissing": {
+    "en": "An image does not say the OFFSET, the course and level (written as Oni, level 0), branch conditions, or BPM and scroll decimals beyond those drawn. Fill them in the code.",
+    "zh": "图片里没有 OFFSET、难度与星级（写成了 Oni、0 星）、分歧条件，以及图上没画出来的 BPM／SCROLL 小数位。请在代码里补上。",
+    "ja": "画像には OFFSET、コースとレベル（Oni・レベル 0 として書きました）、分岐条件、描かれていない桁の BPM／SCROLL の小数はありません。コードで補ってください。"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "LaneOpening": { "en": "Loading the lane…", "zh": "正在载入轨道…", "ja": "レーンを読み込み中…" },
+  "LaneFailed": { "en": "The lane could not be shown: {0}", "zh": "轨道无法显示：{0}", "ja": "レーンを表示できませんでした：{0}" },
+  "LaneAgain": { "en": "Try again", "zh": "重试", "ja": "もう一度試す" },
+  "LaneName": { "en": "Lane preview. Space plays and pauses; clicking a note shows it in the code", "zh": "轨道预览。空格播放或暂停；点击音符会在代码里显示它", "ja": "レーンプレビュー。Space で再生／一時停止、音符をクリックするとコード上で表示" },
+  "MovieUnplayable": {
+    "en": "The background movie “{0}” is in a format this browser does not play. MP4 (H.264) and WebM work.",
+    "zh": "浏览器不能播放背景视频“{0}”的格式。可以用 MP4（H.264）或 WebM。",
+    "ja": "背景動画「{0}」はこのブラウザーで再生できない形式です。MP4（H.264）か WebM なら再生できます。"
+  },
+  "MovieUnreadable": { "en": "The background movie “{0}” could not be read: {1}", "zh": "无法读取背景视频“{0}”：{1}", "ja": "背景動画「{0}」を読み込めませんでした：{1}" },
+  "LyricsUnreadable": { "en": "The lyric file “{0}” could not be read: {1}", "zh": "无法读取歌词文件“{0}”：{1}", "ja": "歌詞ファイル「{0}」を読み込めませんでした：{1}" },
+  "PlayPreparing": { "en": "Getting ready…", "zh": "正在准备…", "ja": "準備中…" },
+  "PlayDrum": { "en": "Drum: the outer quarters are ka, the inner ones don", "zh": "鼓：最外两侧是咔，中间是咚", "ja": "太鼓：外側がカッ、内側がドン" },
+  "VideoUnsupported": {
+    "en": "This browser cannot make a video. A recent Chrome, Edge, Safari or Firefox can, and so does the desktop app.",
+    "zh": "这个浏览器不能生成视频。请用较新的 Chrome、Edge、Safari 或 Firefox，或使用桌面版。",
+    "ja": "このブラウザーでは動画を作成できません。新しい Chrome、Edge、Safari、Firefox か、デスクトップ版をお使いください。"
+  },
+  "VideoTooLarge": {
+    "en": "This browser cannot encode a video of this size. Choose a smaller one.",
+    "zh": "这个浏览器不能编码这个尺寸的视频，请选小一些的尺寸。",
+    "ja": "このブラウザーではこのサイズの動画をエンコードできません。小さいサイズを選んでください。"
+  },
+  "VideoStop": { "en": "Stop", "zh": "停止", "ja": "中止" },
+  "VideoSaving": { "en": "Saving…", "zh": "正在保存…", "ja": "保存しています…" },
+  "VideoSaveAgain": { "en": "Save the video", "zh": "保存视频", "ja": "動画を保存" },
+  "VideoKept": { "en": "The video is ready but was not saved yet.", "zh": "视频已经生成，但还没有保存。", "ja": "動画はできていますが、まだ保存されていません。" },
+  "VideoLeft": { "en": "about {0} left", "zh": "大约还需 {0}", "ja": "残り約 {0}" },
+  "VideoSpan": {
+    "en": "The play scene with auto play, from {0} s to the end of its ending, {1} in all. A size that is not 16:9 is filled with black.",
+    "zh": "内容是自动演奏的游玩场景，从 {0} 秒到结束动画放完，共 {1}。非 16:9 的画面用黑色补边。",
+    "ja": "内容はオートプレイのプレイ画面で、{0} 秒から終了演出の終わりまで、全体で {1} です。16:9 以外は黒で埋めます。"
+  }
+}

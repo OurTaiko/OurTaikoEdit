@@ -50,6 +50,6 @@ export default defineConfig({
   },
   server: { host: '127.0.0.1', port: 5290, strictPort: true, watch: { ignored: ['**/external/TJAParser/**', '**/reference/out/**', '**/release/**'] } },
   worker: { format: 'es' },
-  build: { target: 'es2023', chunkSizeWarningLimit: 4000 },
+  build: { target: 'es2024', chunkSizeWarningLimit: 4000 },
   test: { include: ['tests/**/*.test.{ts,tsx}'] },
 } as Parameters<typeof defineConfig>[0])

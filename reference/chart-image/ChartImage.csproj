@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The old app's ChartImage decoder (C#), compiled from its checkout, to compare the TypeScript
+       port with: `dotnet run - <picture.png>…` prints one line of JSON a picture. Nothing is
+       written into that checkout; build output goes to reference/out. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OldApp Condition="'$(OldApp)' == ''">$(MSBuildThisFileDirectory)../../../../</OldApp>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="$(OldApp)src/OurTaikoEdit.Mods.ChartImage/ChartImageDecoder.cs" />
+    <Compile Include="$(OldApp)src/OurTaikoEdit.Mods.ChartImage/ChartImageFont.cs" />
+    <Compile Include="$(OldApp)src/OurTaikoEdit.Mods.ChartImage/Png.cs" />
+  </ItemGroup>
+</Project>

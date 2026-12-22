@@ -10,7 +10,7 @@ import { Slider as BaseSlider } from '@base-ui/react/slider'
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
 import { CaretDown, Check, X } from '@phosphor-icons/react'
 import clsx from 'clsx'
-import type { ComponentProps, ReactNode } from 'react'
+import { useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react'
 
 export { clsx as cn }
 
@@ -173,11 +173,48 @@ export function TextInput({ className, ...rest }: ComponentProps<'input'>) {
   )
 }
 
+/** Whole numbers. What is typed counts at once while it is in range, and is put in range when it is left. */
+export function NumberInput({
+  value,
+  min,
+  max,
+  step = 1,
+  onChange,
+  label,
+  className,
+  ...rest
+}: { value: number; min: number; max: number; step?: number; onChange: (value: number) => void; label: string; className?: string } & Pick<ComponentProps<'input'>, 'disabled'>) {
+  const [typed, setTyped] = useState<string | null>(null)
+  return (
+    <TextInput
+      type="number"
+      inputMode="numeric"
+      aria-label={label}
+      min={min}
+      max={max}
+      step={step}
+      value={typed ?? value}
+      onChange={(event) => {
+        setTyped(event.target.value)
+        const next = event.target.valueAsNumber
+        if (Number.isInteger(next) && next >= min && next <= max) onChange(next)
+      }}
+      onBlur={(event) => {
+        const next = event.target.valueAsNumber
+        if (Number.isFinite(next)) onChange(Math.min(Math.max(Math.round(next), min), max))
+        setTyped(null)
+      }}
+      className={clsx('tabular-nums', className)}
+      {...rest}
+    />
+  )
+}
+
 /** A labelled row of a form. */
 export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[9rem_minmax(0,1fr)] items-start gap-3">
-      <span className="pt-1.5 text-muted">{label}</span>
+    <div className="grid grid-cols-[9rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 max-sm:grid-cols-1">
+      <span className="pt-1.5 text-muted max-sm:pt-0">{label}</span>
       <div className="flex min-w-0 flex-col gap-1">
         {children}
         {hint ? <span className="text-xs text-faint">{hint}</span> : null}
@@ -186,38 +223,80 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
   )
 }
 
-/** Content over a footer of buttons on the right. Esc and the X call `onClose`; leave it out for one that must be answered. */
+/**
+ * Content over a footer of buttons on the right. Esc and the X call `onClose`; leave it out for one
+ * that must be answered. With `onSubmit` it is a form: Enter and the footer's `type="submit"` button
+ * call it. The focus starts on what has `data-autofocus`, else on the first box, else on the footer's
+ * accent button.
+ */
 export function Dialog({
   title,
   onClose,
+  onSubmit,
   children,
   footer,
   width = 480,
 }: {
   title: string
   onClose?: () => void
+  onSubmit?: () => void
   children: ReactNode
   footer?: ReactNode
   width?: number
 }) {
+  const popup = useRef<HTMLDivElement>(null)
+  const start = () =>
+    popup.current?.querySelector<HTMLElement>('[data-autofocus]') ??
+    popup.current?.querySelector<HTMLElement>('[data-dialog-body] input:not([type=checkbox]):not([type=range]):not([aria-hidden])') ??
+    popup.current?.querySelector<HTMLElement>('[data-dialog-footer] [type=submit]') ??
+    popup.current?.querySelector<HTMLElement>('[data-dialog-footer] button') ??
+    popup.current
+  const body = (
+    <>
+      <div data-dialog-body className="flex min-h-0 flex-col gap-3 overflow-auto p-4 select-text">
+        {children}
+      </div>
+      {footer ? (
+        <div data-dialog-footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line px-4 py-3">
+          {footer}
+        </div>
+      ) : null}
+    </>
+  )
   return (
     <BaseDialog.Root open onOpenChange={(open) => !open && onClose?.()} disablePointerDismissal>
       <BaseDialog.Portal>
         <BaseDialog.Backdrop className="fixed inset-0 z-40 bg-black/55" />
         <BaseDialog.Popup
+          ref={popup}
+          initialFocus={start}
           style={{ width }}
           className="fixed top-1/2 left-1/2 z-40 flex max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border border-line-strong bg-panel shadow-2xl outline-none"
         >
           <div className="flex h-11 shrink-0 items-center justify-between border-b border-line pr-2 pl-4">
-            <BaseDialog.Title className="text-sm font-semibold">{title}</BaseDialog.Title>
+            <BaseDialog.Title className="truncate text-sm font-semibold">{title}</BaseDialog.Title>
             {onClose ? (
               <BaseDialog.Close render={<Button variant="ghost" icon small aria-label="×" />}>
                 <X size={13} />
               </BaseDialog.Close>
             ) : null}
           </div>
-          <div className="flex min-h-0 flex-col gap-3 overflow-auto p-4 select-text">{children}</div>
-          {footer ? <div className="flex shrink-0 justify-end gap-2 border-t border-line px-4 py-3">{footer}</div> : null}
+          {onSubmit ? (
+            <form
+              noValidate
+              className="flex min-h-0 flex-col"
+              onSubmit={(event: FormEvent) => {
+                event.preventDefault()
+                // A dialog opened from this one is inside it for React, though not on the page.
+                event.stopPropagation()
+                onSubmit()
+              }}
+            >
+              {body}
+            </form>
+          ) : (
+            body
+          )}
         </BaseDialog.Popup>
       </BaseDialog.Portal>
     </BaseDialog.Root>

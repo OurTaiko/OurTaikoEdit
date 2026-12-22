@@ -1,0 +1,42 @@
+{
+  "TimelineName": {
+    "en": "Timing timeline",
+    "zh": "时间轴",
+    "ja": "タイムライン"
+  },
+  "TimelineTools": {
+    "en": "Note tools",
+    "zh": "音符工具",
+    "ja": "音符ツール"
+  },
+  "TimelineTool": {
+    "en": "Tool: {0}",
+    "zh": "工具：{0}",
+    "ja": "ツール：{0}"
+  },
+  "TimelineSelected": {
+    "en": "{0} notes selected",
+    "zh": "已选中 {0} 个音符",
+    "ja": "{0} 個の音符を選択中"
+  },
+  "TimelineSelectedOne": {
+    "en": "{0} note selected",
+    "zh": "",
+    "ja": ""
+  },
+  "TimelineBeat": {
+    "en": "Beat {0}",
+    "zh": "第 {0} 拍",
+    "ja": "{0} 拍目"
+  },
+  "TimelineInsert": {
+    "en": "Insert a command",
+    "zh": "插入指令",
+    "ja": "命令を挿入"
+  },
+  "TimelineNoMeasures": {
+    "en": "This chart has no measures yet; write the first one in the code.",
+    "zh": "这张谱面还没有小节；请先在代码里写出第一个小节。",
+    "ja": "この譜面にはまだ小節がありません。最初の小節はコードで書いてください。"
+  }
+}

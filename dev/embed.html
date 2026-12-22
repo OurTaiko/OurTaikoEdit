@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The website's part of the embedded editor</title>
+    <style>
+      body { margin: 0; height: 100vh; display: flex; flex-direction: column; font: 13px system-ui; background: #f4f1ea; color: #222; }
+      #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; }
+      #frame { position: relative; flex: 1; margin: 0 12px; border-radius: 20px; overflow: hidden; border: 1px solid #ccc; }
+      iframe { border: 0; width: 100%; height: 100%; display: block; }
+      #cover { position: absolute; inset: 0; display: grid; place-items: center; background: #fff; }
+      #cover[hidden] { display: none; }
+      #log { height: 96px; overflow: auto; margin: 8px 12px; font: 11px ui-monospace, monospace; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <div id="bar">
+      <select id="lang" aria-label="Language"><option>en</option><option>zh</option><option>ja</option></select>
+      <select id="chart" aria-label="Chart"><option>TestPulse.tja</option><option>BranchTraining.tja</option></select>
+      <button id="load">Load the editor</button>
+      <select id="answer" aria-label="Answer to a save">
+        <option value="yes">Saves are stored</option>
+        <option value="line">Refused, with a line</option>
+        <option value="no">Refused, without a word</option>
+      </select>
+      <span id="dirty"></span>
+    </div>
+    <div id="frame"><div id="cover">Loading…</div></div>
+    <div id="log"></div>
+    <script type="module" src="./embed.ts"></script>
+  </body>
+</html>

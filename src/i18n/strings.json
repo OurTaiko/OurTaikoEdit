@@ -1045,9 +1045,9 @@
   "ja": "譜面ヘルプの言語"
  },
  "MessageLanguageHint": {
-  "en": "Problems, hovers, completions, fixes and the difficulty summary, all from TJAParser.",
-  "zh": "问题、悬停说明、补全、修复与难度摘要，都来自 TJAParser。",
-  "ja": "問題・ホバー・補完・修正・難易度の概要。いずれも TJAParser によるものです。"
+  "en": "Problems, hovers, completions, fixes and the difficulty summary.",
+  "zh": "问题、悬停说明、补全、修复与难度摘要所用的语言。",
+  "ja": "問題・ホバー・補完・修正・難易度の概要に使う言語です。"
  },
  "ProjectsFolder": {
   "en": "Folder for new projects",

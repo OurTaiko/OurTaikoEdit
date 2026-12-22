@@ -1,0 +1,37 @@
+{
+  "FfmpegWasmMissing": {
+    "en": "ffmpeg.wasm could not be downloaded. Check the network and try again.",
+    "zh": "无法下载 ffmpeg.wasm。请检查网络后重试。",
+    "ja": "ffmpeg.wasm をダウンロードできませんでした。ネットワークを確認して、もう一度お試しください。"
+  },
+  "FfmpegWasmChanged": {
+    "en": "{0} is not the file it should be, so it was not used.",
+    "zh": "{0} 的内容与预期不符，未使用。",
+    "ja": "{0} の内容が想定と異なるため、使用しませんでした。"
+  },
+  "FfmpegProgram": {
+    "en": "ffmpeg program",
+    "zh": "ffmpeg 程序",
+    "ja": "ffmpeg のプログラム"
+  },
+  "TranscodeAskEach": {
+    "en": "Ask for each file",
+    "zh": "逐个文件询问",
+    "ja": "ファイルごとに確認"
+  },
+  "TranscodeChooseFolder": {
+    "en": "Choose a folder…",
+    "zh": "选择文件夹…",
+    "ja": "フォルダーを選択…"
+  },
+  "TranscodeWave": {
+    "en": "Where listening starts",
+    "zh": "试听的起点",
+    "ja": "試聴の開始位置"
+  },
+  "PreviewPauseTip": {
+    "en": "Pause",
+    "zh": "暂停",
+    "ja": "一時停止"
+  }
+}
