@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { expect, test } from 'vitest'
 import type { MessageLanguage } from '@/model/types'
 import { createTja } from '@/tja'
-import { differences, type ReferenceChart } from '../external/OTView/tests/editor-snapshot'
+import { differences, type ReferenceChart } from './analysis-snapshot'
 import { languageSnapshot } from './language-snapshot'
 
 const here = dirname(fileURLToPath(import.meta.url))

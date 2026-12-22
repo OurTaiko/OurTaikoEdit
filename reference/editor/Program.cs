@@ -9,13 +9,13 @@ using OurTaikoEdit.Tja;
 
 // sh reference/editor/run.sh [scale]: what the C# editor API and the old app's TjaLanguage answer
 // about many charts, for the TypeScript to be compared with. Written to reference/out/editor:
-// library.jsonl (external/OTView/tests/editor-reference.test.ts) and language.jsonl
+// library.jsonl (tests/analysis-reference.test.ts) and language.jsonl
 // (tests/language-reference.test.ts), a chart a line, with its text; and the same of the few
 // small charts in Golden, which run.sh copies to those tests' golden files.
 // `scale` multiplies the generated charts (default 1).
 //
 // Every answer is a list of strings, one per item, its parts separated by tabs: the tests write
-// theirs the same way (editor-snapshot.ts, language-snapshot.ts), and a difference reads as a line.
+// theirs the same way (analysis-snapshot.ts, language-snapshot.ts), and a difference reads as a line.
 
 int scale = args.Length > 0 ? int.Parse(args[0]) : 1;
 string root = AppContext.BaseDirectory;

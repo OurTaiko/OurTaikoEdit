@@ -9,7 +9,8 @@ It runs in a browser (on its own, or inside net.ourtaiko.org) and on the desktop
 1. **The text is the only truth.** A change on the timeline becomes text edits, Monaco applies them
    as one undoable change, and the chart is read again. Nothing keeps a second model of the chart.
 2. **One reader.** `external/OTView/src/chart` reads charts for the player and for the editor; the
-   editor's side of TJAParser (spans, diagnostics, completion …) is `external/OTView/src/editor`.
+   editor's side of TJAParser (diagnostics, completion, formatting …) is `src/tja/analysis`, over what
+   that parser notes of where things are written when an editor asks it to (`recording.ts`).
    The C# TJAParser is the reference both are compared with.
 3. **One clock.** While playing, the playhead is `player.time`, asked for every frame. Times are
    seconds on the audio's clock everywhere, as `ChartNote.time`.
@@ -25,11 +26,11 @@ It runs in a browser (on its own, or inside net.ourtaiko.org) and on the desktop
 
 | Folder | What | Exports the others use |
 |---|---|---|
-| `external/OTView/src/chart`, `src/editor` | TJAParser in TypeScript | `otview/chart`, `otview/editor` |
+| `external/OTView/src/chart` | TJAParser's reading of charts in TypeScript | `otview/chart` |
 | `external/OTView/src/play` | the game's judging rules | `otview/play` |
 | `external/OTView/src/engine`, `src/ui` | the player | `otview` (`Player`) |
 | `src/model` | what the editor knows of a chart (types), text edits, the timeline's grid | `types.ts`, `text.ts`, `grid.ts` |
-| `src/tja` | `ChartLanguage` for TJA: `language.ts`, `editing.ts` | `createTja()` |
+| `src/tja` | `ChartLanguage` for TJA: `language.ts`, `editing.ts`, over TJAParser's editor API in TypeScript (`analysis/`) | `createTja()` |
 | `src/store` | settings, the open chart's store | `createEditor`, `useEditor`, `useEditorStore`, `useSettings` |
 | `src/code` | Monaco | `<CodeEditor/>` |
 | `src/lane` | the open chart's one player (`laneOf`), lane preview, lyrics, movie, hit sounds, video export | `<LaneView/>`, `<ExportDialog/>`, `laneOf` |

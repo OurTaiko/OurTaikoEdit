@@ -1,4 +1,4 @@
-// TJA through OTView's editor API (the old app's TjaLanguage.cs, on TJAParser's): a TjaDocument
+// TJA through the editor API in analysis/ (the old app's TjaLanguage.cs, on TJAParser's): a TjaDocument
 // per version of the text, so blocks an edit did not touch are not read again; diagnostics of
 // every block with the editor's checks; the chosen block's analysis with its source map; and the
 // library's completion, hovers and the rest. Measures' slots come from the document's syntax.
@@ -37,7 +37,7 @@ import {
   type TjaCodeAction,
   type TjaSourceText,
   type TjaSyntaxToken,
-} from 'otview/editor'
+} from './analysis'
 import { translate } from '@/i18n'
 import type {
   BlockCourse,

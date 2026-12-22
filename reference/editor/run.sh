@@ -4,5 +4,5 @@
 set -e
 cd "$(dirname "$0")/../.."
 dotnet run --project reference/editor -c Release -- "${1:-1}"
-cp reference/out/editor/library-golden.jsonl external/OTView/tests/editor-golden.jsonl
+cp reference/out/editor/library-golden.jsonl tests/analysis-golden.jsonl
 cp reference/out/editor/language-golden.jsonl tests/language-golden.jsonl

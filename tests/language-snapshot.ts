@@ -1,10 +1,10 @@
 // What src/tja/language.ts answers about a chart, as lists of strings: the same
 // reference/editor/Program.cs (`Language`) writes of the old app's TjaLanguage, so that the two
-// can be compared line by line. How answers are written is OTView's tests' (editor-snapshot.ts).
+// can be compared line by line. How answers are written is analysis-snapshot.ts's.
 
-import { TextSpan, TjaDocument, TjaSyntaxKind } from 'otview/editor'
+import { TextSpan, TjaDocument, TjaSyntaxKind } from '@/tja/analysis'
 import type { ChartAnalysis, ChartLanguage, CodeAction, SourceSpan } from '@/model/types'
-import { Answers, type Snapshot } from '../external/OTView/tests/editor-snapshot'
+import { Answers, type Snapshot } from './analysis-snapshot'
 
 const at = (span: SourceSpan | null): string => (span ? `${span.line}:${span.column}+${span.length}` : '')
 

@@ -5,7 +5,7 @@
 // balloon's count, a new one gets 5.
 
 import { ALL_ROUTES, NoteKind, isBalloon, isLong, lines as tjaLines, number, songInfo } from 'otview/chart'
-import { TjaDocument, TjaSyntaxKind, type TjaAnalysis, type TjaDocumentBlock } from 'otview/editor'
+import { TjaDocument, TjaSyntaxKind, type TjaAnalysis, type TjaDocumentBlock } from './analysis'
 import { t } from '@/i18n'
 import { gridTime, isLongKind, isOn, placeOf } from '@/model/grid'
 import { isPlayed } from '@/model/playback'

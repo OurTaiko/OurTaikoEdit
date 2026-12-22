@@ -44,7 +44,8 @@ export default defineConfig({
     alias: [
       { find: /^@\//, replacement: `${resolve(here, 'src')}/` },
       { find: /^otview$/, replacement: join(otview, 'src/index.ts') },
-      { find: /^otview\/(chart|editor|play)$/, replacement: join(otview, 'src/$1/index.ts') },
+      { find: /^otview\/(chart|play)$/, replacement: join(otview, 'src/$1/index.ts') },
+      { find: /^otview\/chart\/(\w+)$/, replacement: join(otview, 'src/chart/$1.ts') },
     ],
     dedupe: ['pixi.js', 'three', 'mediabunny'],
   },

@@ -18,7 +18,7 @@
       "@/*": ["./src/*"],
       "otview": ["./external/OTView/src/index.ts"],
       "otview/chart": ["./external/OTView/src/chart/index.ts"],
-      "otview/editor": ["./external/OTView/src/editor/index.ts"],
+      "otview/chart/*": ["./external/OTView/src/chart/*.ts"],
       "otview/play": ["./external/OTView/src/play/index.ts"]
     }
   },
