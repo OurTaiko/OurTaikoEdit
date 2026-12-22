@@ -1,8 +1,8 @@
+node_modules/
+dist/
+release/
+reference/out/
+*.tsbuildinfo
+.DS_Store
 bin/
 obj/
-*.user
-.vs/
-.idea/
-.DS_Store
-*.swp
-dist/

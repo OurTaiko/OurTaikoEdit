@@ -1,0 +1,6 @@
+[submodule "external/OTView"]
+	path = external/OTView
+	url = https://github.com/OurTaiko/OTView.git
+[submodule "external/TJAParser"]
+	path = external/TJAParser
+	url = https://github.com/OurTaiko/TJAParser.git

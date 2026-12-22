@@ -1,0 +1,28 @@
+// The interface's colours for what draws on a canvas or sets Monaco's theme: the same as the
+// theme in styles.css.
+export const palette = {
+  sunken: '#151110',
+  base: '#1b1615',
+  panel: '#231d1b',
+  raised: '#2e2623',
+  hover: '#3a302c',
+  active: '#463a34',
+  line: '#352c28',
+  lineStrong: '#4b3f39',
+  text: '#f3e9dc',
+  muted: '#b7a89d',
+  faint: '#84766c',
+  accent: '#f65040',
+  accentFill: '#d83a2c',
+  ka: '#68d0d7',
+  warning: '#f2b63c',
+  error: '#ff7a6b',
+  info: '#7db8e8',
+  branch: '#b99ae8',
+  easy: '#f9a15a',
+  normal: '#8fd16a',
+  hard: '#6cc7d8',
+  oni: '#f77fab',
+  ura: '#b99ae8',
+  routes: ['#9c8f86', '#4fb4e6', '#f06cc0'],
+} as const

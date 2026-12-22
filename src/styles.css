@@ -1,0 +1,61 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+/* The OurTaiko sites' ink-and-paper palette with the lights off: warm near-black surfaces, cream
+   text, don red for what acts, ka cyan for focus and selection. The same names in src/ui/palette.ts
+   for what draws on a canvas. */
+@theme {
+  --font-sans: 'Inter Variable', 'PingFang SC', 'Microsoft YaHei UI', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, 'Cascadia Mono', Consolas, 'PingFang SC', 'Microsoft YaHei UI', monospace;
+  --color-sunken: #151110;
+  --color-base: #1b1615;
+  --color-panel: #231d1b;
+  --color-raised: #2e2623;
+  --color-hover: #3a302c;
+  --color-active: #463a34;
+  --color-line: #352c28;
+  --color-line-strong: #4b3f39;
+  --color-text: #f3e9dc;
+  --color-muted: #b7a89d;
+  --color-faint: #84766c;
+  --color-accent: #f65040;
+  --color-accent-fill: #d83a2c;
+  --color-ka: #68d0d7;
+  --color-warning: #f2b63c;
+  --color-error: #ff7a6b;
+  --color-info: #7db8e8;
+  --color-branch: #b99ae8;
+  --color-easy: #f9a15a;
+  --color-normal: #8fd16a;
+  --color-hard: #6cc7d8;
+  --color-oni: #f77fab;
+  --color-ura: #b99ae8;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--color-base);
+    color: var(--color-text);
+    font: 13px/1.45 var(--font-sans);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ka);
+    outline-offset: 1px;
+  }
+  button:not(:disabled),
+  [role='button'] {
+    cursor: default;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+}

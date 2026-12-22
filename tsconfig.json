@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable", "DOM.AsyncIterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["vite/client", "node"],
+    "paths": {
+      "@/*": ["./src/*"],
+      "otview": ["./external/OTView/src/index.ts"],
+      "otview/chart": ["./external/OTView/src/chart/index.ts"],
+      "otview/editor": ["./external/OTView/src/editor/index.ts"],
+      "otview/play": ["./external/OTView/src/play/index.ts"]
+    }
+  },
+  "include": ["src", "tests", "vite.config.ts", "desktop"]
+}

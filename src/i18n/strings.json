@@ -1,0 +1,2242 @@
+{
+ "Ok": {
+  "en": "OK",
+  "zh": "确定",
+  "ja": "OK"
+ },
+ "Cancel": {
+  "en": "Cancel",
+  "zh": "取消",
+  "ja": "キャンセル"
+ },
+ "Browse": {
+  "en": "Browse…",
+  "zh": "浏览…",
+  "ja": "参照…"
+ },
+ "Save": {
+  "en": "Save",
+  "zh": "保存",
+  "ja": "保存"
+ },
+ "DontSave": {
+  "en": "Don't Save",
+  "zh": "不保存",
+  "ja": "保存しない"
+ },
+ "Cut": {
+  "en": "Cut",
+  "zh": "剪切",
+  "ja": "切り取り"
+ },
+ "Copy": {
+  "en": "Copy",
+  "zh": "复制",
+  "ja": "コピー"
+ },
+ "Paste": {
+  "en": "Paste",
+  "zh": "粘贴",
+  "ja": "貼り付け"
+ },
+ "Delete": {
+  "en": "Delete",
+  "zh": "删除",
+  "ja": "削除"
+ },
+ "SelectAll": {
+  "en": "Select all",
+  "zh": "全选",
+  "ja": "すべて選択"
+ },
+ "Settings": {
+  "en": "Settings",
+  "zh": "设置",
+  "ja": "設定"
+ },
+ "FileMissing": {
+  "en": "{0} is missing",
+  "zh": "找不到 {0}",
+  "ja": "{0} が見つかりません"
+ },
+ "Projects": {
+  "en": "Projects",
+  "zh": "项目",
+  "ja": "プロジェクト"
+ },
+ "NewProjectMenu": {
+  "en": "New Project…",
+  "zh": "新建项目…",
+  "ja": "新規プロジェクト…"
+ },
+ "OpenFolderMenu": {
+  "en": "Open Folder…",
+  "zh": "打开文件夹…",
+  "ja": "フォルダーを開く…"
+ },
+ "NoProjects": {
+  "en": "No projects yet",
+  "zh": "还没有项目",
+  "ja": "プロジェクトはまだありません"
+ },
+ "NoProjectsHint": {
+  "en": "Create a project, or open a folder that holds a .tja chart.",
+  "zh": "新建一个项目，或者打开一个含有 .tja 谱面的文件夹。",
+  "ja": "プロジェクトを作成するか、.tja 譜面の入ったフォルダーを開いてください。"
+ },
+ "Open": {
+  "en": "Open",
+  "zh": "打开",
+  "ja": "開く"
+ },
+ "Remove": {
+  "en": "Remove",
+  "zh": "移除",
+  "ja": "外す"
+ },
+ "CouldNotCreate": {
+  "en": "Could not create the project",
+  "zh": "无法创建项目",
+  "ja": "プロジェクトを作成できませんでした"
+ },
+ "UnknownChartType": {
+  "en": "Unknown chart type “{0}”",
+  "zh": "未知的谱面类型“{0}”",
+  "ja": "不明な譜面タイプ「{0}」"
+ },
+ "OpenProjectFolder": {
+  "en": "Open a project folder",
+  "zh": "打开项目文件夹",
+  "ja": "プロジェクトフォルダーを開く"
+ },
+ "CouldNotOpenFolder": {
+  "en": "Could not open the folder",
+  "zh": "无法打开文件夹",
+  "ja": "フォルダーを開けませんでした"
+ },
+ "CouldNotOpenProject": {
+  "en": "Could not open the project",
+  "zh": "无法打开项目",
+  "ja": "プロジェクトを開けませんでした"
+ },
+ "ProjectUnreadable": {
+  "en": "The project could not be read.",
+  "zh": "无法读取这个项目。",
+  "ja": "プロジェクトを読み込めませんでした。"
+ },
+ "RemoveTitle": {
+  "en": "Remove from the list",
+  "zh": "从列表中移除",
+  "ja": "リストから外す"
+ },
+ "RemoveMessage": {
+  "en": "Stop tracking “{0}”? The folder and its files stay on disk.",
+  "zh": "不再跟踪“{0}”？文件夹和其中的文件仍会保留在磁盘上。",
+  "ja": "「{0}」をリストから外しますか？フォルダーとファイルはディスクに残ります。"
+ },
+ "OpenedAt": {
+  "en": "Opened {0}",
+  "zh": "上次打开 {0}",
+  "ja": "最終オープン {0}"
+ },
+ "NeverOpened": {
+  "en": "Never opened",
+  "zh": "从未打开",
+  "ja": "未オープン"
+ },
+ "FolderMissing": {
+  "en": "The folder is missing.",
+  "zh": "文件夹不存在。",
+  "ja": "フォルダーが見つかりません。"
+ },
+ "NoBlocksYet": {
+  "en": "no difficulties yet",
+  "zh": "还没有难度",
+  "ja": "難易度なし"
+ },
+ "FolderNotEmpty": {
+  "en": "The folder {0} already exists and is not empty.",
+  "zh": "文件夹 {0} 已存在，且不为空。",
+  "ja": "フォルダー {0} は既に存在し、空ではありません。"
+ },
+ "NoChartFile": {
+  "en": "The folder has no chart file OurTaikoEdit can open.",
+  "zh": "这个文件夹里没有 OurTaikoEdit 能打开的谱面文件。",
+  "ja": "このフォルダーには OurTaikoEdit で開ける譜面ファイルがありません。"
+ },
+ "NewProject": {
+  "en": "New Project",
+  "zh": "新建项目",
+  "ja": "新規プロジェクト"
+ },
+ "NewProjectIntro": {
+  "en": "A project is a folder holding the chart, its audio and ourtaikoedit.json.",
+  "zh": "一个项目就是一个文件夹，里面放着谱面、音频和 ourtaikoedit.json。",
+  "ja": "プロジェクトは、譜面と音源と ourtaikoedit.json を入れるフォルダーです。"
+ },
+ "Name": {
+  "en": "Name",
+  "zh": "名称",
+  "ja": "名前"
+ },
+ "SongName": {
+  "en": "Song name",
+  "zh": "曲名",
+  "ja": "曲名"
+ },
+ "Location": {
+  "en": "Location",
+  "zh": "位置",
+  "ja": "場所"
+ },
+ "ChartType": {
+  "en": "Chart type",
+  "zh": "谱面类型",
+  "ja": "譜面タイプ"
+ },
+ "AudioOptional": {
+  "en": "Audio (optional, copied into the project)",
+  "zh": "音频（可选，会复制到项目里）",
+  "ja": "音源（任意、プロジェクトにコピーされます）"
+ },
+ "Create": {
+  "en": "Create",
+  "zh": "创建",
+  "ja": "作成"
+ },
+ "NeedName": {
+  "en": "Give the project a name.",
+  "zh": "请填写项目名称。",
+  "ja": "プロジェクト名を入力してください。"
+ },
+ "NeedLocation": {
+  "en": "Choose where to create it.",
+  "zh": "请选择创建的位置。",
+  "ja": "作成する場所を選んでください。"
+ },
+ "AudioMissing": {
+  "en": "The audio file does not exist.",
+  "zh": "音频文件不存在。",
+  "ja": "音源ファイルが存在しません。"
+ },
+ "Creates": {
+  "en": "Creates {0}",
+  "zh": "将创建 {0}",
+  "ja": "{0} を作成します"
+ },
+ "WhereToCreate": {
+  "en": "Where to create the project",
+  "zh": "选择项目的创建位置",
+  "ja": "プロジェクトの作成場所"
+ },
+ "ChooseAudio": {
+  "en": "Choose the song's audio",
+  "zh": "选择歌曲音频",
+  "ja": "曲の音源を選ぶ"
+ },
+ "AudioFilter": {
+  "en": "Audio",
+  "zh": "音频",
+  "ja": "音源"
+ },
+ "StartFrom": {
+  "en": "Start from",
+  "zh": "起点",
+  "ja": "作成方法"
+ },
+ "EmptyChart": {
+  "en": "An empty chart",
+  "zh": "空白谱面",
+  "ja": "空の譜面"
+ },
+ "ChooseSource": {
+  "en": "Choose the file to read",
+  "zh": "选择要读取的文件",
+  "ja": "読み込むファイルを選ぶ"
+ },
+ "NeedSource": {
+  "en": "Choose the file to read.",
+  "zh": "请选择要读取的文件。",
+  "ja": "読み込むファイルを選んでください。"
+ },
+ "SourceMissing": {
+  "en": "The file to read does not exist.",
+  "zh": "要读取的文件不存在。",
+  "ja": "読み込むファイルが存在しません。"
+ },
+ "ImportedTitle": {
+  "en": "Chart imported",
+  "zh": "谱面已导入",
+  "ja": "譜面を取り込みました"
+ },
+ "SaveQuestion": {
+  "en": "Save {0}?",
+  "zh": "保存 {0}？",
+  "ja": "{0} を保存しますか？"
+ },
+ "SaveLost": {
+  "en": "Your changes are lost if you don't save them.",
+  "zh": "如果不保存，所做的更改将会丢失。",
+  "ja": "保存しないと変更は失われます。"
+ },
+ "CouldNotSave": {
+  "en": "Could not save",
+  "zh": "无法保存",
+  "ja": "保存できませんでした"
+ },
+ "Saved": {
+  "en": "Saved {0}",
+  "zh": "已保存 {0}",
+  "ja": "{0} を保存しました"
+ },
+ "BackToChart": {
+  "en": "Back to the chart",
+  "zh": "返回谱面",
+  "ja": "譜面に戻る"
+ },
+ "SavingToSite": {
+  "en": "Saving to the site…",
+  "zh": "正在保存到网站…",
+  "ja": "サイトに保存しています…"
+ },
+ "SavedToSite": {
+  "en": "Saved to the site",
+  "zh": "已保存到网站",
+  "ja": "サイトに保存しました"
+ },
+ "UnsavedChanges": {
+  "en": "Unsaved changes",
+  "zh": "有未保存的更改",
+  "ja": "未保存の変更があります"
+ },
+ "SaveTip": {
+  "en": "Save (⌘S / Ctrl+S)",
+  "zh": "保存（⌘S / Ctrl+S）",
+  "ja": "保存（⌘S / Ctrl+S）"
+ },
+ "Undo": {
+  "en": "Undo",
+  "zh": "撤销",
+  "ja": "元に戻す"
+ },
+ "UndoTip": {
+  "en": "Undo (⌘Z / Ctrl+Z); covers timeline edits too",
+  "zh": "撤销（⌘Z / Ctrl+Z）；也包括时间轴上的编辑",
+  "ja": "元に戻す（⌘Z / Ctrl+Z）。タイムラインの編集も含む"
+ },
+ "Redo": {
+  "en": "Redo",
+  "zh": "重做",
+  "ja": "やり直し"
+ },
+ "RedoTip": {
+  "en": "Redo (⇧⌘Z / Ctrl+Y)",
+  "zh": "重做（⇧⌘Z / Ctrl+Y）",
+  "ja": "やり直し（⇧⌘Z / Ctrl+Y）"
+ },
+ "Find": {
+  "en": "Find",
+  "zh": "查找",
+  "ja": "検索"
+ },
+ "FindTip": {
+  "en": "Find in the code (⌘F / Ctrl+F)",
+  "zh": "在代码中查找（⌘F / Ctrl+F）",
+  "ja": "コード内を検索（⌘F / Ctrl+F）"
+ },
+ "Format": {
+  "en": "Format",
+  "zh": "格式化",
+  "ja": "整形"
+ },
+ "FormatTip": {
+  "en": "Format the document (Shift+Alt+F); every difficulty's hash stays the same",
+  "zh": "格式化文档（Shift+Alt+F）；每个难度的哈希值保持不变",
+  "ja": "ドキュメントを整形（Shift+Alt+F）。各難易度のハッシュは変わりません"
+ },
+ "RewindTip": {
+  "en": "Back to the start",
+  "zh": "回到开头",
+  "ja": "先頭に戻る"
+ },
+ "PlayTip": {
+  "en": "Play / pause (Space in the previews, F5)",
+  "zh": "播放／暂停（在预览区按空格，或按 F5）",
+  "ja": "再生／一時停止（プレビュー上で Space、または F5）"
+ },
+ "PlayHereTip": {
+  "en": "Play from the playhead, as in the game (F6)",
+  "zh": "从当前位置开始游玩，画面与游戏相同（F6）",
+  "ja": "再生位置からゲームと同じ画面でプレイ（F6）"
+ },
+ "PlayStartTip": {
+  "en": "Play from the beginning, as in the game (Shift+F6)",
+  "zh": "从开头开始游玩，画面与游戏相同（Shift+F6）",
+  "ja": "最初からゲームと同じ画面でプレイ（Shift+F6）"
+ },
+ "NothingToPlay": {
+  "en": "There are no notes to play",
+  "zh": "没有可以游玩的音符",
+  "ja": "プレイできる音符がありません"
+ },
+ "CannotPlay": {
+  "en": "This chart cannot be played here: {0}",
+  "zh": "这张谱面不能在这里游玩：{0}",
+  "ja": "この譜面はここではプレイできません：{0}"
+ },
+ "VolumeTip": {
+  "en": "Song volume",
+  "zh": "歌曲音量",
+  "ja": "曲の音量"
+ },
+ "Hits": {
+  "en": "Hits",
+  "zh": "击打音",
+  "ja": "打音"
+ },
+ "HitsTip": {
+  "en": "Don and ka sounds as notes pass the judge",
+  "zh": "音符经过判定点时播放咚、咔的声音",
+  "ja": "音符が判定枠を通るときにドン・カッの音を鳴らす"
+ },
+ "Route": {
+  "en": "Route",
+  "zh": "路线",
+  "ja": "ルート"
+ },
+ "Grid": {
+  "en": "Grid 1/",
+  "zh": "网格 1/",
+  "ja": "グリッド 1/"
+ },
+ "PlayBack": {
+  "en": "Editor",
+  "zh": "编辑器",
+  "ja": "エディター"
+ },
+ "PlayBackTip": {
+  "en": "Back to the editor (Esc)",
+  "zh": "回到编辑器（Esc）",
+  "ja": "エディターに戻る（Esc）"
+ },
+ "PlayRestart": {
+  "en": "Restart",
+  "zh": "重新开始",
+  "ja": "やり直す"
+ },
+ "PlayRestartTip": {
+  "en": "Play again from the same place (R)",
+  "zh": "从同一位置重新开始（R）",
+  "ja": "同じ位置からやり直す（R）"
+ },
+ "PlayPause": {
+  "en": "Pause",
+  "zh": "暂停",
+  "ja": "一時停止"
+ },
+ "PlayResume": {
+  "en": "Resume",
+  "zh": "继续",
+  "ja": "再開"
+ },
+ "PlayPauseTip": {
+  "en": "Pause or resume (Space)",
+  "zh": "暂停或继续（空格）",
+  "ja": "一時停止／再開（Space）"
+ },
+ "PlayAuto": {
+  "en": "Auto",
+  "zh": "自动演奏",
+  "ja": "オート"
+ },
+ "PlayAutoTip": {
+  "en": "The chart plays itself (Tab)",
+  "zh": "由程序自动演奏（Tab）",
+  "ja": "オートプレイ（Tab）"
+ },
+ "PlayKeys": {
+  "en": "D K ka · F J don",
+  "zh": "D K 咔 · F J 咚",
+  "ja": "D K カッ · F J ドン"
+ },
+ "PlayPaused": {
+  "en": "Paused",
+  "zh": "已暂停",
+  "ja": "一時停止中"
+ },
+ "PlayCleared": {
+  "en": "Cleared",
+  "zh": "通关成功",
+  "ja": "ノルマクリア成功"
+ },
+ "PlayFailed": {
+  "en": "Not cleared",
+  "zh": "通关失败",
+  "ja": "ノルマクリア失敗"
+ },
+ "PlayScore": {
+  "en": "Score",
+  "zh": "分数",
+  "ja": "スコア"
+ },
+ "PlayGood": {
+  "en": "Good",
+  "zh": "良",
+  "ja": "良"
+ },
+ "PlayOk": {
+  "en": "OK",
+  "zh": "可",
+  "ja": "可"
+ },
+ "PlayBad": {
+  "en": "Bad",
+  "zh": "不可",
+  "ja": "不可"
+ },
+ "PlayRolls": {
+  "en": "Drumroll hits",
+  "zh": "连打数",
+  "ja": "連打数"
+ },
+ "PlayMaxCombo": {
+  "en": "Max combo",
+  "zh": "最大连击",
+  "ja": "最大コンボ"
+ },
+ "PlayGauge": {
+  "en": "Soul gauge",
+  "zh": "魂槽",
+  "ja": "魂ゲージ"
+ },
+ "RouteNormal": {
+  "en": "Normal",
+  "zh": "普通",
+  "ja": "普通"
+ },
+ "RouteExpert": {
+  "en": "Expert",
+  "zh": "玄人",
+  "ja": "玄人"
+ },
+ "RouteMaster": {
+  "en": "Master",
+  "zh": "达人",
+  "ja": "達人"
+ },
+ "ToolSelect": {
+  "en": "Select",
+  "zh": "选择",
+  "ja": "選択"
+ },
+ "ToolSelectTip": {
+  "en": "Select: click a note to find it in the code",
+  "zh": "选择：点击音符可在代码中找到它",
+  "ja": "選択：音符をクリックするとコード上の位置へ移動"
+ },
+ "NoteDon": {
+  "en": "Don",
+  "zh": "咚",
+  "ja": "ドン"
+ },
+ "NoteKa": {
+  "en": "Ka",
+  "zh": "咔",
+  "ja": "カッ"
+ },
+ "NoteBigDon": {
+  "en": "DON",
+  "zh": "大咚",
+  "ja": "大ドン"
+ },
+ "NoteBigKa": {
+  "en": "KA",
+  "zh": "大咔",
+  "ja": "大カッ"
+ },
+ "NoteRoll": {
+  "en": "Roll",
+  "zh": "连打",
+  "ja": "連打"
+ },
+ "NoteBigRoll": {
+  "en": "ROLL",
+  "zh": "大连打",
+  "ja": "大連打"
+ },
+ "NoteBalloon": {
+  "en": "Balloon",
+  "zh": "气球",
+  "ja": "ふうせん"
+ },
+ "NoteKusudama": {
+  "en": "Kusudama",
+  "zh": "彩球",
+  "ja": "くすだま"
+ },
+ "NoteKadon": {
+  "en": "Kadon",
+  "zh": "咔咚",
+  "ja": "カドン"
+ },
+ "NoteMine": {
+  "en": "Mine",
+  "zh": "地雷",
+  "ja": "地雷"
+ },
+ "NoteAdLib": {
+  "en": "Ad-lib",
+  "zh": "Ad-lib",
+  "ja": "アドリブ"
+ },
+ "TipDon": {
+  "en": "Don",
+  "zh": "咚",
+  "ja": "ドン"
+ },
+ "TipKa": {
+  "en": "Ka",
+  "zh": "咔",
+  "ja": "カッ"
+ },
+ "TipBigDon": {
+  "en": "Big don",
+  "zh": "大咚",
+  "ja": "大ドン"
+ },
+ "TipBigKa": {
+  "en": "Big ka",
+  "zh": "大咔",
+  "ja": "大カッ"
+ },
+ "TipRoll": {
+  "en": "Drumroll",
+  "zh": "连打",
+  "ja": "連打"
+ },
+ "TipBigRoll": {
+  "en": "Big drumroll",
+  "zh": "大连打",
+  "ja": "大連打"
+ },
+ "TipBalloon": {
+  "en": "Balloon",
+  "zh": "气球",
+  "ja": "ふうせん"
+ },
+ "TipKusudama": {
+  "en": "Kusudama",
+  "zh": "彩球",
+  "ja": "くすだま"
+ },
+ "TipKadon": {
+  "en": "Kadon: don and ka together",
+  "zh": "咔咚：咚和咔同时打",
+  "ja": "カドン：ドンとカッを同時に"
+ },
+ "TipMine": {
+  "en": "Mine: a note not to hit",
+  "zh": "地雷：不能打的音符",
+  "ja": "地雷：叩いてはいけない音符"
+ },
+ "TipAdLib": {
+  "en": "Ad-lib: a hidden bonus note",
+  "zh": "Ad-lib：隐藏的加分音符",
+  "ja": "アドリブ：隠しボーナス音符"
+ },
+ "TipDrag": {
+  "en": "{0}: drag from start to end",
+  "zh": "{0}：从起点拖到终点",
+  "ja": "{0}：始点から終点までドラッグ"
+ },
+ "DescribeRoll": {
+  "en": "drumroll",
+  "zh": "连打",
+  "ja": "連打"
+ },
+ "DescribeBalloon": {
+  "en": "balloon",
+  "zh": "气球",
+  "ja": "ふうせん"
+ },
+ "Problems": {
+  "en": "Problems",
+  "zh": "问题",
+  "ja": "問題"
+ },
+ "NoProblems": {
+  "en": "No problems",
+  "zh": "没有问题",
+  "ja": "問題なし"
+ },
+ "ProblemsCount": {
+  "en": "{0}, {1}",
+  "zh": "{0}，{1}",
+  "ja": "{0}、{1}"
+ },
+ "Errors": {
+  "en": "{0} errors",
+  "zh": "{0} 个错误",
+  "ja": "エラー {0} 件"
+ },
+ "ErrorsOne": {
+  "en": "{0} error",
+  "zh": "",
+  "ja": ""
+ },
+ "Warnings": {
+  "en": "{0} warnings",
+  "zh": "{0} 个警告",
+  "ja": "警告 {0} 件"
+ },
+ "WarningsOne": {
+  "en": "{0} warning",
+  "zh": "",
+  "ja": ""
+ },
+ "MessagesTip": {
+  "en": "Language of the chart's messages, hovers and completions",
+  "zh": "谱面检查、悬停说明与补全的语言",
+  "ja": "譜面のメッセージ・ホバー・補完の言語"
+ },
+ "LineN": {
+  "en": "Ln {0}",
+  "zh": "第 {0} 行",
+  "ja": "{0} 行"
+ },
+ "Caret": {
+  "en": "Ln {0}, Col {1}",
+  "zh": "第 {0} 行，第 {1} 列",
+  "ja": "{0} 行、{1} 列"
+ },
+ "SameAsInterface": {
+  "en": "Same as the interface",
+  "zh": "与界面相同",
+  "ja": "表示言語と同じ"
+ },
+ "FixPrefix": {
+  "en": "Fix: {0}",
+  "zh": "修复：{0}",
+  "ja": "修正：{0}"
+ },
+ "NoActions": {
+  "en": "No fixes or refactorings here",
+  "zh": "这里没有可用的修复或重构",
+  "ja": "ここで使える修正・リファクタリングはありません"
+ },
+ "FormatDocument": {
+  "en": "Format Document",
+  "zh": "格式化文档",
+  "ja": "ドキュメントを整形"
+ },
+ "AlreadyFormatted": {
+  "en": "Already formatted",
+  "zh": "已经是格式化好的",
+  "ja": "整形済みです"
+ },
+ "FixErrorsFirst": {
+  "en": "Fix the errors in the code first.",
+  "zh": "请先修正代码中的错误。",
+  "ja": "先にコードのエラーを修正してください。"
+ },
+ "FixErrorsTimeline": {
+  "en": "Fix the errors in the code first; the timeline edits what the parser reads.",
+  "zh": "请先修正代码中的错误；时间轴编辑的是解析器读到的内容。",
+  "ja": "先にコードのエラーを修正してください。タイムラインはパーサーが読み取った内容を編集します。"
+ },
+ "MoveOut": {
+  "en": "That would move a note out of the chart.",
+  "zh": "这样会把音符移到谱面之外。",
+  "ja": "音符が譜面の外に出てしまいます。"
+ },
+ "RollEndOffGrid": {
+  "en": "A roll's end is not on the grid; move it in the code.",
+  "zh": "连打的终点不在网格上；请在代码中移动它。",
+  "ja": "連打の終点がグリッド上にありません。コードで移動してください。"
+ },
+ "OnlyLongToLong": {
+  "en": "Only rolls and balloons change into rolls and balloons.",
+  "zh": "只有连打和气球可以改成连打或气球。",
+  "ja": "連打・ふうせんは連打・ふうせんにのみ変更できます。"
+ },
+ "OnlyShortToShort": {
+  "en": "Only short notes change into short notes.",
+  "zh": "只有短音符可以改成短音符。",
+  "ja": "短い音符は短い音符にのみ変更できます。"
+ },
+ "CopiedNotes": {
+  "en": "Copied {0} notes",
+  "zh": "已复制 {0} 个音符",
+  "ja": "音符を {0} 個コピーしました"
+ },
+ "CopiedNotesOne": {
+  "en": "Copied {0} note",
+  "zh": "",
+  "ja": ""
+ },
+ "NothingCopied": {
+  "en": "Nothing copied",
+  "zh": "还没有复制任何内容",
+  "ja": "コピーされたものはありません"
+ },
+ "PastePastEnd": {
+  "en": "The copied notes run past the chart's end.",
+  "zh": "复制的音符超出了谱面的末尾。",
+  "ja": "コピーした音符が譜面の終わりを超えます。"
+ },
+ "NoteNotInText": {
+  "en": "That note is not in the chart's text.",
+  "zh": "这个音符不在谱面文本中。",
+  "ja": "その音符は譜面のテキストにありません。"
+ },
+ "OutsideMeasure": {
+  "en": "That is outside the measure.",
+  "zh": "超出了小节的范围。",
+  "ja": "小節の範囲外です。"
+ },
+ "InsideRoll": {
+  "en": "That is inside a {0}; remove it first.",
+  "zh": "这个位置在{0}之内；请先删除它。",
+  "ja": "そこは{0}の中です。先に削除してください。"
+ },
+ "NoteInsidePlacedRoll": {
+  "en": "A note would land inside a roll that is placed with it.",
+  "zh": "有音符会落在一同放置的连打之内。",
+  "ja": "一緒に置く連打の中に音符が入ってしまいます。"
+ },
+ "RollNeedsEnd": {
+  "en": "A roll needs an end.",
+  "zh": "连打需要一个终点。",
+  "ja": "連打には終点が必要です。"
+ },
+ "RollEndAfterStart": {
+  "en": "A roll must end after it starts.",
+  "zh": "连打的终点必须在起点之后。",
+  "ja": "連打の終点は始点より後にしてください。"
+ },
+ "RollAcrossBranch": {
+  "en": "Rolls across a branch boundary are written in the code.",
+  "zh": "跨越分歧边界的连打请在代码中编写。",
+  "ja": "分岐の境界をまたぐ連打はコードで書いてください。"
+ },
+ "EndInsideRoll": {
+  "en": "The end is inside a {0}; remove it first.",
+  "zh": "终点在{0}之内；请先删除它。",
+  "ja": "終点が{0}の中にあります。先に削除してください。"
+ },
+ "CommandNeedsValue": {
+  "en": "The command needs a value.",
+  "zh": "这个指令需要一个值。",
+  "ja": "この命令には値が必要です。"
+ },
+ "MeasureAtStart": {
+  "en": "#MEASURE takes effect from a measure's start.",
+  "zh": "#MEASURE 只能从小节的开头生效。",
+  "ja": "#MEASURE は小節の先頭から有効になります。"
+ },
+ "MeasureNoComma": {
+  "en": "That measure has no comma.",
+  "zh": "这个小节没有逗号。",
+  "ja": "その小節にはカンマがありません。"
+ },
+ "MeasureNoCommaBefore": {
+  "en": "That measure has no comma to write before.",
+  "zh": "这个小节没有可以写在其前面的逗号。",
+  "ja": "その小節には、前に書き込むためのカンマがありません。"
+ },
+ "TooManySlots": {
+  "en": "That needs {0} slots in one measure; use a coarser grid.",
+  "zh": "这需要在一个小节里写 {0} 个位置；请换用更粗的网格。",
+  "ja": "1 小節に {0} 個の枠が必要になります。粗いグリッドを使ってください。"
+ },
+ "CommandNotInText": {
+  "en": "That command is not in the chart's text.",
+  "zh": "这个指令不在谱面文本中。",
+  "ja": "その命令は譜面のテキストにありません。"
+ },
+ "BranchRouteNotWritten": {
+  "en": "This branch has no {0} route to keep.",
+  "zh": "这个分歧没有写{0}路线，无法保留。",
+  "ja": "この分岐には残す{0}ルートが書かれていません。"
+ },
+ "NoChartYet": {
+  "en": "No chart yet: add COURSE: and a #START … #END block.",
+  "zh": "还没有谱面：请添加 COURSE: 以及 #START … #END 段落。",
+  "ja": "まだ譜面がありません。COURSE: と #START … #END を追加してください。"
+ },
+ "PromptTempo": {
+  "en": "The tempo from here (BPM):",
+  "zh": "从这里开始的速度（BPM）：",
+  "ja": "ここからのテンポ（BPM）："
+ },
+ "PromptScroll": {
+  "en": "The scroll speed from here (1 is normal; 1+2i moves vertically):",
+  "zh": "从这里开始的滚动速度（1 为正常；1+2i 会纵向移动）：",
+  "ja": "ここからのスクロール速度（1 が標準、1+2i で縦にも動きます）："
+ },
+ "PromptMeasure": {
+  "en": "The time signature from this measure (a/b):",
+  "zh": "从这一小节开始的拍号（a/b）：",
+  "ja": "この小節からの拍子（a/b）："
+ },
+ "PromptDelay": {
+  "en": "Seconds to shift everything after this place:",
+  "zh": "此处之后所有内容推迟的秒数：",
+  "ja": "この位置より後をずらす秒数："
+ },
+ "NewValue": {
+  "en": "New value:",
+  "zh": "新的值：",
+  "ja": "新しい値："
+ },
+ "EncodingTip": {
+  "en": "How the file was read; it is always saved as UTF-8. Click to read it in another encoding.",
+  "zh": "文件读取时的编码；保存一律为 UTF-8。点击可用其他编码重新读取。",
+  "ja": "読み込んだときの文字コード。保存は常に UTF-8 です。クリックすると別の文字コードで読み直します。"
+ },
+ "ConvertedOnSave": {
+  "en": "Read as {0}; saving writes UTF-8.",
+  "zh": "按 {0} 读取；保存时会写成 UTF-8。",
+  "ja": "{0} として読み込みました。保存すると UTF-8 になります。"
+ },
+ "ReopenWith": {
+  "en": "Reopen with {0}",
+  "zh": "用 {0} 重新读取",
+  "ja": "{0} で読み直す"
+ },
+ "ReopenTitle": {
+  "en": "Reopen with another encoding",
+  "zh": "用其他编码重新读取",
+  "ja": "別の文字コードで読み直す"
+ },
+ "ReopenDiscards": {
+  "en": "Unsaved changes to {0} are lost. Read it again as {1}?",
+  "zh": "{0} 未保存的更改将会丢失。要用 {1} 重新读取吗？",
+  "ja": "{0} の未保存の変更は失われます。{1} で読み直しますか？"
+ },
+ "NoAudio": {
+  "en": "No audio",
+  "zh": "没有音频",
+  "ja": "音源なし"
+ },
+ "NoAudioWave": {
+  "en": "No audio (WAVE:)",
+  "zh": "没有音频（WAVE:）",
+  "ja": "音源なし（WAVE:）"
+ },
+ "AudioLoading": {
+  "en": "Loading {0}…",
+  "zh": "正在加载 {0}…",
+  "ja": "{0} を読み込み中…"
+ },
+ "NoAudioDevice": {
+  "en": " (no audio device)",
+  "zh": "（没有音频设备）",
+  "ja": "（オーディオデバイスなし）"
+ },
+ "Notes": {
+  "en": "Notes",
+  "zh": "音符",
+  "ja": "音符"
+ },
+ "Commands": {
+  "en": "Commands",
+  "zh": "指令",
+  "ja": "命令"
+ },
+ "ChangeTo": {
+  "en": "Change to",
+  "zh": "改为",
+  "ja": "変更"
+ },
+ "SwapDonKa": {
+  "en": "Swap don and ka",
+  "zh": "咚咔互换",
+  "ja": "ドンとカッを入れ替え"
+ },
+ "PasteHere": {
+  "en": "Paste here",
+  "zh": "粘贴到这里",
+  "ja": "ここに貼り付け"
+ },
+ "InsertHere": {
+  "en": "Insert {0} here",
+  "zh": "在这里插入 {0}",
+  "ja": "ここに {0} を挿入"
+ },
+ "InsertHereValue": {
+  "en": "Insert {0} here…",
+  "zh": "在这里插入 {0}…",
+  "ja": "ここに {0} を挿入…"
+ },
+ "InsertAtMeasure": {
+  "en": "Insert {0} at this measure…",
+  "zh": "在这一小节插入 {0}…",
+  "ja": "この小節に {0} を挿入…"
+ },
+ "EditCommand": {
+  "en": "Edit {0}…",
+  "zh": "编辑 {0}…",
+  "ja": "{0} を編集…"
+ },
+ "RemoveCommand": {
+  "en": "Remove {0}",
+  "zh": "删除 {0}",
+  "ja": "{0} を削除"
+ },
+ "ShowInCode": {
+  "en": "Show in code",
+  "zh": "在代码中显示",
+  "ja": "コードで表示"
+ },
+ "BranchMark": {
+  "en": "Branch {0}",
+  "zh": "分歧 {0}",
+  "ja": "分岐 {0}"
+ },
+ "JudgeMark": {
+  "en": "Judged",
+  "zh": "判定",
+  "ja": "判定"
+ },
+ "RemoveBranch": {
+  "en": "Remove the branch (keep {0})",
+  "zh": "删除分歧（保留{0}路线）",
+  "ja": "分岐を削除（{0}を残す）"
+ },
+ "LaneEmpty": {
+  "en": "The chart appears here once its difficulty parses.",
+  "zh": "当前难度解析成功后，谱面会显示在这里。",
+  "ja": "難易度を解析できると、ここに譜面が表示されます。"
+ },
+ "LaneMeasure": {
+  "en": "Measure {0}",
+  "zh": "第 {0} 小节",
+  "ja": "{0} 小節目"
+ },
+ "NoteCount": {
+  "en": "{0} notes",
+  "zh": "{0} 个音符",
+  "ja": "音符 {0} 個"
+ },
+ "NoteCountOne": {
+  "en": "{0} note",
+  "zh": "",
+  "ja": ""
+ },
+ "SectionGeneral": {
+  "en": "General",
+  "zh": "常规",
+  "ja": "一般"
+ },
+ "InterfaceLanguage": {
+  "en": "Interface language",
+  "zh": "界面语言",
+  "ja": "表示言語"
+ },
+ "FollowSystem": {
+  "en": "Same as the system",
+  "zh": "跟随系统",
+  "ja": "システムに合わせる"
+ },
+ "MessageLanguage": {
+  "en": "Language of the chart help",
+  "zh": "谱面提示的语言",
+  "ja": "譜面ヘルプの言語"
+ },
+ "MessageLanguageHint": {
+  "en": "Problems, hovers, completions, fixes and the difficulty summary, all from TJAParser.",
+  "zh": "问题、悬停说明、补全、修复与难度摘要，都来自 TJAParser。",
+  "ja": "問題・ホバー・補完・修正・難易度の概要。いずれも TJAParser によるものです。"
+ },
+ "ProjectsFolder": {
+  "en": "Folder for new projects",
+  "zh": "新项目的默认位置",
+  "ja": "新規プロジェクトの保存先"
+ },
+ "SectionEditor": {
+  "en": "Code editor",
+  "zh": "代码编辑器",
+  "ja": "コードエディター"
+ },
+ "FontSize": {
+  "en": "Font size",
+  "zh": "字号",
+  "ja": "フォントサイズ"
+ },
+ "ShowHints": {
+  "en": "Show hints at the ends of lines",
+  "zh": "在行尾显示提示",
+  "ja": "行末にヒントを表示"
+ },
+ "WordWrap": {
+  "en": "Wrap long lines",
+  "zh": "长行自动换行",
+  "ja": "長い行を折り返す"
+ },
+ "SectionTimeline": {
+  "en": "Timeline",
+  "zh": "时间轴",
+  "ja": "タイムライン"
+ },
+ "DefaultGrid": {
+  "en": "Grid when a project opens",
+  "zh": "打开项目时的网格",
+  "ja": "プロジェクトを開いたときのグリッド"
+ },
+ "SectionPlayback": {
+  "en": "Playback",
+  "zh": "播放",
+  "ja": "再生"
+ },
+ "HitVolume": {
+  "en": "Hit sound volume",
+  "zh": "击打音音量",
+  "ja": "打音の音量"
+ },
+ "HitSoundSet": {
+  "en": "Hit sounds",
+  "zh": "击打音色",
+  "ja": "打音の種類"
+ },
+ "PlayHits": {
+  "en": "Play hit sounds",
+  "zh": "播放击打音",
+  "ja": "打音を鳴らす"
+ },
+ "Latency": {
+  "en": "Audio latency adjustment (ms)",
+  "zh": "音频延迟微调（毫秒）",
+  "ja": "オーディオ遅延の調整（ミリ秒）"
+ },
+ "LatencyHint": {
+  "en": "Raise it when notes still reach the judge before you hear them (wireless headphones), lower it when they come after.",
+  "zh": "如果音符仍然先到判定点、声音后到（比如无线耳机），就调大；反过来就调小。",
+  "ja": "音が聞こえる前に音符が判定枠に届くなら（ワイヤレスイヤホンなど）値を上げ、逆なら下げてください。"
+ },
+ "LatencyDevice": {
+  "en": "The output device's own latency, {0} ms by the system, is allowed for already.",
+  "zh": "输出设备自身的延迟（系统报告为 {0} 毫秒）已经自动补偿。",
+  "ja": "出力デバイス自体の遅延（システムの報告では {0} ミリ秒）は自動で補正されています。"
+ },
+ "LatencyDeviceUnknown": {
+  "en": "The system does not say what the output device's latency is here: this is the whole of it.",
+  "zh": "这个系统上读不到输出设备的延迟：这里填的就是全部延迟。",
+  "ja": "このシステムでは出力デバイスの遅延を取得できません。ここに全体の遅延を設定します。"
+ },
+ "PlayLyrics": {
+  "en": "Show the chart's lyrics (LYRICS) when playing",
+  "zh": "游玩时显示谱面的歌词（LYRICS）",
+  "ja": "プレイ中に譜面の歌詞（LYRICS）を表示"
+ },
+ "PlayMovie": {
+  "en": "Play the chart's background movie (BGMOVIE) when playing",
+  "zh": "游玩时播放谱面的背景视频（BGMOVIE）",
+  "ja": "プレイ中に譜面の背景動画（BGMOVIE）を再生"
+ },
+ "PlayStageArt": {
+  "en": "Use the game's play backdrops (SCENEPRESET; downloaded as needed)",
+  "zh": "使用游戏的演奏背景（SCENEPRESET，按需下载）",
+  "ja": "ゲームの演奏背景を使う（SCENEPRESET、必要に応じてダウンロード）"
+ },
+ "StageTitle": {
+  "en": "Play backdrop",
+  "zh": "演奏背景",
+  "ja": "演奏背景"
+ },
+ "StagePreparing": {
+  "en": "Getting the backdrop…",
+  "zh": "正在准备背景…",
+  "ja": "背景を準備しています…"
+ },
+ "StageDownloading": {
+  "en": "Downloaded {0} / {1} MB",
+  "zh": "已下载 {0} / {1} MB",
+  "ja": "{0} / {1} MB をダウンロードしました"
+ },
+ "MovieLaneOpacity": {
+  "en": "Lane opacity over a movie (%)",
+  "zh": "背景视频上轨道的不透明度（%）",
+  "ja": "動画上のレーンの不透明度（%）"
+ },
+ "MediaNotFound": {
+  "en": "“{0}” is not beside the chart.",
+  "zh": "谱面旁边没有“{0}”。",
+  "ja": "譜面と同じ場所に「{0}」がありません。"
+ },
+ "LyricsUnknownFormat": {
+  "en": "“{0}” is not a lyric file that can be shown ({1}).",
+  "zh": "“{0}”不是能显示的歌词文件（{1}）。",
+  "ja": "「{0}」は表示できる歌詞ファイルではありません（{1}）。"
+ },
+ "MovieNeedsFfmpeg": {
+  "en": "The background movie needs ffmpeg: download it in the transcoder or the video export.",
+  "zh": "播放背景视频需要 ffmpeg：可以在转码或导出视频里下载。",
+  "ja": "背景動画の再生には ffmpeg が必要です。変換または動画の書き出しからダウンロードできます。"
+ },
+ "MovieNotHere": {
+  "en": "The background movie is not played in the browser.",
+  "zh": "网页版不播放背景视频。",
+  "ja": "ブラウザー版では背景動画を再生しません。"
+ },
+ "SettingsFile": {
+  "en": "Saved in {0}",
+  "zh": "保存在 {0}",
+  "ja": "保存先：{0}"
+ },
+ "SectionMods": {
+  "en": "Mods",
+  "zh": "Mod",
+  "ja": "Mod"
+ },
+ "ModsHint": {
+  "en": "A mod is a folder with a mod.json in {0}. Switching one on or off takes effect the next time the app starts.",
+  "zh": "每个 Mod 是 {0} 里一个带 mod.json 的文件夹。开关在下次启动应用时生效。",
+  "ja": "Mod は {0} にある、mod.json の入ったフォルダーです。オン／オフの切り替えは次回の起動時に反映されます。"
+ },
+ "NoMods": {
+  "en": "No mods were found.",
+  "zh": "没有找到 Mod。",
+  "ja": "Mod が見つかりません。"
+ },
+ "ModShipped": {
+  "en": "comes with the app",
+  "zh": "随应用提供",
+  "ja": "アプリに付属"
+ },
+ "ModOff": {
+  "en": "switched off",
+  "zh": "已关闭",
+  "ja": "オフ"
+ },
+ "ModFailed": {
+  "en": "Could not be loaded: {0}",
+  "zh": "无法加载：{0}",
+  "ja": "読み込めませんでした：{0}"
+ },
+ "ModNoAssembly": {
+  "en": "its assembly “{0}” is not in the mod's folder",
+  "zh": "Mod 的文件夹里没有它的程序集“{0}”",
+  "ja": "Mod のフォルダーにアセンブリ「{0}」がありません"
+ },
+ "ModNoClass": {
+  "en": "its assembly has no public mod class",
+  "zh": "它的程序集里没有公开的 Mod 类",
+  "ja": "アセンブリに公開の Mod クラスがありません"
+ },
+ "NewBranchHere": {
+  "en": "New branch at this measure…",
+  "zh": "在这一小节新建分歧…",
+  "ja": "この小節に分岐を作成…"
+ },
+ "NewBranchTitle": {
+  "en": "New branch",
+  "zh": "新建分歧",
+  "ja": "分岐を新規作成"
+ },
+ "EditBranchTitle": {
+  "en": "Branch condition",
+  "zh": "分歧条件",
+  "ja": "分岐条件"
+ },
+ "BranchCondition": {
+  "en": "Condition",
+  "zh": "条件",
+  "ja": "条件"
+ },
+ "BranchExpert": {
+  "en": "Expert threshold",
+  "zh": "玄人阈值",
+  "ja": "玄人のしきい値"
+ },
+ "BranchMaster": {
+  "en": "Master threshold",
+  "zh": "达人阈值",
+  "ja": "達人のしきい値"
+ },
+ "BranchRule": {
+  "en": "Judged at the bar line before the branch, on what was played since the last #SECTION (or the chart's start): at or above the Master threshold the Master route is taken, else at or above the Expert threshold the Expert route, else Normal.",
+  "zh": "在分歧前最后一条小节线判定，统计自上一个 #SECTION（或谱面开头）以来的演奏：数值达到达人阈值走达人路线，否则达到玄人阈值走玄人路线，否则走普通路线。",
+  "ja": "分岐の直前の小節線で、直前の #SECTION（または譜面の先頭）からの演奏を判定します。値が達人のしきい値以上なら達人、そうでなく玄人のしきい値以上なら玄人、それ以外は普通ルートです。"
+ },
+ "BranchLess": {
+  "en": "Thresholds are upper limits (l): below the Master threshold goes to Master, else below the Expert threshold to Expert",
+  "zh": "阈值为上界（l）：数值小于达人阈值走达人，否则小于玄人阈值走玄人",
+  "ja": "しきい値を上限にする（l）：達人のしきい値未満で達人、そうでなく玄人のしきい値未満で玄人"
+ },
+ "BranchWritten": {
+  "en": "Written as: {0}",
+  "zh": "写作：{0}",
+  "ja": "書式：{0}"
+ },
+ "BranchNumberNeeded": {
+  "en": "Both thresholds must be numbers.",
+  "zh": "两个阈值都必须是数字。",
+  "ja": "しきい値は両方とも数値で入力してください。"
+ },
+ "BranchInsideBranch": {
+  "en": "That measure is already in a branch.",
+  "zh": "这一小节已经在分歧里。",
+  "ja": "その小節はすでに分岐の中にあります。"
+ },
+ "FirstMeasureAtPlayhead": {
+  "en": "Start the first measure at the playhead ({0})",
+  "zh": "把第一小节放到播放头处（{0}）",
+  "ja": "最初の小節を再生位置に合わせる（{0}）"
+ },
+ "FirstMeasureMoved": {
+  "en": "The first measure now starts at {0}.",
+  "zh": "第一小节现在从 {0} 开始。",
+  "ja": "最初の小節は {0} から始まります。"
+ },
+ "NoMeasureToPlace": {
+  "en": "There is no measure to place yet.",
+  "zh": "还没有可以放置的小节。",
+  "ja": "配置できる小節がまだありません。"
+ },
+ "StartNotMoved": {
+  "en": "The chart did not move with OFFSET; set it in the code.",
+  "zh": "改了 OFFSET 谱面也没有跟着移动；请在代码里设置。",
+  "ja": "OFFSET を変えても譜面が動きませんでした。コードで設定してください。"
+ },
+ "NewBlockTip": {
+  "en": "New difficulty…",
+  "zh": "新建难度…",
+  "ja": "新しい難易度…"
+ },
+ "NewBlockTitle": {
+  "en": "New difficulty",
+  "zh": "新建难度",
+  "ja": "新しい難易度"
+ },
+ "NewBlockCourse": {
+  "en": "Difficulty",
+  "zh": "难度",
+  "ja": "難易度"
+ },
+ "NewBlockLevel": {
+  "en": "Level (★)",
+  "zh": "星级（★）",
+  "ja": "レベル（★）"
+ },
+ "NewBlockSource": {
+  "en": "Start from",
+  "zh": "创建来源",
+  "ja": "作成元"
+ },
+ "InheritNothing": {
+  "en": "Nothing",
+  "zh": "不继承",
+  "ja": "引き継がない"
+ },
+ "InheritNothingHint": {
+  "en": "The new difficulty starts as four empty measures.",
+  "zh": "新难度从四个空小节开始。",
+  "ja": "新しい難易度は空の 4 小節から始まります。"
+ },
+ "InheritTempo": {
+  "en": "Tempo and measures (#BPMCHANGE, #MEASURE, #DELAY)",
+  "zh": "速度与小节（#BPMCHANGE、#MEASURE、#DELAY）",
+  "ja": "テンポと小節（#BPMCHANGE、#MEASURE、#DELAY）"
+ },
+ "InheritBranches": {
+  "en": "Branches (#BRANCHSTART … #BRANCHEND, every route)",
+  "zh": "分歧（#BRANCHSTART … #BRANCHEND，含各路线）",
+  "ja": "分岐（#BRANCHSTART … #BRANCHEND、全ルート）"
+ },
+ "InheritGogo": {
+  "en": "Go-go time (#GOGOSTART, #GOGOEND)",
+  "zh": "Go-go time（#GOGOSTART、#GOGOEND）",
+  "ja": "ゴーゴータイム（#GOGOSTART、#GOGOEND）"
+ },
+ "InheritHint": {
+  "en": "The measures of {0} are written empty, with what is ticked where it stands there. Notes are not copied; without the branches, only its normal route is.",
+  "zh": "按 {0} 的小节写成空小节，勾选的指令留在原来的位置。不复制音符；不继承分歧时只取它的普通路线。",
+  "ja": "{0} の小節を空のまま書き、チェックした命令を同じ位置に残します。音符はコピーしません。分岐を引き継がない場合は普通ルートだけを使います。"
+ },
+ "CourseExists": {
+  "en": "The chart already has {0}.",
+  "zh": "谱面里已经有 {0} 了。",
+  "ja": "この譜面には {0} がすでにあります。"
+ },
+ "NoCourseLeft": {
+  "en": "The chart already has every difficulty.",
+  "zh": "谱面里五个难度都已经有了。",
+  "ja": "この譜面にはすべての難易度があります。"
+ },
+ "BlockAdded": {
+  "en": "Added {0}.",
+  "zh": "已添加 {0}。",
+  "ja": "{0} を追加しました。"
+ },
+ "BlockImportInvalid": {
+  "en": "The imported chart could not be added as {0}.",
+  "zh": "导入的谱面无法添加为 {0} 难度。",
+  "ja": "{0} として譜面を追加できませんでした。"
+ },
+ "BlockNotCarried": {
+  "en": "{0} would not read back as the difficulty it starts from; write it in the code.",
+  "zh": "{0} 写出来之后与所继承的难度对不上；请在代码里写。",
+  "ja": "{0} は、書き出すと引き継ぎ元と一致しません。コードで書いてください。"
+ },
+ "BranchChangesChart": {
+  "en": "A branch here would change what is played (a drumroll may cross the measure's ends); write it in the code.",
+  "zh": "在这里建分歧会改变演奏内容（可能有连打跨过这一小节的两端）；请在代码里写。",
+  "ja": "ここに分岐を作ると演奏内容が変わります（連打が小節の端をまたいでいる可能性があります）。コードで書いてください。"
+ },
+ "BranchBigNotes": {
+  "en": "Count big notes only",
+  "zh": "只算大音符",
+  "ja": "大音符のみ数える"
+ },
+ "BranchBigRolls": {
+  "en": "Count big drumrolls only",
+  "zh": "只算大连打",
+  "ja": "大連打のみ数える"
+ },
+ "BranchKusudama": {
+  "en": "Count kusudama only",
+  "zh": "只算彩球",
+  "ja": "くすだまのみ数える"
+ },
+ "BranchKind_p": {
+  "en": "Accuracy",
+  "zh": "精度",
+  "ja": "精度"
+ },
+ "BranchKindInfo_p": {
+  "en": "The accuracy of the notes played, in percent (0–100).",
+  "zh": "已演奏音符的精度，百分比（0–100）。",
+  "ja": "演奏した音符の精度（0〜100 %）。"
+ },
+ "BranchKind_pp": {
+  "en": "Share of GOOD",
+  "zh": "良的百分比",
+  "ja": "良の割合"
+ },
+ "BranchKindInfo_pp": {
+  "en": "How many of the notes played were GOOD (良), in percent (0–100).",
+  "zh": "已演奏音符中「良」所占的百分比（0–100）。",
+  "ja": "演奏した音符のうち「良」の割合（0〜100 %）。"
+ },
+ "BranchKind_jp": {
+  "en": "Number of GOOD",
+  "zh": "良的个数",
+  "ja": "良の数"
+ },
+ "BranchKindInfo_jp": {
+  "en": "The number of GOOD (良) judgements.",
+  "zh": "「良」判定的个数。",
+  "ja": "「良」判定の数。"
+ },
+ "BranchKind_d": {
+  "en": "Number of GOOD on big notes",
+  "zh": "大音符良的个数",
+  "ja": "大音符の良の数"
+ },
+ "BranchKindInfo_d": {
+  "en": "As jp, but big notes are always the only ones counted.",
+  "zh": "同 jp，但总是只算大音符。",
+  "ja": "jp と同じですが、常に大音符のみ数えます。"
+ },
+ "BranchKind_jg": {
+  "en": "Number of OK",
+  "zh": "可的个数",
+  "ja": "可の数"
+ },
+ "BranchKindInfo_jg": {
+  "en": "The number of OK (可) judgements.",
+  "zh": "「可」判定的个数。",
+  "ja": "「可」判定の数。"
+ },
+ "BranchKind_jb": {
+  "en": "Number of BAD",
+  "zh": "不可的个数",
+  "ja": "不可の数"
+ },
+ "BranchKindInfo_jb": {
+  "en": "The number of BAD (不可) judgements.",
+  "zh": "「不可」判定的个数。",
+  "ja": "「不可」判定の数。"
+ },
+ "BranchKind_r": {
+  "en": "Drumroll hits",
+  "zh": "连打打数",
+  "ja": "連打数"
+ },
+ "BranchKindInfo_r": {
+  "en": "The number of hits on drumrolls. Judged once a drumroll in the last measure before the branch has ended.",
+  "zh": "连打的打数。分歧前最后一小节里的连打结束后才判定。",
+  "ja": "連打を叩いた数。分岐直前の小節にある連打が終わってから判定します。"
+ },
+ "BranchKind_rb": {
+  "en": "Balloon hits",
+  "zh": "气球打数",
+  "ja": "風船の打数"
+ },
+ "BranchKindInfo_rb": {
+  "en": "The number of hits on balloons. Judged once a balloon in the last measure before the branch has ended.",
+  "zh": "气球的打数。分歧前最后一小节里的气球结束后才判定。",
+  "ja": "風船を叩いた数。分岐直前の小節にある風船が終わってから判定します。"
+ },
+ "BranchKind_s": {
+  "en": "Score",
+  "zh": "分数",
+  "ja": "スコア"
+ },
+ "BranchKindInfo_s": {
+  "en": "The score.",
+  "zh": "分数。",
+  "ja": "スコア。"
+ },
+ "ExportVideoTip": {
+  "en": "Export a preview video of the chart, played by auto play as in the game",
+  "zh": "导出谱面的预览视频（自动演奏，画面与游戏相同）",
+  "ja": "譜面のプレビュー動画を書き出す（ゲームと同じ画面でオートプレイ）"
+ },
+ "VideoTitle": {
+  "en": "Export preview video",
+  "zh": "导出预览视频",
+  "ja": "プレビュー動画を書き出す"
+ },
+ "VideoResolution": {
+  "en": "Resolution",
+  "zh": "分辨率",
+  "ja": "解像度"
+ },
+ "VideoCustom": {
+  "en": "Custom",
+  "zh": "自定义",
+  "ja": "カスタム"
+ },
+ "VideoWidth": {
+  "en": "Width",
+  "zh": "宽",
+  "ja": "幅"
+ },
+ "VideoHeight": {
+  "en": "Height",
+  "zh": "高",
+  "ja": "高さ"
+ },
+ "VideoFps": {
+  "en": "Frame rate (fps)",
+  "zh": "帧率（fps）",
+  "ja": "フレームレート（fps）"
+ },
+ "VideoRange": {
+  "en": "Start",
+  "zh": "开始位置",
+  "ja": "開始位置"
+ },
+ "VideoFromStart": {
+  "en": "From the beginning",
+  "zh": "从开头",
+  "ja": "最初から"
+ },
+ "VideoFromPlayhead": {
+  "en": "From the playhead",
+  "zh": "从当前位置",
+  "ja": "再生位置から"
+ },
+ "VideoEncoding": {
+  "en": "Encoding",
+  "zh": "编码",
+  "ja": "エンコード"
+ },
+ "VideoEncodingDefault": {
+  "en": "{0} (default)",
+  "zh": "{0}（默认）",
+  "ja": "{0}（既定）"
+ },
+ "VideoEncodingFast": {
+  "en": "{0} (faster, larger file)",
+  "zh": "{0}（更快，文件更大）",
+  "ja": "{0}（速い・ファイルが大きい）"
+ },
+ "VideoEncodingSlow": {
+  "en": "{0} (slower, smaller file)",
+  "zh": "{0}（更慢，文件更小）",
+  "ja": "{0}（遅い・ファイルが小さい）"
+ },
+ "VideoEncodingNone": {
+  "en": "None: uncompressed MOV (fastest, very large file)",
+  "zh": "不编码：无压缩 MOV（最快，文件非常大）",
+  "ja": "エンコードしない：非圧縮 MOV（最速・ファイルが非常に大きい）"
+ },
+ "VideoRawSize": {
+  "en": "Uncompressed, this is about {0} GB a minute.",
+  "zh": "不压缩时每分钟约 {0} GB。",
+  "ja": "非圧縮では 1 分あたり約 {0} GB になります。"
+ },
+ "VideoRawFileType": {
+  "en": "QuickTime video (uncompressed)",
+  "zh": "QuickTime 视频（无压缩）",
+  "ja": "QuickTime 動画（非圧縮）"
+ },
+ "VideoHitSounds": {
+  "en": "Hit sounds in the video",
+  "zh": "视频里包含击打音",
+  "ja": "動画に打音を入れる"
+ },
+ "VideoWorkers": {
+  "en": "Parallel drawing",
+  "zh": "并行画帧",
+  "ja": "並列描画"
+ },
+ "VideoWorkersAuto": {
+  "en": "Automatic ({0})",
+  "zh": "自动（{0}）",
+  "ja": "自動（{0}）"
+ },
+ "VideoWorkersOne": {
+  "en": "1 (not parallel)",
+  "zh": "1（不并行）",
+  "ja": "1（並列なし）"
+ },
+ "VideoWorkersTip": {
+  "en": "How many copies of the app draw the frames at once, while this one encodes them. Each uses memory (about 260 MB at 1080p); Automatic leaves two cores free and uses at most 4.",
+  "zh": "同时画帧的应用副本数量，本应用负责编码。每个都占内存（1080p 约 260 MB）；自动会留出两个核心，最多用 4 个。",
+  "ja": "フレームを同時に描くアプリの複製の数（このアプリはエンコードを担当）。それぞれメモリを使います（1080p で約 260 MB）。自動はコアを 2 つ残し、最大 4 つ使います。"
+ },
+ "VideoHint": {
+  "en": "The play scene with auto play, as long as the play: from {0} s to two seconds after the last note. Size other than 16:9 is filled with black.",
+  "zh": "内容是自动演奏的游玩场景，时长与游玩相同：从 {0} 秒到最后一个音符后 2 秒。非 16:9 的画面用黑色补边。",
+  "ja": "内容はオートプレイのプレイ画面で、長さはプレイと同じです（{0} 秒から最後の音符の 2 秒後まで）。16:9 以外は黒で埋めます。"
+ },
+ "VideoOutput": {
+  "en": "Save to",
+  "zh": "保存到",
+  "ja": "保存先"
+ },
+ "VideoFfmpeg": {
+  "en": "ffmpeg",
+  "zh": "ffmpeg",
+  "ja": "ffmpeg"
+ },
+ "VideoFfmpegPlaceholder": {
+  "en": "Path of ffmpeg",
+  "zh": "ffmpeg 的路径",
+  "ja": "ffmpeg のパス"
+ },
+ "VideoNoFfmpeg": {
+  "en": "ffmpeg was not found. Install it (https://ffmpeg.org) or choose the program.",
+  "zh": "找不到 ffmpeg。请安装（https://ffmpeg.org）或选择程序所在位置。",
+  "ja": "ffmpeg が見つかりません。インストールする（https://ffmpeg.org）か、プログラムを選んでください。"
+ },
+ "VideoNeedOutput": {
+  "en": "Choose where to save the video",
+  "zh": "请选择视频的保存位置",
+  "ja": "動画の保存先を選んでください"
+ },
+ "VideoExport": {
+  "en": "Export",
+  "zh": "导出",
+  "ja": "書き出す"
+ },
+ "VideoFileType": {
+  "en": "MP4 video",
+  "zh": "MP4 视频",
+  "ja": "MP4 動画"
+ },
+ "VideoRendering": {
+  "en": "Frame {0} / {1}",
+  "zh": "第 {0} / {1} 帧",
+  "ja": "フレーム {0} / {1}"
+ },
+ "VideoPreparing": {
+  "en": "Preparing the sound…",
+  "zh": "正在准备音频…",
+  "ja": "音声を準備しています…"
+ },
+ "VideoDone": {
+  "en": "Video exported: {0}",
+  "zh": "视频已导出：{0}",
+  "ja": "動画を書き出しました：{0}"
+ },
+ "VideoCancelled": {
+  "en": "Video export cancelled",
+  "zh": "已取消导出视频",
+  "ja": "動画の書き出しを中止しました"
+ },
+ "VideoFailed": {
+  "en": "The video could not be exported: {0}",
+  "zh": "视频导出失败：{0}",
+  "ja": "動画を書き出せませんでした：{0}"
+ },
+ "VideoNoAudioYet": {
+  "en": "The song is still loading",
+  "zh": "歌曲还在载入",
+  "ja": "曲を読み込み中です"
+ },
+ "Back": {
+  "en": "Back",
+  "zh": "返回",
+  "ja": "戻る"
+ },
+ "TranscodeTitle": {
+  "en": "Convert",
+  "zh": "转换音视频",
+  "ja": "変換"
+ },
+ "TranscodeTip": {
+  "en": "Convert audio and video files with ffmpeg",
+  "zh": "用 ffmpeg 转换音频和视频文件",
+  "ja": "ffmpeg で音声・動画ファイルを変換する"
+ },
+ "ConvertSongTip": {
+  "en": "Convert the song (to OGG, for example) and use the result as the chart's song",
+  "zh": "转换歌曲（例如转为 OGG），并把转换结果设为谱面的歌曲",
+  "ja": "曲を変換し（OGG など）、変換したファイルを譜面の曲にする"
+ },
+ "SongChanged": {
+  "en": "The chart's song is now {0}",
+  "zh": "谱面的歌曲已改为 {0}",
+  "ja": "譜面の曲を {0} に変更しました"
+ },
+ "TranscodeFiles": {
+  "en": "Files",
+  "zh": "文件",
+  "ja": "ファイル"
+ },
+ "TranscodeAdd": {
+  "en": "Add…",
+  "zh": "添加…",
+  "ja": "追加…"
+ },
+ "TranscodeAddTitle": {
+  "en": "Add files to convert",
+  "zh": "添加要转换的文件",
+  "ja": "変換するファイルを追加"
+ },
+ "TranscodeClear": {
+  "en": "Clear",
+  "zh": "清空",
+  "ja": "クリア"
+ },
+ "TranscodeRemove": {
+  "en": "Remove from the list",
+  "zh": "从列表中移除",
+  "ja": "リストから外す"
+ },
+ "TranscodeEmpty": {
+  "en": "No files yet",
+  "zh": "还没有文件",
+  "ja": "ファイルがありません"
+ },
+ "TranscodeEmptyHint": {
+  "en": "Drop audio or video files here, or click Add.",
+  "zh": "把音频或视频文件拖到这里，或点击“添加”。",
+  "ja": "音声・動画ファイルをここにドロップするか、「追加」を押してください。"
+ },
+ "TranscodeReading": {
+  "en": "Reading…",
+  "zh": "正在读取…",
+  "ja": "読み込み中…"
+ },
+ "TranscodeWaiting": {
+  "en": "Waiting",
+  "zh": "等待中",
+  "ja": "待機中"
+ },
+ "TranscodeRunning": {
+  "en": "Converting… {0}%",
+  "zh": "正在转换… {0}%",
+  "ja": "変換中… {0}%"
+ },
+ "TranscodeRunningN": {
+  "en": "Converting {0} of {1}…",
+  "zh": "正在转换第 {0} / {1} 个…",
+  "ja": "{1} 件中 {0} 件目を変換中…"
+ },
+ "TranscodeDoneAs": {
+  "en": "Done: {0}",
+  "zh": "完成：{0}",
+  "ja": "完了：{0}"
+ },
+ "TranscodeCancelledOne": {
+  "en": "Not converted",
+  "zh": "未转换",
+  "ja": "変換しませんでした"
+ },
+ "TranscodeTrimmed": {
+  "en": "Part: {0} – {1}",
+  "zh": "截取：{0} – {1}",
+  "ja": "範囲：{0} – {1}"
+ },
+ "TranscodeNothingInside": {
+  "en": "There is no audio or video in this file",
+  "zh": "这个文件里没有音频或视频",
+  "ja": "このファイルには音声も動画もありません"
+ },
+ "TranscodeTracks": {
+  "en": "{0} audio tracks",
+  "zh": "{0} 条音轨",
+  "ja": "音声トラック {0} 本"
+ },
+ "TranscodeUndecodable": {
+  "en": "{0} cannot be decoded",
+  "zh": "{0} 无法解码",
+  "ja": "{0} はデコードできません"
+ },
+ "TranscodeCannotDecode": {
+  "en": "cannot be decoded",
+  "zh": "无法解码",
+  "ja": "デコード不可"
+ },
+ "TranscodeFormat": {
+  "en": "Convert to",
+  "zh": "转换为",
+  "ja": "変換先の形式"
+ },
+ "TranscodeVideoFormat": {
+  "en": "{0} — video",
+  "zh": "{0}（视频）",
+  "ja": "{0}（動画）"
+ },
+ "TranscodeRange": {
+  "en": "Part to convert (drag the red ends; click to move where listening starts)",
+  "zh": "转换范围（拖动红色边界调整，点击波形设置试听位置）",
+  "ja": "変換する範囲（赤い端をドラッグ、クリックで試聴位置を移動）"
+ },
+ "PreviewPlayTip": {
+  "en": "Listen to the part to convert",
+  "zh": "试听要转换的部分",
+  "ja": "変換する範囲を試聴する"
+ },
+ "PreviewLoading": {
+  "en": "Loading the waveform…",
+  "zh": "正在读取波形…",
+  "ja": "波形を読み込み中…"
+ },
+ "TrimStartHere": {
+  "en": "Start here",
+  "zh": "设为开始",
+  "ja": "ここを開始に"
+ },
+ "TrimEndHere": {
+  "en": "End here",
+  "zh": "设为结束",
+  "ja": "ここを終了に"
+ },
+ "TrimWhole": {
+  "en": "Whole file",
+  "zh": "整个文件",
+  "ja": "ファイル全体"
+ },
+ "TranscodeAudio": {
+  "en": "Audio",
+  "zh": "音频",
+  "ja": "音声"
+ },
+ "TranscodeVideo": {
+  "en": "Video",
+  "zh": "视频",
+  "ja": "動画"
+ },
+ "TranscodeTrack": {
+  "en": "Track",
+  "zh": "音轨",
+  "ja": "トラック"
+ },
+ "TranscodeEncoder": {
+  "en": "Encoder",
+  "zh": "编码器",
+  "ja": "エンコーダー"
+ },
+ "CodecAuto": {
+  "en": "Automatic (copy when possible)",
+  "zh": "自动（能直接复制就复制）",
+  "ja": "自動（可能ならコピー）"
+ },
+ "CodecCopy": {
+  "en": "Copy (do not re-encode)",
+  "zh": "直接复制（不重新编码）",
+  "ja": "コピー（再エンコードしない）"
+ },
+ "TranscodeRateMode": {
+  "en": "Bitrate mode",
+  "zh": "码率模式",
+  "ja": "ビットレートモード"
+ },
+ "TranscodeVbr": {
+  "en": "Variable (VBR)",
+  "zh": "可变码率（VBR）",
+  "ja": "可変（VBR）"
+ },
+ "TranscodeCbr": {
+  "en": "Constant (CBR)",
+  "zh": "固定码率（CBR）",
+  "ja": "固定（CBR）"
+ },
+ "TranscodeBitrate": {
+  "en": "Bitrate",
+  "zh": "码率",
+  "ja": "ビットレート"
+ },
+ "TranscodeQuality": {
+  "en": "Quality",
+  "zh": "质量",
+  "ja": "品質"
+ },
+ "TranscodeFlacLevel": {
+  "en": "Compression level",
+  "zh": "压缩等级",
+  "ja": "圧縮レベル"
+ },
+ "FlacFastest": {
+  "en": "{0} (fastest)",
+  "zh": "{0}（最快）",
+  "ja": "{0}（最速）"
+ },
+ "FlacSmallest": {
+  "en": "{0} (smallest)",
+  "zh": "{0}（最小体积）",
+  "ja": "{0}（最小サイズ）"
+ },
+ "ChoiceDefault": {
+  "en": "{0} (default)",
+  "zh": "{0}（默认）",
+  "ja": "{0}（既定）"
+ },
+ "TranscodeDepth": {
+  "en": "Bit depth",
+  "zh": "位深",
+  "ja": "ビット深度"
+ },
+ "PcmFloat": {
+  "en": "32 bit float",
+  "zh": "32 bit 浮点",
+  "ja": "32 bit 浮動小数点"
+ },
+ "TranscodeSampleRate": {
+  "en": "Sample rate",
+  "zh": "采样率",
+  "ja": "サンプリングレート"
+ },
+ "TranscodeChannels": {
+  "en": "Channels",
+  "zh": "声道",
+  "ja": "チャンネル"
+ },
+ "KeepAsIs": {
+  "en": "Keep as is",
+  "zh": "保持原样",
+  "ja": "そのまま"
+ },
+ "Mono": {
+  "en": "Mono",
+  "zh": "单声道",
+  "ja": "モノラル"
+ },
+ "Stereo": {
+  "en": "Stereo",
+  "zh": "立体声",
+  "ja": "ステレオ"
+ },
+ "ChannelsN": {
+  "en": "{0} channels",
+  "zh": "{0} 声道",
+  "ja": "{0} チャンネル"
+ },
+ "TranscodeCrf": {
+  "en": "Quality (CRF, lower is better)",
+  "zh": "画质（CRF，越小越好）",
+  "ja": "画質（CRF、小さいほど高画質）"
+ },
+ "TranscodePreset": {
+  "en": "Encoding speed",
+  "zh": "编码速度",
+  "ja": "エンコード速度"
+ },
+ "TranscodeMore": {
+  "en": "More",
+  "zh": "更多选项",
+  "ja": "詳細設定"
+ },
+ "TranscodeVolume": {
+  "en": "Volume (dB)",
+  "zh": "音量（dB）",
+  "ja": "音量（dB）"
+ },
+ "TranscodeFadeIn": {
+  "en": "Fade in (s)",
+  "zh": "淡入（秒）",
+  "ja": "フェードイン（秒）"
+ },
+ "TranscodeFadeOut": {
+  "en": "Fade out (s)",
+  "zh": "淡出（秒）",
+  "ja": "フェードアウト（秒）"
+ },
+ "TranscodeNormalize": {
+  "en": "Normalize loudness (EBU R128, −16 LUFS)",
+  "zh": "响度标准化（EBU R128，−16 LUFS）",
+  "ja": "ラウドネスを正規化（EBU R128、−16 LUFS）"
+ },
+ "TranscodeKeepMetadata": {
+  "en": "Keep the metadata (title, artist, …)",
+  "zh": "保留元数据（标题、艺术家等）",
+  "ja": "メタデータを残す（タイトル、アーティストなど）"
+ },
+ "TranscodeCopyNote": {
+  "en": "A track is copied as it is only when nothing above changes it.",
+  "zh": "只有在以上选项都不改变音轨时，才会直接复制。",
+  "ja": "上の設定で何も変えないときだけ、トラックをそのままコピーします。"
+ },
+ "TranscodeExtra": {
+  "en": "More ffmpeg arguments",
+  "zh": "其他 ffmpeg 参数",
+  "ja": "追加の ffmpeg 引数"
+ },
+ "TranscodeCommand": {
+  "en": "The command for the selected file",
+  "zh": "所选文件将执行的命令",
+  "ja": "選択中のファイルで実行するコマンド"
+ },
+ "TranscodeOutput": {
+  "en": "Save to",
+  "zh": "保存到",
+  "ja": "保存先"
+ },
+ "TranscodeSameFolder": {
+  "en": "Next to each file",
+  "zh": "与原文件相同的文件夹",
+  "ja": "元のファイルと同じフォルダー"
+ },
+ "TranscodeSameFolderButton": {
+  "en": "Next to each file",
+  "zh": "与原文件相同",
+  "ja": "元と同じ"
+ },
+ "TranscodeStart": {
+  "en": "Convert",
+  "zh": "开始转换",
+  "ja": "変換開始"
+ },
+ "TranscodeFinished": {
+  "en": "Converted {0} file(s)",
+  "zh": "已转换 {0} 个文件",
+  "ja": "{0} 件を変換しました"
+ },
+ "TranscodeFinishedFailed": {
+  "en": "Converted {0}, {1} failed",
+  "zh": "已转换 {0} 个，{1} 个失败",
+  "ja": "{0} 件を変換、{1} 件失敗"
+ },
+ "TranscodeStopped": {
+  "en": "Stopped after {0} file(s)",
+  "zh": "已停止（完成 {0} 个）",
+  "ja": "中止しました（{0} 件完了）"
+ },
+ "TranscodeOverwriteTitle": {
+  "en": "Replace the file?",
+  "zh": "要覆盖文件吗？",
+  "ja": "ファイルを置き換えますか？"
+ },
+ "TranscodeOverwrite": {
+  "en": "{0} is already there. Replace it?",
+  "zh": "{0} 已存在。要覆盖吗？",
+  "ja": "{0} はすでにあります。置き換えますか？"
+ },
+ "TranscodeOverwriteYes": {
+  "en": "Replace",
+  "zh": "覆盖",
+  "ja": "置き換える"
+ },
+ "PlanExtract": {
+  "en": "the audio is taken out of the video",
+  "zh": "从视频中提取音轨",
+  "ja": "動画から音声を取り出します"
+ },
+ "PlanNoPicture": {
+  "en": "the file has no picture: an audio format may suit it better",
+  "zh": "源文件没有画面，建议选择音频格式",
+  "ja": "画像がないファイルです。音声形式のほうが適しています"
+ },
+ "PlanNoAudio": {
+  "en": "the file has no audio",
+  "zh": "源文件没有音轨",
+  "ja": "音声トラックがありません"
+ },
+ "PlanNoUsableAudio": {
+  "en": "none of its audio tracks can be decoded",
+  "zh": "源文件的音轨都无法解码",
+  "ja": "デコードできる音声トラックがありません"
+ },
+ "PlanAudioCopy": {
+  "en": "audio copied as it is (lossless and fast)",
+  "zh": "音轨直接复制（无损且很快）",
+  "ja": "音声をそのままコピー（無劣化・高速）"
+ },
+ "PlanAudioEncode": {
+  "en": "audio encoded as {0}",
+  "zh": "音频重新编码为 {0}",
+  "ja": "音声を {0} でエンコード"
+ },
+ "PlanVideoCopy": {
+  "en": "picture copied as it is",
+  "zh": "画面直接复制",
+  "ja": "映像をそのままコピー"
+ },
+ "PlanVideoEncode": {
+  "en": "picture encoded as {0}",
+  "zh": "画面重新编码为 {0}",
+  "ja": "映像を {0} でエンコード"
+ },
+ "PlanSeparator": {
+  "en": "; ",
+  "zh": "，",
+  "ja": "、"
+ },
+ "FfmpegNeededTitle": {
+  "en": "ffmpeg is needed",
+  "zh": "需要 ffmpeg",
+  "ja": "ffmpeg が必要です"
+ },
+ "FfmpegNeeded": {
+  "en": "Converting files and exporting videos is done by ffmpeg. OurTaikoEdit can download its own copy (only what it needs, once; it is kept in the app's data folder), or use one you already have.",
+  "zh": "转换文件和导出视频都由 ffmpeg 完成。OurTaikoEdit 可以下载一份自己的 ffmpeg（只含需要的功能，只需下载一次，保存在应用的数据文件夹里），也可以使用你已有的 ffmpeg。",
+  "ja": "ファイルの変換と動画の書き出しは ffmpeg が行います。OurTaikoEdit 専用の ffmpeg（必要な機能だけ、一度だけ、アプリのデータフォルダーに保存）をダウンロードするか、お持ちの ffmpeg を使えます。"
+ },
+ "FfmpegNoPackage": {
+  "en": "There is no download for this platform: install ffmpeg (https://ffmpeg.org) and choose it.",
+  "zh": "这个平台没有可下载的版本：请安装 ffmpeg（https://ffmpeg.org）后选择它。",
+  "ja": "このプラットフォーム用のダウンロードはありません。ffmpeg（https://ffmpeg.org）をインストールして選んでください。"
+ },
+ "FfmpegLicense": {
+  "en": "The downloaded ffmpeg is free software under the GPL; its licence and where to get its source are in its folder.",
+  "zh": "下载的 ffmpeg 是 GPL 许可的自由软件，许可证和源码下载位置都在它所在的文件夹里。",
+  "ja": "ダウンロードする ffmpeg は GPL の自由ソフトウェアです。ライセンスとソースの入手先はそのフォルダーにあります。"
+ },
+ "FfmpegDownload": {
+  "en": "Download ffmpeg ({0})",
+  "zh": "下载 ffmpeg（{0}）",
+  "ja": "ffmpeg をダウンロード（{0}）"
+ },
+ "FfmpegDownloadShort": {
+  "en": "Download ffmpeg",
+  "zh": "下载 ffmpeg",
+  "ja": "ffmpeg をダウンロード"
+ },
+ "FfmpegChecking": {
+  "en": "Checking…",
+  "zh": "正在检查…",
+  "ja": "確認中…"
+ },
+ "FfmpegDownloading": {
+  "en": "Downloading {0} of {1}…",
+  "zh": "正在下载 {0} / {1}…",
+  "ja": "ダウンロード中 {0} / {1}…"
+ },
+ "FfmpegDownloadFailed": {
+  "en": "ffmpeg could not be downloaded: {0}",
+  "zh": "ffmpeg 下载失败：{0}",
+  "ja": "ffmpeg をダウンロードできませんでした：{0}"
+ },
+ "FfmpegManifestFailed": {
+  "en": "Could not check for ffmpeg: {0}",
+  "zh": "无法检查 ffmpeg：{0}",
+  "ja": "ffmpeg を確認できませんでした：{0}"
+ },
+ "FfmpegUpdate": {
+  "en": "ffmpeg {0} is available ({1})",
+  "zh": "有新的 ffmpeg {0}（{1}）",
+  "ja": "ffmpeg {0} があります（{1}）"
+ },
+ "FfmpegChoose": {
+  "en": "Use another ffmpeg…",
+  "zh": "使用其他 ffmpeg…",
+  "ja": "別の ffmpeg を使う…"
+ },
+ "FfmpegUseDownloaded": {
+  "en": "Use the downloaded ffmpeg (or the system's)",
+  "zh": "使用下载的 ffmpeg（或系统中的）",
+  "ja": "ダウンロードした ffmpeg（またはシステムのもの）を使う"
+ },
+ "FfmpegManage": {
+  "en": "ffmpeg",
+  "zh": "ffmpeg",
+  "ja": "ffmpeg"
+ },
+ "FfmpegRemoveTitle": {
+  "en": "Delete the downloaded ffmpeg",
+  "zh": "删除下载的 ffmpeg",
+  "ja": "ダウンロードした ffmpeg を削除"
+ },
+ "FfmpegRemoveMessage": {
+  "en": "The ffmpeg downloaded by OurTaikoEdit is deleted from its data folder. It can be downloaded again.",
+  "zh": "将从数据文件夹中删除 OurTaikoEdit 下载的 ffmpeg，之后可以重新下载。",
+  "ja": "OurTaikoEdit がダウンロードした ffmpeg をデータフォルダーから削除します。あとで再ダウンロードできます。"
+ },
+ "FfmpegMissing": {
+  "en": "No ffmpeg",
+  "zh": "没有 ffmpeg",
+  "ja": "ffmpeg がありません"
+ },
+ "FfmpegDownloaded": {
+  "en": "ffmpeg {0} (downloaded)",
+  "zh": "ffmpeg {0}（已下载）",
+  "ja": "ffmpeg {0}（ダウンロード済み）"
+ },
+ "FfmpegChosen": {
+  "en": "ffmpeg: {0}",
+  "zh": "ffmpeg：{0}",
+  "ja": "ffmpeg：{0}"
+ },
+ "FfmpegSystem": {
+  "en": "ffmpeg: {0} (installed on the system)",
+  "zh": "ffmpeg：{0}（系统中安装的）",
+  "ja": "ffmpeg：{0}（システムにインストール済み）"
+ },
+ "FfprobeMissing": {
+  "en": "ffprobe was not found next to ffmpeg",
+  "zh": "在 ffmpeg 旁边找不到 ffprobe",
+  "ja": "ffmpeg と同じ場所に ffprobe がありません"
+ },
+ "VideoNoFfmpegDownload": {
+  "en": "ffmpeg was not found. Download OurTaikoEdit's, or choose one.",
+  "zh": "找不到 ffmpeg。可以下载 OurTaikoEdit 提供的，或选择已有的。",
+  "ja": "ffmpeg が見つかりません。OurTaikoEdit 用のものをダウンロードするか、選んでください。"
+ },
+ "ImportZip": {
+  "en": "Import .zip…",
+  "zh": "导入 .zip…",
+  "ja": "zip を読み込む…"
+ },
+ "ImportZipTip": {
+  "en": "A project downloaded before (or any zip of a project folder)",
+  "zh": "导入之前下载的项目（或任何项目文件夹的 zip）",
+  "ja": "以前ダウンロードしたプロジェクト（またはプロジェクトフォルダーの zip）"
+ },
+ "ImportZipTitle": {
+  "en": "Import a project",
+  "zh": "导入项目",
+  "ja": "プロジェクトを読み込む"
+ },
+ "ZipFilter": {
+  "en": "Zip archive",
+  "zh": "Zip 压缩包",
+  "ja": "Zip アーカイブ"
+ },
+ "ExportZip": {
+  "en": "Download",
+  "zh": "下载",
+  "ja": "ダウンロード"
+ },
+ "ExportZipTip": {
+  "en": "Download the project as a zip: in a browser it is kept only in this browser",
+  "zh": "把项目下载为 zip：在浏览器里，项目只保存在这个浏览器中",
+  "ja": "プロジェクトを zip でダウンロード：ブラウザーではこのブラウザーにだけ保存されています"
+ },
+ "ExportZipFailed": {
+  "en": "The project could not be downloaded",
+  "zh": "项目下载失败",
+  "ja": "プロジェクトをダウンロードできませんでした"
+ },
+ "FfmpegBuiltIn": {
+  "en": "ffmpeg.wasm (in the browser; files never leave this computer)",
+  "zh": "ffmpeg.wasm（在浏览器里运行，文件不会离开这台电脑）",
+  "ja": "ffmpeg.wasm（ブラウザー内で動作、ファイルはこのコンピューターから出ません）"
+ }
+}
