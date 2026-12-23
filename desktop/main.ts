@@ -308,7 +308,9 @@ app.on('will-quit', (event) => {
   // What is being written is finished first.
   event.preventDefault()
   ending = true
-  void data.settled().finally(() => app.quit())
+  // In a turn of its own: Electron passes over a quit asked for while it is still calling this one
+  // off, which it is when there was nothing to wait for, and the app would stay without a window.
+  void data.settled().finally(() => setImmediate(() => app.quit()))
 })
 
 async function start(): Promise<void> {

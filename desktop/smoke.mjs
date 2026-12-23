@@ -178,8 +178,17 @@ try {
   await page.until(`document.querySelector('.monaco-editor .view-lines')?.innerText.includes('2222') && document.body.innerText.includes('Other')`, 'the chart of the command line')
   check('starts again with a chart on the command line')
   await page.picture('again')
+
+  // Told to end from outside while nothing is being written (Windows only ever ends it by force).
+  if (process.platform !== 'win32') {
+    await wait(1000)
+    app.child.kill('SIGTERM')
+    await Promise.race([app.gone, wait(8000).then(() => Promise.reject(new Error('It does not end when told to from outside.')))])
+    check('ends when told to from outside')
+  }
 } finally {
-  app.child.kill()
+  // (By force: one that does not end would be left there.)
+  app.child.kill('SIGKILL')
   await app.gone
   await rm(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
 }
