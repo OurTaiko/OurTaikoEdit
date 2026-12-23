@@ -71,6 +71,11 @@ export class Lane {
         distributionRoot: DISTRIBUTION,
         fonts: { title: font, numbers: font, lyrics: font },
       })
+      // The skin comes after the player: without it there is nothing to show, and the lane says so.
+      await player.ready.catch((error: unknown) => {
+        player.destroy()
+        throw error
+      })
       if (this.gone) return player.destroy()
       this.player = player
       this.bare(player)
