@@ -19,7 +19,9 @@ It runs in a browser (on its own, or inside net.ourtaiko.org) and on the desktop
    (`chartIsCurrent`).
 5. **OTView only plays back.** It shows and sounds what a session judged and never takes a press.
    Playing by hand is `src/play`: it judges with OTView's rules (`otview/play`, which recorded plays
-   need too) and hands the player its session (`player.showPlay`).
+   need too) and hands the player its session (`player.showPlay`). The Don and the nameplate are
+   neither OTView's nor the editor's: net.ourtaiko.org draws them and gives them through `src/embed`
+   (`lane/figures.ts`); on the desktop there are none.
 6. **Files only through `platform()`**, words only through `t`/`useT`, colours only from
    `styles.css` / `ui/palette.ts`, controls only from `src/ui`.
 
@@ -38,8 +40,8 @@ It runs in a browser (on its own, or inside net.ourtaiko.org) and on the desktop
 | `src/play` | playing the chart by hand: presses, the live session, the play scene | `<PlayScene/>` |
 | `src/timeline` | the timing timeline and its tools | `<Timeline/>` |
 | `src/app` | the scenes, dialogs, projects, new project, settings | |
-| `src/embed` | inside net.ourtaiko.org | |
-| `src/platform` | browser and desktop files, ffmpeg | `platform()` |
+| `src/embed` | inside net.ourtaiko.org: a chart from its page, its Don and nameplate | |
+| `src/platform` | browser and desktop files, ffmpeg, where OurTaiko's published files are (`distribution.ts`) | `platform()` |
 | `src/media` | converting audio and video, text encodings | `<TranscodeView/>`, `encoding.ts` |
 | `src/importers` | chart from a picture | `importChartImage` |
 | `desktop` | Electron's main process and preload | |

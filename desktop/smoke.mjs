@@ -27,6 +27,12 @@ await writeFile(join(work, 'secret.txt'), 'no')
 await writeFile(join(data, 'settings.json'), JSON.stringify({ language: 'en', projectsFolder: projects, transcodeFolder: '/kept', window: { width: 1300, height: 820, maximized: false } }))
 await writeFile(join(data, 'projects.json'), JSON.stringify([{ folder: old, lastOpened: '2026-12-01T00:00:00+00:00' }]))
 
+// What the player reads (src/platform/distribution.ts).
+const PUBLISHED = [
+  'https://distrib.ourtaiko.org/stage/otanim/index.json',
+  'https://static.sakura-bot.cn/ourtaiko/stage/otanim/index.json',
+]
+
 const wait = (ms) => new Promise((done) => setTimeout(done, ms))
 
 async function start(...args) {
@@ -122,6 +128,17 @@ try {
   assert.equal(await page.run(`return fetch('https://example.com/').then(() => 'reached', () => 'blocked')`), 'blocked')
   assert.equal(await page.run(`try { return (0, eval)('1') } catch { return 'blocked' }`), 'blocked')
   check('stays where it is; loads and evaluates nothing from elsewhere')
+
+  // Whether the page may ask, not whether the network answers: that is not the app's.
+  const refused = await page.run(`
+    const refused = []
+    const hear = (event) => refused.push(event.blockedURI)
+    document.addEventListener('securitypolicyviolation', hear)
+    await Promise.all(${json(PUBLISHED)}.map((address) => fetch(address, { signal: AbortSignal.timeout(5000) }).catch(() => {})))
+    document.removeEventListener('securitypolicyviolation', hear)
+    return refused`)
+  assert.deepEqual(refused, [])
+  check('may read what OurTaiko publishes, on both roots')
 
   page.problems.length = 0
   await page.run(`[...document.querySelectorAll('[data-open]')].find((each) => each.innerText.includes('Old project')).click()`)

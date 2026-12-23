@@ -5,6 +5,23 @@
 //   to the page   ready; opened | open-failed {message}; save {request, tja};
 //                 dirty {dirty}; leave
 //   from the page open {chart}; save-result {request, saved, message?, line?}
+// Beside these, one event on the page's iframe element: FIGURES_EVENT, once, when the
+// first chart is opened, on a chart's page and on /edit alike.
+
+import type { Don, Nameplate } from 'otview'
+
+export const FIGURES_EVENT = 'ourtaikoedit:figures'
+
+/**
+ * The event's detail: where the page puts its Don and its nameplate, for the play scene and for
+ * videos. Each may be given late, changed and taken back (null); they stay the page's, which takes
+ * one back before it disposes of it. `frame` is how the Don's picture is laid out.
+ */
+export type FiguresPlace = {
+  frame: { width: number; height: number; pivotX: number; pivotY: number; drawScale: number }
+  setDon(don: Don | null): void
+  setNameplate(nameplate: Nameplate | null): void
+}
 
 export type ToPage =
   | { type: 'ready' }

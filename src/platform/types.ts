@@ -117,5 +117,7 @@ export interface Platform {
    */
   onOpen?(open: (folder: Folder, chart: string | null) => void): () => void
   readonly ffmpeg: Ffmpeg
+  /** Whether OurTaiko's published files are to be read from the mirror first (distribution.ts). Rejects when that cannot be told now. */
+  prefersMirror(): Promise<boolean>
   openExternal(url: string): void
 }

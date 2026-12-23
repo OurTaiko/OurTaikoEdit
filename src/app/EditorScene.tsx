@@ -49,6 +49,8 @@ export function EditorScene({ chart }: { chart: OpenChart }) {
       }),
     [chart, store],
   )
+  // Only now: it comes with the player, which the list of projects does without.
+  useEffect(() => void import('@/embed/figures').then(({ offerFiguresPlace }) => offerFiguresPlace()), [])
   return (
     <EditorProvider value={store}>
       <div className="relative flex h-full flex-col">

@@ -55,6 +55,7 @@ export interface DesktopBridge {
   onFfmpegLog(hear: (id: number, lines: string[]) => void): () => void
   onFfmpegDownload(hear: (done: number, total: number) => void): () => void
 
+  prefersMirror(): Promise<Answer<boolean>>
   openExternal(url: string): Promise<Answer<void>>
   /** What the app was asked to open and nobody has taken yet; `onOpen` says that there is something. */
   takeOpened(): Promise<Answer<{ folder: FolderInfo; chart: string | null }[]>>

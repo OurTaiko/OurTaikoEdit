@@ -160,6 +160,7 @@ export function desktopPlatform(bridge: DesktopBridge = window.ourtaikoedit!): P
       return bridge.onOpen(() => void take())
     },
     ffmpeg: nativeFfmpeg(bridge),
+    prefersMirror: () => value(bridge.prefersMirror()),
     openExternal: (url) => void bridge.openExternal(url),
   }
 }

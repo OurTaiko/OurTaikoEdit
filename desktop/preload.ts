@@ -38,6 +38,7 @@ const bridge: DesktopBridge = {
   ffmpegStop: (id) => ipcRenderer.invoke('ffmpegStop', id),
   onFfmpegLog: (hear) => hearing('ffmpegLog', hear),
   onFfmpegDownload: (hear) => hearing('ffmpegDownloading', hear),
+  prefersMirror: () => ipcRenderer.invoke('prefersMirror'),
   openExternal: (url) => ipcRenderer.invoke('openExternal', url),
   takeOpened: () => ipcRenderer.invoke('takeOpened'),
   onOpen: (hear) => hearing('open', hear),

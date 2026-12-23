@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { app, BrowserWindow, dialog, ipcMain, protocol, screen, session, shell, type OpenDialogOptions, type Rectangle } from 'electron'
 import type { DesktopBridge, FfmpegJob, FileInfo, FolderInfo } from '../src/platform/desktop/bridge'
 import { DataFolder, takeOver, writeWhole } from './data'
+import { prefersMirror } from './distribution'
 import { FfmpegRunner, FfmpegTools, tryOut } from './ffmpeg'
 import { Folders, listFiles } from './folders'
 import { setMenu } from './menu'
@@ -284,6 +285,7 @@ const handlers: Handlers = {
     return runner.run(path, { ...job, inputs }, (lines) => window?.webContents.send('ffmpegLog', job.id, lines))
   },
   ffmpegStop: (id) => runner.stop(id),
+  prefersMirror,
   openExternal,
   takeOpened: () => asked.splice(0),
 }

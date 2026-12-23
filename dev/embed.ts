@@ -1,7 +1,7 @@
 // Plays net.ourtaiko.org's part (OurTaikoNet's web/src/features/edit, kit/editor-frame.tsx): the
 // editor in an iframe, a chart handed to it, and saves stored or refused.
 
-import type { FromPage, ToPage } from '@/embed/protocol'
+import { FIGURES_EVENT, type FiguresPlace, type FromPage, type ToPage } from '@/embed/protocol'
 
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E
 const log = (text: string) => {
@@ -25,6 +25,46 @@ async function hand(): Promise<void> {
   tell({ type: 'open', chart: { id: name, name: name.replace('.tja', ''), tjaName: name, tja, audioName, audio } }, [audio])
 }
 
+/** In place of the site's Don and nameplate: a box each, to see where they go. */
+function stand({ frame: { width, height }, setDon, setNameplate }: FiguresPlace): void {
+  log('< a place for the Don and the nameplate')
+  const box = (colour: string) => {
+    const canvas = document.createElement('canvas')
+    const paint = () => {
+      const context = canvas.getContext('2d')!
+      context.fillStyle = colour
+      context.fillRect(0, 0, canvas.width, canvas.height)
+      return true
+    }
+    return { canvas, paint }
+  }
+  const body = box('#f6504080')
+  let running = 'Normal'
+  setDon({
+    canvas: body.canvas,
+    get running() {
+      return running
+    },
+    has: () => true,
+    setMotion: (name) => void (running = name),
+    setBpm() {},
+    draw: body.paint,
+    jumped() {},
+    resize(across, down, ratio = 1) {
+      body.canvas.width = Math.max(1, Math.round(across * ratio))
+      body.canvas.height = Math.max(1, Math.round((down * ratio * height) / width))
+    },
+  })
+  const plate = box('#68d0d7c0')
+  setNameplate({
+    canvas: plate.canvas,
+    bounds: [42, 0, 408, 96],
+    ready: true,
+    resize: (across, down) => void Object.assign(plate.canvas, { width: across, height: down }),
+    draw: plate.paint,
+  })
+}
+
 function load(): void {
   frame?.remove()
   $('cover').hidden = false
@@ -34,6 +74,7 @@ function load(): void {
   frame.title = 'Editor'
   frame.allow = 'clipboard-read; clipboard-write; fullscreen'
   frame.src = `../?${new URLSearchParams({ lang: $<HTMLSelectElement>('lang').value, embed: '1' })}`
+  frame.addEventListener(FIGURES_EVENT, (event) => stand((event as CustomEvent<FiguresPlace>).detail))
   $('frame').append(frame)
 }
 

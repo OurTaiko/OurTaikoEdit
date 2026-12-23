@@ -1,3 +1,4 @@
+import { MIRROR_ROOT } from '../distribution'
 import { droppedFiles, pickedFile } from '../drop'
 import type { Folder, PickedFile, Platform } from '../types'
 import { lazyFfmpeg } from './ffmpeg'
@@ -100,6 +101,8 @@ export function browserPlatform(): Platform {
       return () => removeEventListener('beforeunload', ask)
     },
     ffmpeg: lazyFfmpeg,
+    // The website has the editor's own files read from the visitor's root.
+    prefersMirror: async () => document.baseURI.startsWith(MIRROR_ROOT),
     openExternal(url) {
       window.open(url, '_blank', 'noopener')
     },

@@ -79,6 +79,7 @@ class Memory {
       },
       onLeave: () => () => {},
       ffmpeg: { kind: 'native', describe: absent, prepare: absent, run: absent },
+      prefersMirror: absent,
       openExternal: absent,
     }
   }

@@ -8,11 +8,12 @@ import { appFile } from '@/app/hit-sounds'
 import { readText } from '@/app/encoding'
 import { t } from '@/i18n'
 import type { TaikoChart } from '@/model/types'
+import { platform } from '@/platform'
+import { distributionRoots } from '@/platform/distribution'
 import { useSettings, type Settings } from '@/store/settings'
 import type { EditorState, EditorStore } from '@/store/types'
 import { palette } from '@/ui/palette'
-
-const DISTRIBUTION = 'https://distrib.ourtaiko.org/'
+import { figures } from './figures'
 
 export type LaneState = {
   phase: 'opening' | 'ready' | 'failed'
@@ -68,7 +69,7 @@ export class Lane {
       this.box.replaceChildren()
       const player = await Player.create(this.box, {
         assets: appFile('otview/'),
-        distributionRoot: DISTRIBUTION,
+        distributionRoot: distributionRoots(await platform().prefersMirror().catch(() => false)),
         fonts: { title: font, numbers: font, lyrics: font },
       })
       // The skin comes after the player: without it there is nothing to show, and the lane says so.
@@ -83,6 +84,7 @@ export class Lane {
         player.onChange(() => this.changed(player)),
         this.store.subscribe((state, before) => this.follow(state, before)),
         useSettings.subscribe((settings, before) => this.set(settings, before)),
+        figures.subscribe(() => this.dressed && this.stand(player)),
       )
       this.set(useSettings.getState(), null)
       const state = this.store.getState()
@@ -177,17 +179,26 @@ export class Lane {
 
   // ---- The game's play scene
 
+  /** The Don beside the lane and the nameplate on it, where somebody gave them. */
+  private stand(player: Player): void {
+    const { don, nameplate } = figures.getState()
+    player.setDon(don)
+    player.setNameplate(nameplate)
+  }
+
   private bare(player: Player): void {
     this.box.style.background = palette.sunken
     player.setFraming('lane')
     player.setVisible('stage', false)
+    player.setDon(null)
+    player.setNameplate(null)
     player.setBackground(colour(palette.sunken))
     player.setSpread(useSettings.getState().spread)
   }
 
   /**
-   * The picture in `host`, as the game's play scene: all of it, with the chart's backdrop, movie,
-   * picture and lyrics where the settings have them. Resolves once those are there, with what is to be said
+   * The picture in `host`, as the game's play scene: all of it, with the Don and the nameplate, and
+   * the chart's backdrop, movie, picture and lyrics where the settings have them. Resolves once those are there, with what is to be said
    * of files that cannot be used; null when it was undressed meanwhile, or cannot be shown.
    */
   async dress(host: HTMLElement): Promise<string[] | null> {
@@ -203,6 +214,7 @@ export class Lane {
     player.setFraming('whole')
     player.setSpread(1)
     player.setBackground(null)
+    this.stand(player)
     const { lyrics, movie, picture } = this.store.getState().analysis
     const notices: string[] = []
     if (playLyrics && lyrics.length > 0) {

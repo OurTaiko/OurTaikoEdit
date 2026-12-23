@@ -5,6 +5,7 @@ import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { extname, join, normalize, sep } from 'node:path'
 import { Readable } from 'node:stream'
+import { CANONICAL_ROOT, MIRROR_ROOT } from '../src/platform/distribution'
 
 export const SCHEME = 'app'
 export const ORIGIN = `${SCHEME}://ourtaikoedit`
@@ -25,7 +26,10 @@ const TYPES: Record<string, string> = {
   '.ttf': 'font/ttf',
 }
 
-/** Nothing from elsewhere runs or is loaded; styles are also set on elements (Monaco, React). */
+/**
+ * Nothing from elsewhere runs, and nothing is loaded but OurTaiko's published files (the stage), on
+ * either root. Styles are also set on elements (Monaco, React).
+ */
 export const POLICY = [
   "default-src 'self'",
   // Workers of libraries come from blobs, and load their WebAssembly there.
@@ -35,7 +39,7 @@ export const POLICY = [
   "img-src 'self' blob: data:",
   "media-src 'self' blob: data:",
   "font-src 'self' data:",
-  "connect-src 'self' blob: data:",
+  `connect-src 'self' blob: data: ${CANONICAL_ROOT} ${MIRROR_ROOT}`,
   "object-src 'none'",
   "frame-src 'none'",
   "base-uri 'none'",

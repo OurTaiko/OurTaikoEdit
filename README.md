@@ -75,6 +75,10 @@ node desktop/smoke.mjs <打好的程序>             # 启动它走一遍（数�
 
 net.ourtaiko.org 在 `/edit/app/` 放一个 iframe（`?embed=1&lang=`），两边用 `postMessage` 通信，只认同源。协议在 [src/embed/protocol.ts](src/embed/protocol.ts)，网站那边是 OurTaikoNet 的 `web/src/kit/editor-frame.tsx`，**两边一起改并保持兼容**。页面由网站给，其余文件来自 CDN，所以脚本、Worker、字体的地址都要能跨域用。
 
+试玩和导出视频里的小咚和名牌由网站画好交进来（同一文件里的 `FiguresPlace`），编辑器只转交给 OTView，自己不画；桌面版没有网站，所以没有这两样。
+
+舞台和烟花由 OTView 从 `distrib.ourtaiko.org` 或大陆镜像 `static.sakura-bot.cn/ourtaiko/` 下载，地址在 [src/platform/distribution.ts](src/platform/distribution.ts)。先试哪个：网页版看编辑器自己的文件来自哪边，桌面版由主进程问网站。桌面版页面的内容安全策略只放行这两处。
+
 ## 发布
 
 推 `main` 或 `v*` 标签时，`build.yml` 先跑 `ci.yml` 的检查，再打包发布。版本号是 `package.json` 的版本（标签则取标签）加提交数。

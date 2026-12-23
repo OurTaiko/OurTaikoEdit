@@ -10,6 +10,7 @@ import { FFmpeg } from '@ffmpeg/ffmpeg'
 import workerUrl from '@ffmpeg/ffmpeg/worker?worker&url'
 import { t } from '@/i18n'
 import type { Ffmpeg, FfmpegRun } from '@/platform'
+import { CANONICAL_ROOT } from '@/platform/distribution'
 import { lastLines } from './log'
 
 const CORE = 'vendor/ffmpeg-core-0.12.10/'
@@ -49,7 +50,7 @@ type Core = { script: Uint8Array<ArrayBuffer>; binary: Uint8Array<ArrayBuffer> }
 
 async function fetchCore(onProgress: Progress): Promise<Core> {
   // This module is in edit/<build id>/assets/, the page may be another site's.
-  const folders = [new URL(`../../${CORE}`, HERE).href, new URL(`../${CORE}`, document.baseURI).href, `https://distrib.ourtaiko.org/edit/${CORE}`]
+  const folders = [new URL(`../../${CORE}`, HERE).href, new URL(`../${CORE}`, document.baseURI).href, `${CANONICAL_ROOT}edit/${CORE}`]
   for (const folder of new Set(folders.filter((folder) => folder.startsWith('http')))) {
     let done = 0
     const count = (bytes: number) => onProgress(Math.min((done += bytes), BINARY.size), BINARY.size)
