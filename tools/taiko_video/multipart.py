@@ -128,7 +128,8 @@ def course_output(settings: tv.Settings, course: str) -> dict:
     """The settings a course's video depends on (not the workers: they draw the same frames)."""
     return {"scene": tv.SCENE, "layout": "single", "course": course.lower(), "width": settings.width, "height": settings.height,
             "fps": settings.fps, "encoding": settings.encoding, "audio": settings.audio, "audio_rate": 48000,
-            "route": settings.route, "end": settings.end, "language": settings.language, "info": settings.info}
+            "route": settings.route, "end": settings.end, "language": settings.language, "info": settings.info,
+            "background": settings.movie}
 
 
 def course_key(audio_hash: str, shared: str, source: str, chart_hash: str, level: int, renderer: dict, output: dict) -> str:
@@ -140,7 +141,7 @@ def cover_key(title: str, courses: list, audio_hash: str, renderer: dict, settin
     """`courses`: [course, content hash, level] of every course of the song."""
     return digest({"template": COVER_TEMPLATE, "title": title, "caption": tv.CAPTION, "brand": tv.BRAND, "courses": courses,
                    "audio": audio_hash, "renderer": renderer, "size": COVER_SIZE, "at": settings.cover_at, "route": settings.route,
-                   "language": settings.language,
+                   "language": settings.language, "background": settings.movie,
                    "font": {"name": Path(font).name, "sha256": tv.sha256_file(Path(font)) if Path(font).is_file() else ""} if font else None})
 
 
@@ -160,7 +161,7 @@ def course_app_args(settings: tv.Settings, chart: Path, course: str) -> list[str
         args.append("--hit-sounds")
     if settings.audio == "mute":
         args += ["--song-volume", "0"]
-    return args
+    return args + settings.movie_args()
 
 
 # ---------------------------------------------------------------------------------------------
@@ -210,13 +211,15 @@ class SongBatchJob:
     folder: Path | None = None              # upload-ready/<song>
     courses: list[CourseExportJob] = field(default_factory=list)
     cover: str = ""                         # made, up to date, failed
+    background: dict = field(default_factory=dict)
     started: float = 0.0
     seconds: float = 0.0
 
     def summary(self) -> dict:
         done = sum(c.status == READY for c in self.courses)
         row = {"chart": str(self.song.chart), "songId": self.song_id, "title": self.title or self.song.name, "status": self.status,
-               "done": done, "total": len(self.courses), "courses": [c.summary() for c in self.courses], "seconds": self.seconds}
+               "done": done, "total": len(self.courses), "courses": [c.summary() for c in self.courses], "seconds": self.seconds,
+               "background": self.background}
         if self.reason:
             row["reason"] = self.reason
         if self.folder:
@@ -546,6 +549,7 @@ def make_cover(job: SongBatchJob, plan: dict, settings: tv.Settings, renderer: d
     code, events = tv.run_app(settings.app, [str(job.song.chart), "--scene", tv.SCENE,
                                              "--scene-args", f"slots=existing;route={settings.route};info=off;courses={shown}",
                                              "--size", f"{COVER_SIZE[0]}x{COVER_SIZE[1]}", "--fps", "60", "--language", settings.language,
+                                             "--ffmpeg", settings.ffmpeg, *settings.movie_args(),
                                              "--stills", str(at), "--stills-dir", str(stills)], log=log, quiet=True)
     shot = next(iter(sorted(stills.glob("frame-*.png"))), None) if code == 0 else None
     if shot is None:
@@ -630,11 +634,13 @@ def write_package(job: SongBatchJob, plan: dict, states: dict, cover: dict, sett
         rows.append(row)
     manifest = {
         "schemaVersion": PACK_SCHEMA, "songId": job.song_id, "status": READY if complete else PARTIAL, "coverage": coverage,
+        "title": job.title, "descriptionSha256": tv.sha256_file(folder / "description.txt"),
         "written": now(), "tool": tv.TOOL_VERSION, "recipe": RECIPE,
         "chart": {"path": str(song.chart.resolve()), "sha256": hashes["chart"], "sharedLines": hashes["shared"],
                   "courseLines": hashes["sources"]},
         "audio": {"path": str(song.audio.resolve()) if song.audio else None, "sha256": hashes["audio"], "seconds": plan.get("songSeconds")},
         "versions": {**(info.get("versions") or {}), "tjaParserPackage": parser_package()}, "renderer": renderer,
+        "background": settings.movie,
         "output": {"width": settings.width, "height": settings.height, "fps": settings.fps, "encoding": settings.encoding,
                    "audio": settings.audio, "audioRate": 48000, "route": settings.route, "end": settings.end,
                    "language": settings.language, "info": settings.info},
@@ -644,6 +650,36 @@ def write_package(job: SongBatchJob, plan: dict, states: dict, cover: dict, sett
         "diagnostics": plan.get("diagnostics", []),
     }
     write_json(folder / "manifest.json", manifest)
+
+
+def verify_package(folder: Path) -> None:
+    """Check the files a person will actually upload, including the text and ordering."""
+    upload, manifest = read_json(folder / "upload.json"), read_json(folder / "manifest.json")
+    if not upload or not manifest or upload["status"] != READY or manifest["status"] != READY:
+        raise ValueError("Package is not READY")
+    parts, rows = upload["parts"], manifest["courses"]
+    expected = [c for c in tv.PART_ORDER if any(r["course"] == c for r in rows)]
+    if (not parts or len(parts) != len(rows) or [p["course"] for p in parts] != expected
+            or manifest["coverage"] != upload["coverage"] or upload["coverage"]["expected"] != expected
+            or upload["coverage"]["courses"] != expected or not upload["coverage"]["complete"] or upload["coverage"]["missing"]):
+        raise ValueError("Missing or unordered parts")
+    title = manifest.get("title") or upload["tags"][-1]
+    if (upload["tags"] != tv.upload_tags(title) or upload["title"] != tv.upload_title(title)
+            or (folder / "title.txt").read_text(encoding="utf-8").strip() != upload["title"]
+            or not (folder / "description.txt").read_text(encoding="utf-8").strip()
+            or ("descriptionSha256" in manifest and tv.sha256_file(folder / "description.txt") != manifest["descriptionSha256"])
+            or upload["descriptionFile"] != "description.txt" or upload["cover"] != "cover.png"
+            or not manifest["cover"]["words"] or tv.sha256_file(folder / "cover.png") != manifest["cover"]["sha256"]):
+        raise ValueError("Invalid title, description, tags or cover")
+    for i, (part, row) in enumerate(zip(parts, rows), 1):
+        name = part_name(i, title, part["course"])
+        video = folder / "parts" / name
+        if (part["index"] != i or part["title"] != f"{title}-{tv.COURSE_ZH[part['course']]}"
+                or row["course"] != part["course"] or part["file"] != f"parts/{name}" or row["file"] != part["file"]
+                or row["index"] != i or row["level"] != part["level"] or row["status"] != READY
+                or row["madeWithKey"] != row["cacheKey"] or not row["validation"]["ok"] or row["stale"] or video.stat().st_size != row["bytes"]
+                or tv.sha256_file(video) != row["sha256"]):
+            raise ValueError(f"Invalid part {i}: {name}")
 
 
 def parser_package() -> str | None:
@@ -679,6 +715,9 @@ def export_song(job: SongBatchJob, settings: tv.Settings, renderer: dict, info: 
     if wanted and not ({c.lower() for c, _ in song.courses} & wanted):
         job.status, job.reason = SKIPPED, f"no selected course ({settings.courses})"
         return
+    settings = settings.for_song(song)
+    job.background = settings.movie
+    reporter.say("    background: " + (settings.movie.get("file") or "static"))
     job.state.mkdir(parents=True, exist_ok=True)
     with (job.state / "export.log").open("a", encoding="utf-8") as log:
         log.write(f"\n=== {now()} {song.chart}\n")
@@ -791,6 +830,17 @@ def export_song(job: SongBatchJob, settings: tv.Settings, renderer: dict, info: 
         write_package(job, plan, states, cover, settings, renderer, info, hashes)
         done = sum(c.status == READY for c in job.courses)
         if done == len(job.courses) and cover.get("key"):
+            try:
+                verify_package(job.folder)
+            except Exception:
+                for filename in ("upload.json", "manifest.json"):
+                    path = job.folder / filename
+                    data = read_json(path)
+                    if data:
+                        data["status"] = PARTIAL
+                        data["coverage"]["complete"] = False
+                        write_json(path, data)
+                raise
             job.status = READY
         elif done == 0:
             job.status, job.reason = FAILED, "; ".join(f"{c.difficulty}: {c.reason}" for c in job.courses if c.reason) or "no video was made"

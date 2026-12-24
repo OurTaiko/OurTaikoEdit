@@ -24,6 +24,7 @@ public sealed class FfmpegMovie : IMovie
     static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
 
     readonly string ffmpeg, file;
+    readonly bool strict;
     readonly Task<bool> probed;
     readonly ConcurrentBag<byte[]> spare = new();
     int width, height;
@@ -39,8 +40,9 @@ public sealed class FfmpegMovie : IMovie
     public int Height => height;
     public double Fps => fps;
 
-    public FfmpegMovie(string ffmpeg, string file, int maxHeight)
+    public FfmpegMovie(string ffmpeg, string file, int maxHeight, bool strict = false)
     {
+        this.strict = strict;
         this.ffmpeg = ffmpeg; this.file = file;
         probed = Task.Run(() => Probe(Math.Max(2, maxHeight)));
     }
@@ -88,8 +90,9 @@ public sealed class FfmpegMovie : IMovie
         }
         if (!probed.Result || !(seconds >= 0)) return null;
         // Past its end the movie keeps its last frame.
-        if (length > 0) seconds = Math.Min(seconds, Math.Max(0, length - 1.5 / fps));
+        if (length > 0 && !strict) seconds = Math.Min(seconds, Math.Max(0, length - 1.5 / fps));
         long k = (long)Math.Floor(seconds * fps + 1e-6);
+        if (strict && decoding is { Ended: true } && k >= decoding.Head) return null;
         if (decoding == null || k < decoding.Shown || k > decoding.Head + (long)(SeekAhead * fps))
         {
             decoding?.Stop();
@@ -100,6 +103,12 @@ public sealed class FfmpegMovie : IMovie
         {
             Keep(frame);
             decoding.Shown = frame.Index;
+        }
+        // Strict export uses actual video EOF (the container's audio may be longer).
+        if (strict && decoding.Head <= k)
+        {
+            if (!decoding.Ended && !failed) Fail("Timed out waiting for a background frame.");
+            return null;
         }
         return current;
     }
@@ -127,6 +136,7 @@ public sealed class FfmpegMovie : IMovie
         readonly Process? process;
         // The frame Take gives next, and the one last given.
         public long Head, Shown;
+        public bool Ended => ready.IsCompleted;
 
         public Decoding(FfmpegMovie movie, long first)
         {
@@ -134,6 +144,7 @@ public sealed class FfmpegMovie : IMovie
             Head = Shown = first;
             var info = new ProcessStartInfo(movie.ffmpeg) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
             string rate = movie.fps.ToString("0.###", CultureInfo.InvariantCulture);
+            if (movie.strict) info.ArgumentList.Add("-xerror");
             foreach (string arg in new[]
             {
                 "-hide_banner", "-loglevel", "error", "-nostdin",
@@ -152,9 +163,10 @@ public sealed class FfmpegMovie : IMovie
         {
             string said = "";
             bool any = false;
+            Task<string>? errors = null;
             try
             {
-                var errors = process!.StandardError.ReadToEndAsync();
+                errors = process!.StandardError.ReadToEndAsync();
                 var pixels = process.StandardOutput.BaseStream;
                 int bytes = movie.width * movie.height * 4;
                 while (!stopped.IsCancellationRequested)
@@ -168,7 +180,7 @@ public sealed class FfmpegMovie : IMovie
             }
             catch (EndOfStreamException)
             {
-                try { said = process!.StandardError.ReadToEnd(); } catch (Exception e) when (e is IOException or InvalidOperationException) { }
+                if (errors?.Wait(2000) == true) said = errors.Result;
             }
             catch (Exception e) when (e is IOException or OperationCanceledException or ObjectDisposedException or InvalidOperationException) { }
             finally
@@ -176,7 +188,8 @@ public sealed class FfmpegMovie : IMovie
                 // An ffmpeg that gave no frame and says it failed: the movie cannot be played.
                 try
                 {
-                    if (!any && !stopped.IsCancellationRequested && process!.WaitForExit(2000) && process.ExitCode != 0) movie.Fail(LastLine(said));
+                    if ((!any || movie.strict) && !stopped.IsCancellationRequested &&
+                        (!process!.WaitForExit(2000) || process.ExitCode != 0)) movie.Fail(LastLine(said));
                     if (!process!.HasExited) process.Kill();
                 }
                 catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }

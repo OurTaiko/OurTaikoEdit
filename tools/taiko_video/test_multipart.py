@@ -330,7 +330,7 @@ class TheWindowsSettings(unittest.TestCase):
             text = "".join(lines)
             for start in range(0, len(text), 37):
                 window.take_output(text[start:start + 37])
-            self.assertEqual(window.table.item("song0")["values"], ["1/2 难度完成", "投稿包：进行中"])
+            self.assertEqual(window.table.item("song0")["values"], ["1/2 难度完成", "投稿包：进行中", "静态 · 无 MV"])
             self.assertEqual(window.table.item("song0/Easy")["values"][0], "完成（已是最新）")
             self.assertEqual(window.table.item("song0/Oni")["values"][0], "正在导出 25%")
             shown = window.log.get("1.0", "end")
@@ -338,7 +338,7 @@ class TheWindowsSettings(unittest.TestCase):
             self.assertNotIn("@@", shown)
             window.take_output("@@" + json.dumps({"event": "course", "id": "a-song", "course": "Oni", "level": 8, "status": "ready", "outcome": "made"}) + "\n"
                                + "@@" + json.dumps({"event": "song", "id": "a-song", "title": "Song", "status": "ready", "done": 2, "total": 2}) + "\n")
-            self.assertEqual(window.table.item("song0")["values"], ["2/2 难度完成", "投稿包：READY"])
+            self.assertEqual(window.table.item("song0")["values"], ["2/2 难度完成", "投稿包：READY", "静态 · 无 MV"])
             self.assertEqual(window.table.item("song0/Oni")["values"][0], "完成")
             self.assertTrue(window.save(False))
             self.assertEqual(gui.load_settings(json.loads(config.read_text(encoding="utf-8")))["mode"], "per-course")

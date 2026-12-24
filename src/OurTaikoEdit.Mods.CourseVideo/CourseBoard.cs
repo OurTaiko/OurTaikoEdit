@@ -5,6 +5,10 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using OurTaiko;
 using OurTaikoEdit.App.Controls;
+using OurTaikoEdit.App.Media;
+using OurTaikoEdit.App.Export;
+using Avalonia.Platform;
+using System.Runtime.InteropServices;
 using OurTaikoEdit.App.Theme;
 using OurTaikoEdit.App.ViewModels;
 using OurTaikoEdit.Core.Localization;
@@ -29,13 +33,17 @@ namespace OurTaikoEdit.Mods.CourseVideo;
 // In three passes over all the lanes, so that a note is never hidden by another lane's
 // background: what lies under the notes, the notes (not clipped to their lane: a note that a
 // vertical SCROLL or #JPOSSCROLL takes off it is drawn where it is), then what lies over them.
-public sealed class CourseBoard : Control
+public sealed class CourseBoard : Control, IDisposable
 {
     const double BoardWidth = BoardLayout.Width, BoardHeight = BoardLayout.Height;
     // The judge's centre and the lane, in the strip's own pixels (PlayStage's).
     const double JudgeX = 618, JudgeY = 386, LaneLeft = 498, LaneTop = BoardLayout.StripTop, LaneHeight = BoardLayout.StripHeight, StripWidth = BoardLayout.StripWidth;
 
     readonly CourseShow show;
+    FfmpegMovie? movie;
+    Bitmap? picture;
+    long pictureIndex = -1;
+    bool showingMovie;
     // The sheets drawn at the video's own pixels (PixelSprites), when the board is drawn off-screen
     // (a video's frames): the board's units to those pixels, and the strip being drawn's while one
     // is. Null on a window, whose pixels the board does not know: the sheets are drawn as they are.
@@ -73,6 +81,15 @@ public sealed class CourseBoard : Control
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        Dispose();
+    }
+
+    public void Dispose()
+    {
+        movie?.Dispose();
+        movie = null;
+        picture?.Dispose();
+        picture = null;
         back?.Dispose(); front?.Dispose();
         back = front = null;
     }
@@ -285,10 +302,47 @@ public sealed class CourseBoard : Control
 
     // ---- A frame.
 
+    // One decoder per board, on the song clock. YUV bands and all lanes reuse this bitmap.
+    bool DrawBackground(DrawingContext ctx, CourseBackground spec)
+    {
+        movie ??= new FfmpegMovie(spec.Ffmpeg, spec.File, back!.PixelSize.Height, strict: true);
+        var frame = movie.FrameAt(show.Time - spec.Offset, wait: true);
+        if (movie.Failed) throw new VideoExportException($"Background decode failed: {spec.File}: {movie.Error}");
+        if (frame == null) return false;
+        if (picture == null || frame.Index != pictureIndex)
+        {
+            picture?.Dispose();
+            var pin = GCHandle.Alloc(frame.Pixels, GCHandleType.Pinned);
+            try
+            {
+                picture = new Bitmap(PixelFormats.Bgra8888, AlphaFormat.Opaque, pin.AddrOfPinnedObject(),
+                    new PixelSize(frame.Width, frame.Height), new Vector(96, 96), frame.Width * 4);
+            }
+            finally { pin.Free(); }
+            pictureIndex = frame.Index;
+        }
+        ctx.FillRectangle(Page, Board);
+        double scale = Math.Min(Layout.LanesWidth / frame.Width, BoardHeight / frame.Height);
+        double width = frame.Width * scale, height = frame.Height * scale;
+        ctx.DrawImage(picture, new Rect((Layout.LanesWidth - width) / 2, (BoardHeight - height) / 2, width, height));
+        // Reuse the static layer for the column and placeholders only. Notes stay opaque.
+        if (Layout.Info)
+            using (ctx.PushClip(new Rect(ColumnLeft, 0, BoardLayout.InfoWidth, BoardHeight))) ctx.DrawImage(back!, Board);
+        for (int i = 0; i < show.Lanes.Count; i++)
+            if (show.Lanes[i].Play == null)
+                using (ctx.PushClip(new Rect(Layout.Left, Layout.Tops[i], StripWidth * Layout.Scale, Layout.LaneHeight)))
+                    ctx.DrawImage(back!, Board);
+        return true;
+    }
+
     void Draw(DrawingContext ctx)
     {
-        if (back != null) ctx.DrawImage(back, Board);
-        else DrawBack(ctx);
+        showingMovie = show.Background is { } spec && DrawBackground(ctx, spec);
+        if (!showingMovie)
+        {
+            if (back != null) ctx.DrawImage(back, Board);
+            else DrawBack(ctx);
+        }
         // The lanes, clipped to their side of the board (the column is not theirs).
         using (ctx.PushClip(new Rect(0, 0, Layout.LanesWidth, BoardHeight)))
         {
@@ -341,7 +395,12 @@ public sealed class CourseBoard : Control
         using (ctx.PushClip(Band))
         {
             // (The lane's background is in the back layer: faded, the page shows through it.)
-            if (laneAlpha < 1) ctx.FillRectangle(new SolidColorBrush(PageColor, 1 - laneAlpha), new Rect(LaneLeft - 2, LaneTop, StripWidth - LaneLeft + 2, LaneHeight));
+            if (showingMovie)
+            {
+                laneAlpha *= show.Background!.LaneOpacity;
+                Image(ctx, "lane/lane_background", LaneLeft, LaneTop, StripWidth - LaneLeft, LaneHeight, laneAlpha);
+            }
+            else if (laneAlpha < 1) ctx.FillRectangle(new SolidColorBrush(PageColor, 1 - laneAlpha), new Rect(LaneLeft - 2, LaneTop, StripWidth - LaneLeft + 2, LaneHeight));
             if (chart.Branches.Count > 0 && p.LaneRoute != BranchRoute.Normal)
             {
                 string tint = p.LaneRoute == BranchRoute.Expert ? "branch/expert_bg" : "branch/master_bg";

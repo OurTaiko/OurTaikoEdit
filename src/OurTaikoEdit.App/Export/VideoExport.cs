@@ -20,6 +20,8 @@ namespace OurTaikoEdit.App.Export;
 // are heard, the ffmpeg that writes it, how it is encoded: an x264 preset (VideoEncodings), or
 // "none" for the frames as they are (an uncompressed MOV), and how many draw the frames at once
 // (VideoWorkers; 1: drawn here).
+public sealed record CourseBackground(string File, string Ffmpeg, double Offset, double LaneOpacity);
+
 public sealed record VideoExportOptions(string Output, int Width, int Height, int Fps, bool FromPlayhead, bool HitSounds, string Ffmpeg,
     string Encoding = VideoEncodings.Default, int Workers = 1)
 {
@@ -27,6 +29,7 @@ public sealed record VideoExportOptions(string Output, int Width, int Height, in
     public string Scene { get; init; } = VideoScenes.Play;
     // What that scene is asked, as it reads it ("key=value;key=value"); the play scene takes none.
     public string SceneArgs { get; init; } = "";
+    public CourseBackground? Background { get; init; }
     // Rehearsals judge and mix sounds without opening movie decoders or stage assets.
     internal bool DrawMedia { get; init; } = true;
     // The sound's rate in the file, in Hz (0: the song's own).

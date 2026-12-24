@@ -15,6 +15,7 @@ import queue
 import subprocess
 import sys
 import threading
+import tempfile
 
 import taiko_video as tv
 
@@ -29,7 +30,8 @@ ENCODING = {"自动硬件编码（本机 NVENC）": "hardware", "CPU x264 medium
 ROUTES = {"自动判定": "auto", "普通分歧": "normal", "玄人分歧": "expert", "达人分歧": "master"}
 ENDS = {"歌曲结束": "song", "谱面结束后 2 秒": "chart"}
 WORKERS = ["auto", "1", "2", "4", "6", "8"]
-CHOICES = {"mode": MODES, "audio": AUDIO, "encoding": ENCODING, "route": ROUTES, "end": ENDS}
+BACKGROUNDS = {"自动匹配": "auto", "关闭（静态）": "off", "必须有视频": "required"}
+CHOICES = {"mode": MODES, "audio": AUDIO, "encoding": ENCODING, "route": ROUTES, "end": ENDS, "background": BACKGROUNDS}
 # How the first version of this window wrote some of them.
 OLD_LABELS = {"audio": {"BGM + 最高所选难度击打音": "hits:top"},
               "course": {"全部已有难度": "", "里鬼 / Edit": "edit", "鬼 / Oni": "oni", "困难 / Hard": "hard",
@@ -37,7 +39,8 @@ OLD_LABELS = {"audio": {"BGM + 最高所选难度击打音": "hits:top"},
 
 DEFAULTS = dict(input=str(ROOT / "input"), output=str(ROOT / "output"), mode="per-course", courses=[], audio=tv.DEFAULT_AUDIO,
                 preset="1080p60", encoding="hardware", route="auto", end="song", workers="auto",
-                info=True, info_per_course=False, force=False, collection="太鼓×PJSK联动曲")
+                info=True, info_per_course=False, force=False, collection="太鼓×PJSK联动曲",
+                background="auto", background_dir="", background_file="", movie_offset="", lane_opacity="0.8", preview_at="10")
 
 
 def load_settings(saved) -> dict:
@@ -82,6 +85,11 @@ def problem_with(values: dict) -> str:
     """Why these settings cannot be started ("" when they can)."""
     if values["mode"] == "combo" and not values["courses"]:
         return "「指定难度组合」需要至少勾选一个难度。"
+    try:
+        if not 0 <= float(values["lane_opacity"]) <= 1 or not -86400 <= float(values["movie_offset"] or 0) <= 86400:
+            raise ValueError
+    except ValueError:
+        return "轨道不透明度应在 0–1 之间，视频偏移应为 ±86400 秒以内的数字。"
     return ""
 
 
@@ -98,6 +106,10 @@ def build_command(values: dict, paths: list[str], dry_run: bool = False, python:
             "--encoding", values["encoding"], "--route", values["route"], "--end", values["end"],
             "--workers", values["workers"], "--info", "on" if info else "off"]
     courses = ",".join(c for c in COURSES.values() if c in values["courses"])
+    args += ["--background", values["background"], "--lane-opacity", values["lane_opacity"]]
+    for key in ("background_dir", "background_file", "movie_offset"):
+        if values[key].strip():
+            args.extend(["--" + key.replace("_", "-"), values[key].strip()])
     if per_course:
         args.append("--per-course")
         if values.get("collection"):
@@ -111,6 +123,37 @@ def build_command(values: dict, paths: list[str], dry_run: bool = False, python:
     if dry_run:
         args.append("--dry-run")
     return args
+
+
+def background_of(song, values):
+    return tv.match_background(song, values["background"], values["background_dir"].strip(),
+                               values["background_file"].strip(), values["movie_offset"].strip() or None,
+                               values["lane_opacity"])
+
+
+def preview_frame(song, values):
+    """Render a real CourseBoard still without writing to the batch folder."""
+    app, ffmpeg = tv.default_app(), tv.find_tool("ffmpeg", None)
+    if not app or not ffmpeg:
+        raise ValueError("未找到 Release 应用或 FFmpeg。")
+    at = float(values["preview_at"])
+    if not 0 <= at <= 86400:
+        raise ValueError("预览时间应在 0–86400 秒之间。")
+    per = values["mode"] == "per-course"
+    courses = [c.lower() for c, _ in song.courses if not values["courses"] or c.lower() in values["courses"]]
+    if not courses and values["mode"] != "same":
+        raise ValueError("这首歌没有所选难度。")
+    with tempfile.TemporaryDirectory(prefix="taiko-preview-") as folder:
+        config = tv.Settings(app, "", ffmpeg, Path(folder), width=960, height=540,
+                             per_course=per, route=values["route"], end=values["end"], audio=values["audio"],
+                             courses="" if values["mode"] == "same" else ",".join(courses[:1] if per else courses),
+                             info="on" if values["info_per_course" if per else "info"] else "off",
+                             movie=background_of(song, values))
+        args = config.app_args(song.chart) + ["--stills", str(at), "--stills-dir", folder]
+        code, events = tv.run_app(app, args, quiet=True)
+        if code:
+            raise ValueError(next((e["message"] for e in events if e.get("event") == "error"), "预览失败"))
+        return next(Path(folder).glob("frame-*.png")).read_bytes()
 
 
 class TaskBoard:
@@ -231,8 +274,8 @@ class ExportWindow:
         self.tk, self.ttk = tk, ttk
         self.root, self.config = root, config
         root.title("OurTaikoEdit · 视频批量导出")
-        root.geometry("1100x980")
-        root.minsize(960, 820)
+        root.geometry(f"1100x{min(1010, root.winfo_screenheight() - 90)}")
+        root.minsize(960, min(820, root.winfo_screenheight() - 90))
         self.events = queue.Queue()
         self.process = None
         self.busy = False
@@ -254,10 +297,12 @@ class ExportWindow:
             self.v[key] = tk.BooleanVar(value=value) if isinstance(value, bool) else tk.StringVar(value=label.get(key, {}).get(value, value))
         self.course = {code: tk.BooleanVar(value=code in values["courses"]) for code in COURSES.values()}
 
-        outer = ttk.Frame(root, padding=16)
+        compact = root.winfo_screenheight() < 900
+        outer = ttk.Frame(root, padding=8 if compact else 16)
         outer.pack(fill="both", expand=True)
-        ttk.Label(outer, text="视频批量导出", font=("Microsoft YaHei UI", 19, "bold")).pack(anchor="w")
-        ttk.Label(outer, text="AUTO 演示 · 原始谱面和音频只读 · 支持缓存续跑 · 只生成本地投稿素材，不上传").pack(anchor="w", pady=(3, 10))
+        if not compact:
+            ttk.Label(outer, text="视频批量导出", font=("Microsoft YaHei UI", 19, "bold")).pack(anchor="w")
+            ttk.Label(outer, text="AUTO 演示 · 原始谱面和音频只读 · 支持缓存续跑 · 只生成本地投稿素材，不上传").pack(anchor="w", pady=(3, 10))
         paths = ttk.Frame(outer)
         paths.pack(fill="x")
         paths.columnconfigure(1, weight=1)
@@ -266,8 +311,18 @@ class ExportWindow:
             ttk.Entry(paths, textvariable=self.v[key]).grid(row=row, column=1, sticky="ew", pady=3)
             ttk.Button(paths, text="浏览…", command=lambda k=key: self.browse(k)).grid(row=row, column=2, padx=(8, 0))
 
-        options = ttk.LabelFrame(outer, text="导出配置", padding=10)
-        options.pack(fill="x", pady=8)
+        if root.winfo_screenheight() < 1040:
+            tabs = ttk.Notebook(outer)
+            tabs.pack(fill="x", pady=6)
+            options = ttk.Frame(tabs, padding=5)
+            movies = ttk.Frame(tabs, padding=5)
+            tabs.add(options, text="导出配置")
+            tabs.add(movies, text="视频背景 · 只使用画面")
+        else:
+            options = ttk.LabelFrame(outer, text="导出配置", padding=10)
+            options.pack(fill="x", pady=8)
+            movies = ttk.LabelFrame(outer, text="视频背景 · 只使用画面", padding=8)
+            movies.pack(fill="x", pady=(0, 7))
         for column in (1, 3):
             options.columnconfigure(column, weight=1)
         modes = ttk.Frame(options)
@@ -301,6 +356,21 @@ class ExportWindow:
         self.mode_hint = ttk.Label(options, text="", wraplength=980)
         self.mode_hint.grid(row=6, column=0, columnspan=4, sticky="w", pady=(6, 0))
 
+        movies.columnconfigure(1, weight=1)
+        for row, (key, caption) in enumerate((("background_file", "指定视频"), ("background_dir", "素材目录"))):
+            ttk.Label(movies, text=caption).grid(row=row, column=0, padx=(0, 8))
+            ttk.Entry(movies, textvariable=self.v[key]).grid(row=row, column=1, sticky="ew", pady=2)
+            ttk.Button(movies, text="浏览…", command=lambda k=key: self.browse(k)).grid(row=row, column=2, padx=5)
+            ttk.Button(movies, text="清除", width=7, command=lambda k=key: self.v[k].set("")).grid(row=row, column=3)
+        controls = ttk.Frame(movies)
+        controls.grid(row=2, column=0, columnspan=4, sticky="ew", pady=(5, 0))
+        ttk.Combobox(controls, textvariable=self.v["background"], values=list(BACKGROUNDS), width=14, state="readonly").pack(side="left")
+        for key, caption in (("lane_opacity", "轨道不透明度 0–1"), ("movie_offset", "偏移秒（空为自动）"), ("preview_at", "预览秒")):
+            ttk.Label(controls, text=caption).pack(side="left", padx=(13, 4))
+            ttk.Entry(controls, width=7, textvariable=self.v[key]).pack(side="left")
+        self.preview_button = ttk.Button(controls, text="预览所选歌曲", command=self.preview)
+        self.preview_button.pack(side="right")
+
         listing = ttk.Frame(outer)
         listing.pack(fill="both", expand=True)
         tools = ttk.Frame(listing)
@@ -311,12 +381,16 @@ class ExportWindow:
         # Rows as high as their letters are on this screen (the theme's own height is for 96 dpi).
         from tkinter import font as tkfont
         ttk.Style(root).configure("Treeview", rowheight=int(tkfont.nametofont("TkDefaultFont").metrics("linespace") * 1.45))
-        self.table = ttk.Treeview(listing, columns=("state", "detail"), show="tree headings", height=6, selectmode="extended")
+        self.table = ttk.Treeview(listing, columns=("state", "detail", "movie"), show="tree headings",
+                                  height=3 if compact else 6, selectmode="extended")
         self.table.heading("#0", text="歌曲 / 难度")
-        self.table.column("#0", width=430)
-        for key, text, width in (("state", "进度", 220), ("detail", "投稿包 / 说明", 360)):
+        self.table.column("#0", width=300)
+        for key, text, width in (("state", "进度", 160), ("detail", "投稿包 / 说明", 240), ("movie", "背景匹配", 245)):
             self.table.heading(key, text=text)
             self.table.column(key, width=width)
+        self.match_timer = None
+        for key in ("background", "background_dir", "background_file", "movie_offset", "lane_opacity"):
+            self.v[key].trace_add("write", self.schedule_backgrounds)
         scroll = ttk.Scrollbar(listing, orient="vertical", command=self.table.yview)
         self.table.configure(yscrollcommand=scroll.set)
         scroll.pack(side="right", fill="y")
@@ -372,7 +446,8 @@ class ExportWindow:
 
     def browse(self, key):
         from tkinter import filedialog
-        chosen = filedialog.askdirectory(initialdir=self.v[key].get(), parent=self.root)
+        chosen = (filedialog.askopenfilename(parent=self.root, filetypes=[("视频", "*.mp4 *.webm *.mkv *.mov *.avi *.m4v"), ("全部", "*")])
+                  if key == "background_file" else filedialog.askdirectory(initialdir=self.v[key].get(), parent=self.root))
         if chosen:
             self.v[key].set(chosen)
 
@@ -390,7 +465,7 @@ class ExportWindow:
 
     def set_busy(self, value):
         self.busy = value
-        for widget in (self.start_button, self.plan_button, self.scan_button):
+        for widget in (self.start_button, self.plan_button, self.scan_button, self.preview_button):
             widget.configure(state="disabled" if value else "normal")
         self.stop_button.configure(state="normal" if value and self.process else "disabled")
         if value:
@@ -433,6 +508,58 @@ class ExportWindow:
             for course, level in courses:
                 self.table.insert(row, "end", iid=f"{row}/{course}", text=f"    {tv.COURSE_ZH.get(course, course)} ★{level}", values=("", ""))
 
+        self.refresh_backgrounds()
+
+    def schedule_backgrounds(self, *_):
+        if self.match_timer:
+            self.root.after_cancel(self.match_timer)
+        self.match_timer = self.root.after(250, self.refresh_backgrounds)
+
+    def refresh_backgrounds(self, start=0):
+        if self.match_timer:
+            self.root.after_cancel(self.match_timer)
+            self.match_timer = None
+        values = self.values()
+        end = min(start + 40, len(self.charts))
+        for i in range(start, end):
+            song = self.charts[i]
+            try:
+                data = background_of(song, values)
+                label = "已匹配 · " + Path(data["file"]).name if data.get("file") else "静态 · 无 MV"
+                if data.get("declared"):
+                    label = "静态 · 声明的 MV 未找到"
+                if data["source"] == "disabled":
+                    label = "静态 · 已关闭"
+            except (ValueError, OSError) as e:
+                label = f"匹配失败 · {e}"
+            self.table.set(f"song{i}", "movie", label)
+        if end < len(self.charts):
+            self.match_timer = self.root.after(1, self.refresh_backgrounds, end)
+
+    def preview(self):
+        from tkinter import messagebox
+        values = self.values()
+        if not self.charts or self.busy:
+            self.status.set("请先扫描输入文件夹。")
+            return
+        if problem := problem_with(values):
+            messagebox.showerror("配置不完整", problem)
+            return
+        index = (self.selected_songs() or [0])[0]
+        song = self.charts[index]
+        if values["mode"] == "per-course":
+            selected = [row.split("/")[1].lower() for row in self.table.selection() if row.startswith(f"song{index}/")]
+            if selected:
+                values["courses"] = selected
+        self.set_busy(True)
+        self.status.set("正在生成实际轨道预览…")
+        def work():
+            try:
+                self.events.put(("preview", (song.name, preview_frame(song, values))))
+            except Exception as error:
+                self.events.put(("preview-error", str(error)))
+        threading.Thread(target=work, daemon=True).start()
+
     def selected_songs(self) -> list[int]:
         chosen = set()
         for item in self.table.selection():
@@ -445,7 +572,7 @@ class ExportWindow:
         row = self.rows.get(str(Path(song["chart"]).resolve()).lower()) if song.get("chart") else None
         if row is None or not self.table.exists(row):
             return
-        self.table.item(row, text=song["title"], values=(self.board.song_state(song), self.board.package_state(song)))
+        self.table.item(row, text=song["title"], values=(self.board.song_state(song), self.board.package_state(song), self.table.set(row, "movie")))
         for name, course in song["courses"].items():
             item = f"{row}/{name}"
             text = "    " + self.board.course_name(course)
@@ -552,7 +679,7 @@ class ExportWindow:
                         if row and self.table.exists(row):
                             lanes = song.get("lanes", [])
                             self.table.item(row, values=("待导出" if song["status"] == "planned" else song["status"],
-                                                         song.get("reason") or "仅试算：" + "、".join(tv.COURSE_ZH.get(c, c) for c in lanes)))
+                                                         song.get("reason") or "仅试算：" + "、".join(tv.COURSE_ZH.get(c, c) for c in lanes), self.table.set(row, "movie")))
                             for child in self.table.get_children(row):
                                 self.table.item(child, values=("待导出" if child.split("/")[-1] in lanes else "未选择", ""))
                 if changed:
@@ -580,6 +707,18 @@ class ExportWindow:
                 break
             if kind == "log":
                 self.take_output(value)
+            elif kind == "preview":
+                self.set_busy(False)
+                title, png = value
+                popup = self.tk.Toplevel(self.root)
+                popup.title(f"成片预览 · {title}")
+                popup.image = self.tk.PhotoImage(data=png, format="png")
+                self.ttk.Label(popup, image=popup.image).pack()
+                self.status.set("预览完成。逐难度模式优先预览列表中选中的难度。")
+            elif kind == "preview-error":
+                self.set_busy(False)
+                self.status.set("预览失败")
+                messagebox.showerror("预览失败", value)
             elif kind == "scan":
                 self.show_scan(*value)
                 self.set_busy(False)

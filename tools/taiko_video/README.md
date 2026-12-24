@@ -81,6 +81,48 @@ output/
 
 歌曲与难度的状态：`planned`（已扫描未出片）、`rendering`、`partial`（缺难度）、`ready`（全部难度通过校验，封面与文案齐全）、`skipped`（没有音频、没有可出的难度）、`failed`。
 
+## R1.3 本地视频背景
+
+本轮实测见 [R1.3 验收报告](ACCEPTANCE-R1.3.md)。新版 OTView 的接入另列为[迁移评估任务](OTVIEW-MIGRATION.md)。
+
+首次运行建议指定新输出目录。渲染程序集变化会使旧缓存失效。下例用独立素材目录混合导出，未匹配视频的歌曲沿用静态背景。素材都可放在曲目目录时，直接省略 `--background-dir`。
+
+```powershell
+$tool = "tools/taiko_video/taiko_video.py"
+python $tool scan input --background-dir "E:\MV" --json matches.json
+python $tool export input --per-course --background-dir "E:\MV" --out output-r13 --dry-run
+python $tool export input --per-course --background-dir "E:\MV" --out output-r13
+python $tool verify-package output-r13/upload-ready
+```
+
+只指定一首歌的视频，延后 0.25 秒开始，轨道底色不透明度设为 75%。
+
+```powershell
+python $tool export "input/テラテラ/teratera.tja" --per-course --out output-r13 --background-file "E:\MV\clip.mp4" --movie-offset 0.25 --lane-opacity 0.75
+```
+
+| 参数 | 默认 | 行为 |
+|---|---|---|
+| `--background` | `auto` | `off` 强制静态，`required` 缺失时将该曲标为失败 |
+| `--background-file` | 空 | 对本次选择的每首歌使用同一个视频。指定文件不存在时报错 |
+| `--background-dir` | 空 | 按歌曲 ID 查询独立素材库，无需改 TJA |
+| `--movie-offset` | 自动 | 单位为秒。正值延后，负值提前。匹配 TJA 声明的文件时读取 MOVIEOFFSET，其余默认 0。显式设置含 0 优先 |
+| `--lane-opacity` | `0.8` | 取值 0 到 1。视频显示时与谱面 LANE_ALPHA 相乘，音符、判定和信息栏保持原样 |
+
+自动匹配依次检查下列位置，首个存在的文件生效。
+
+1. 显式指定的文件。
+2. TJA 所在目录与谱面同名的视频，按 mp4、webm、mkv、mov、avi、m4v 顺序。
+3. 同目录的 `bgmovie.mp4`。
+4. 素材库的 `<ID>.mp4` 等同名视频或 `<ID>/bgmovie.mp4`。依次使用 TJA 的 `SONGID` 或 `ID`、歌曲目录的数字前缀（例如 `1426_CR詠ZY` 取 `1426`）、TJA 文件主名。
+5. TJA 的 `BGMOVIE` 路径。缺失声明文件会在扫描结果中保留原声明。
+
+GUI 的“视频背景”可浏览文件或目录。扫描后查看“背景匹配”列，再点选曲目或难度，输入成片时间（秒）并点击“预览所选歌曲”。逐难度模式优先显示列表选中的难度，否则显示勾选范围内的最高难度。预览调用实际渲染器生成 960×540 静帧，不写入投稿目录。扫描和试算只检查匹配，实际解码发生在预览与导出时。
+
+每个绘制进程为整张画面复用一个 FFmpeg 解码器，有视频时自动选择一个绘制进程。画面按比例完整放入轨道区域，留边处保留底色。以原曲音频起点为零点，视频开始前、结束后回到静态背景。只取视频画面，原曲与击打音仍由现有混音器生成。直接调用 C# 的 `--export-video` 时用 `--scene all-courses --background-file <文件>` 并按需提供偏移和透明度。自动匹配由 Python CLI 和 GUI 负责。
+
+视频内容 SHA-256、时间偏移和轨道不透明度进入该曲视频与封面的缓存键。损坏的视频会产生解码失败记录，批次继续处理其他歌曲。修复素材或中断后，用原命令重跑即可。发布前可对单个曲目目录或整个 `upload-ready` 执行 `verify-package`，只读复核分 P 顺序、校验记录、文件哈希、封面、标题、简介和标签。该命令复用导出时的解码记录，需要重新解码时用 `validate`。同时核对 `batch.json` 中本次计划的歌曲数和失败项，确认没有遗漏整首歌。投稿由人工完成。
+
 ## 图形配置窗口
 
 Windows 可双击仓库根目录的 `export-videos-gui.cmd` 打开配置窗口；`export-videos-parts.cmd` 按默认设置逐难度出片（`input` → `output/upload-ready`），`export-videos.cmd` 按默认设置出同屏视频。需要 Python（含 Tkinter）、.NET 10 运行时、Release 构建及 FFmpeg；也可在仓库的 `.dotnet` 目录放置本地 .NET 安装，启动脚本会自动使用它。输入、输出与本地 .NET 目录均已忽略，不会加入 Git。
@@ -172,7 +214,7 @@ python tools/taiko_video/av_sync.py --minutes 3 --out av-sync
 根构建配置对应用及固定子模块均关闭提交号注入，避免文档提交改变解析器及其依赖方的 Build ID；代码和解析器源码变化仍会改变 ID。
 同屏和指定难度组合默认 `song`，逐难度多P默认 `hits:top`；`--audio auto` 自动选择，显式音频优先。
 GUI 默认自动模式，仍保留旧配置的显式音频。多P仅接受 MP4/H.264/AAC，提前拒绝 `--encoding none`。
-CourseVideo 保持独立 Board，不带标准 Play 的歌词、BGMOVIE 或舞台舞者，不下载其资源。
+R1.2 的 CourseVideo 使用静态背景。R1.3 沿用独立 Board，新增本地视频背景，不下载资源。
 
 `--dry-run` 不创建或修改 `--out`，临时计划只存在于系统临时目录，stdout `@@plan` 事件携带完整汇总，
 多P任务事件继续供 GUI 展示。旧版本会留下计划文件的行为已取消。

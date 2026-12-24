@@ -14,6 +14,7 @@ Python's standard library alone, talks to no online service and uploads nothing.
     python taiko_video.py export ... --per-course                # a video a course, and the upload folder
     python taiko_video.py export ... --dry-run                   # judge every course, make nothing
     python taiko_video.py validate <video.mp4> [--report report.json]
+    python taiko_video.py verify-package <out>/upload-ready     # recheck upload materials
     python taiko_video.py benchmark <tja> [--out <dir>] [--draw-only]
 
 A song is done only when its video passed validation; then `manifest.json` is written beside it
@@ -42,7 +43,7 @@ import tempfile
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-TOOL_VERSION = "0.2.0"
+TOOL_VERSION = "0.3.0"
 # What an all-courses video's cache key is versioned by: not the tool's version, so that work on
 # the tool that leaves those videos as they are does not make them again.
 KEY_VERSION = "0.1.0"
@@ -120,6 +121,9 @@ COURSE_NAMES = {"0": "Easy", "1": "Normal", "2": "Hard", "3": "Oni", "4": "Edit"
 @dataclass
 class Song:
     chart: Path
+    movie: str = ""
+    movie_offset: str = ""
+    song_id: str = ""
     title: str = ""
     titles: dict = field(default_factory=dict)
     subtitle: str = ""
@@ -184,6 +188,12 @@ def scan_chart(path: Path) -> Song:
             song.subtitles[key[8:].lower().replace("jp", "ja").replace("cn", "zh")] = value.lstrip("-+").strip()
         elif key == "WAVE":
             song.wave = value
+        elif key == "BGMOVIE":
+            song.movie = value.strip('"')
+        elif key == "MOVIEOFFSET":
+            song.movie_offset = value
+        elif key in ("SONGID", "ID"):
+            song.song_id = value
         elif key == "BPM":
             song.bpm = value
         elif key == "COURSE":
@@ -204,6 +214,57 @@ def scan_chart(path: Path) -> Song:
     if not song.courses:
         song.problems.append("no single-player course with notes")
     return song
+
+
+def match_background(song: Song, mode="auto", directory="", file="", offset=None, opacity=0.8) -> dict:
+    """Resolve one chart without opening a decoder. An optional flat library is indexed by ID."""
+    if mode == "off":
+        return {"mode": "static", "source": "disabled"}
+    chart = song.chart
+    native = chart.parent / song.movie.replace("\\", "/") if song.movie and not file else None
+    selected, source = None, ""
+    if file:
+        selected, source = Path(file).expanduser(), "explicit"
+    else:
+        extensions = (".mp4", ".webm", ".mkv", ".mov", ".avi", ".m4v")
+        # On Windows direct lookups avoid enumerating a large flat library for each song.
+        local = {} if os.name == "nt" else {
+            p.name.casefold(): p for p in chart.parent.iterdir() if p.suffix.lower() in extensions
+        }
+
+        def lookup(name):
+            return chart.parent / name if os.name == "nt" else local.get(name.casefold())
+
+        candidates = [(lookup(chart.stem + ext), "same-name") for ext in extensions]
+        candidates.append((lookup("bgmovie.mp4"), "bgmovie"))
+        selected, source = next(((p, why) for p, why in candidates if p and p.is_file()), (None, "missing"))
+        if directory and not selected:
+            root = Path(directory).expanduser()
+            if not root.is_dir():
+                raise ValueError(f"Background directory missing: {root}")
+            prefix = re.match(r"^(\d+)(?:[_ -]|$)", chart.parent.name)
+            ids = [song.song_id, prefix[1] if prefix else "", chart.stem]
+            library = []
+            for key in dict.fromkeys(ids):
+                if not key or key in (".", "..") or any(c in key for c in "/\\:"):
+                    continue
+                library.extend(root / (key + ext) for ext in extensions)
+                library.append(root / key / "bgmovie.mp4")
+            selected = next((p for p in library if p.is_file()), None)
+            source = "library"
+        if not selected and native and native.is_file():
+            selected, source = native, "tja"
+    if not selected:
+        if mode == "required":
+            raise ValueError(f"Background required but not found for {chart.name}")
+        return {"mode": "static", "source": "not-found", "declared": song.movie or None}
+    if not selected.is_file():
+        raise ValueError(f"Background file missing: {selected}")
+    default_offset = song.movie_offset if native and native.resolve() == selected.resolve() else ""
+    seconds = float(offset if offset is not None else default_offset or 0)
+    if not -86400 <= seconds <= 86400 or not 0 <= float(opacity) <= 1:
+        raise ValueError("Invalid movie offset or lane opacity")
+    return {"mode": "video", "source": source, "file": str(selected.resolve()), "offset": seconds, "laneOpacity": float(opacity)}
 
 
 def find_charts(paths: list[str]) -> list[Path]:
@@ -546,6 +607,25 @@ class Settings:
     events: bool = False
     production_identity: dict = field(default_factory=dict)
     validator_identity: dict = field(default_factory=dict)
+    background: str = "auto"
+    background_dir: str = ""
+    background_file: str = ""
+    movie_offset: float | None = None
+    lane_opacity: float = 0.8
+    movie: dict = field(default_factory=dict)
+
+    def for_song(self, song: Song) -> Settings:
+        match = match_background(song, self.background, self.background_dir, self.background_file,
+                                 self.movie_offset, self.lane_opacity)
+        if match["mode"] == "video":
+            match["sha256"] = sha256_file(Path(match["file"]))
+        return replace(self, movie=match)
+
+    def movie_args(self) -> list[str]:
+        if not self.movie.get("file"):
+            return []
+        return ["--background-file", self.movie["file"], "--movie-offset", str(self.movie["offset"]),
+                "--lane-opacity", str(self.movie["laneOpacity"])]
 
     def __post_init__(self):
         self.audio = effective_audio(self.audio, self.per_course)
@@ -553,7 +633,7 @@ class Settings:
     def output_config(self) -> dict:
         return {"width": self.width, "height": self.height, "fps": self.fps, "encoding": self.encoding, "audio": self.audio,
                 "audio_rate": 48000, "slots": self.slots, "route": self.route, "end": self.end, "language": self.language,
-                "scene": SCENE, "courses": self.courses, "info": self.info}
+                "scene": SCENE, "courses": self.courses, "info": self.info, "background": self.movie}
 
     def scene_args(self) -> str:
         parts = [f"slots={self.slots}", f"route={self.route}", f"end={self.end}", f"info={self.info}"]
@@ -571,7 +651,7 @@ class Settings:
             args.append("--hit-sounds")
         if self.audio == "mute":
             args += ["--song-volume", "0"]
-        return args
+        return args + self.movie_args()
 
 
 def export_song(song: Song, settings: Settings, renderer: dict, log_root: Path) -> dict:
@@ -714,6 +794,8 @@ def make_settings(a) -> Settings:
     if a.fps:
         fps = a.fps
     per_course = bool(getattr(a, "per_course", False))
+    if not 0 <= a.lane_opacity <= 1 or (a.movie_offset is not None and not -86400 <= a.movie_offset <= 86400):
+        sys.exit("--lane-opacity must be 0..1 and --movie-offset must be -86400..86400 seconds")
     a.audio = effective_audio(a.audio, per_course)
     if a.audio not in AUDIO_MODES and not a.audio.startswith("hits:"):
         sys.exit("--audio is song, mute, hits:top or hits:<course>")
@@ -730,7 +812,8 @@ def make_settings(a) -> Settings:
                     route=a.route, end=a.end, language=a.language, retries=a.retries, force=a.force, dry_run=a.dry_run,
                     decode_check=not a.no_decode_check, courses=a.courses, info=info, per_course=per_course,
                     collection=getattr(a, "collection", "") or "", cover_font=getattr(a, "cover_font", "") or "",
-                    events=bool(getattr(a, "events", False)))
+                    events=bool(getattr(a, "events", False)), background=a.background, background_dir=a.background_dir,
+                    background_file=a.background_file, movie_offset=a.movie_offset, lane_opacity=a.lane_opacity)
 
 
 def tool_identity(program: str) -> dict:
@@ -792,7 +875,9 @@ def _cmd_export(a) -> int:
         song = scan_chart(chart)
         print(f"[{n}/{len(charts)}] {song.name} ({', '.join(c for c, _ in song.courses) or 'no courses'})")
         try:
-            result = export_song(song, settings, renderer, settings.out)
+            selected = settings.for_song(song)
+            result = export_song(song, selected, renderer, settings.out)
+            result["background"] = selected.movie
         except Exception as e:   # one song's failure is not the batch's
             result = {"chart": str(chart), "status": "failed", "reason": f"{type(e).__name__}: {e}"}
         results.append(result)
@@ -812,12 +897,41 @@ def cmd_scan(a) -> int:
     rows = []
     for chart in find_charts(a.paths):
         song = scan_chart(chart)
-        rows.append({"chart": str(chart), "title": song.name, "courses": song.courses, "audio": str(song.audio) if song.audio else None,
+        try:
+            match = match_background(song, a.background, a.background_dir, a.background_file, a.movie_offset, a.lane_opacity)
+        except (ValueError, OSError) as e:
+            match = {"mode": "error", "reason": str(e)}
+            song.problems.append(str(e))
+        print("  background:", match.get("file") or match["mode"], match.get("source", ""))
+        rows.append({"chart": str(chart), "background": match, "title": song.name, "courses": song.courses, "audio": str(song.audio) if song.audio else None,
                      "problems": song.problems})
         print(f"{song.name}: {len(song.courses)} lanes {song.courses}" + (f"  !! {'; '.join(song.problems)}" if song.problems else ""))
     if a.json:
         Path(a.json).write_text(json.dumps(rows, indent=2, ensure_ascii=False), encoding="utf-8")
     return 0
+
+
+def cmd_verify_package(a) -> int:
+    """Read-only checks for a single post, or every post in upload-ready."""
+    import multipart
+    root = Path(a.folder)
+    if not root.is_dir():
+        print(f"Missing folder: {root}", file=sys.stderr)
+        return 1
+    folders = sorted(p for p in root.iterdir() if p.is_dir()) if root.name == multipart.UPLOAD_DIR and not (root / "upload.json").is_file() else [root]
+    if not folders:
+        print(f"No packages in {root}", file=sys.stderr)
+        return 1
+    failed = 0
+    for folder in folders:
+        try:
+            multipart.verify_package(folder)
+            print(f"READY  {folder.name}")
+        except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
+            failed += 1
+            print(f"FAILED {folder.name}  {error}", file=sys.stderr)
+    print(f"{len(folders) - failed}/{len(folders)} packages ready")
+    return int(failed > 0)
 
 
 def cmd_info(a) -> int:
@@ -854,9 +968,10 @@ def cmd_benchmark(a) -> int:
     settings.out.mkdir(parents=True, exist_ok=True)
     rows = []
     for chart in charts:
+        selected = settings.for_song(scan_chart(chart))
         for mode in (["draw-only"] if a.draw_only else []) + ["video"]:
             report_path = settings.out / f"bench-{slug(chart.stem)}-{mode}.json"
-            args = settings.app_args(chart) + ["--report", str(report_path)]
+            args = selected.app_args(chart) + ["--report", str(report_path)]
             args += ["--draw-only"] if mode == "draw-only" else ["--out", str(settings.out / f"bench-{slug(chart.stem)}.mp4")]
             started = time.time()
             code, events = run_app(settings.app, args)
@@ -902,7 +1017,15 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--ffmpeg")
         p.add_argument("--ffprobe")
 
+    def backgrounds(p):
+        p.add_argument("--background", choices=("auto", "off", "required"), default="auto")
+        p.add_argument("--background-dir", default="", help="video library by song ID or chart stem")
+        p.add_argument("--background-file", default="", help="explicit movie for the selected songs")
+        p.add_argument("--movie-offset", type=float, help="seconds after song start (negative starts earlier)")
+        p.add_argument("--lane-opacity", type=float, default=0.8, help="lane background opacity over video, 0..1")
+
     def output(p):
+        backgrounds(p)
         tools(p)
         p.add_argument("paths", nargs="+", help=".tja files or folders (searched recursively)")
         p.add_argument("--out", default="videos", help="folder of the videos, one subfolder a song")
@@ -911,8 +1034,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--fps", type=int)
         p.add_argument("--encoding", default="hardware", help="hardware (GPU, else x264 medium), an x264 preset, or none")
         p.add_argument("--workers", default="auto", help="copies of the app drawing frames (auto or a number)")
-        p.add_argument("--audio", default=DEFAULT_AUDIO, help="hits:top (default: the song with the hit sounds of the course shown, "
-                       "of the top lane when several are), song (the song alone), mute, or hits:<course>")
+        p.add_argument("--audio", default=DEFAULT_AUDIO, help="auto (song for combined, hits:top per course), song, mute or hits:<course>")
         p.add_argument("--five", action="store_true", help="five lanes always (an empty one for a missing course)")
         p.add_argument("--courses", default="", type=parse_courses, help="only these courses, e.g. oni or edit,oni (default: all existing); "
                        "in one video, or with --per-course a video each")
@@ -938,6 +1060,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--draw-only", action="store_true", help="also time drawing alone, without encoding")
     p.set_defaults(func=cmd_benchmark)
     p = sub.add_parser("scan", help="list the songs and their courses")
+    backgrounds(p)
     p.add_argument("paths", nargs="+")
     p.add_argument("--json")
     p.set_defaults(func=cmd_scan)
@@ -949,6 +1072,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("video")
     p.add_argument("--report", help="the app's report, for the expected size, rate and frame count")
     p.set_defaults(func=cmd_validate)
+    p = sub.add_parser("verify-package", help="verify one upload folder or all folders in upload-ready")
+    p.add_argument("folder")
+    p.set_defaults(func=cmd_verify_package)
     a = parser.parse_args(argv)
     return a.func(a)
 

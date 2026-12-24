@@ -224,12 +224,14 @@ Mod 是放在自己程序集里的功能，只通过 `OurTaikoEdit.Core` 认识�
 GPL-3.0-or-later（与 TJAParser 相同）。
 
 
-### R1.2 视频场景与默认策略
+### R1.3 视频场景与默认策略
 
 当前解析器为 TJAParser v0.22.0，判定来源为 OurTaikoPlay `0ee79c11`，AUTO 连打为 30 Hz。
-标准 `play` 场景支持 main 的歌词、BGMOVIE 与 SCENEPRESET 舞台资源，以及多进程传递。
-CourseVideo 的 `all-courses` 场景使用独立的单轨/多轨 Board，支持 AUTO、分歧、击打音和信息栏，
-不显示歌词、背景视频或舞台舞者，也不会为这些资源下载素材。
+标准 `play` 场景支持歌词、BGMOVIE 与 SCENEPRESET 舞台资源，以及多进程传递。
+CourseVideo 的 `all-courses` 场景沿用独立的单轨/多轨 Board，支持 AUTO、分歧、击打音和信息栏。
+批量导出默认自动查找本地视频背景，保留原宽高比，忽略视频音轨，无视频时使用静态背景。
+可用 `--background off` 关闭。单首指定、按 ID 匹配、偏移、轨道不透明度及 GUI 预览见
+[视频导出说明](tools/taiko_video/README.md#r13-本地视频背景)。该场景不加载歌词或舞台舞者。
 
 批量脚本未指定音频时：同屏（包括指定难度组合）仅 BGM，`--per-course` 默认 BGM 加当前难度击打音；
 `--audio song|hits:top|mute` 显式选择优先。GUI 的自动模式遵循相同策略，旧配置显式选择保持原样。

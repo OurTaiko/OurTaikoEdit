@@ -58,8 +58,10 @@ public sealed record BoardLayout(int Lanes, bool Info, double Scale, double Left
 // note, and not after the song's start) and ends two seconds after the last course's last note,
 // or with the song when that is later (CourseArgs.ToSongEnd): a course that ends early waits,
 // finished, for the others.
-public sealed class CourseShow : IVideoShow
+public sealed class CourseShow : IVideoShow, IDisposable
 {
+    public CourseBackground? Background { get; }
+    public void Dispose() => board?.Dispose();
     public const double LeadIn = PlayViewModel.LeadIn, LeadOut = 2;
 
     readonly VideoExportSource source;
@@ -87,6 +89,7 @@ public sealed class CourseShow : IVideoShow
     public CourseShow(VideoExportSource source, VideoExportOptions options)
     {
         this.source = source;
+        Background = options.Background;
         if (source.ChartText == null) throw new VideoExportException(OurTaikoEdit.Core.Localization.Loc.T("CourseVideoNeedsText"));
         args = CourseArgs.Read(options.SceneArgs);
         var (courses, said) = SongCourse.Read(source.ChartText, args);

@@ -48,6 +48,7 @@ public sealed record FrameRequest(string Text, int Block, string Title, string S
     // (0: no song), which a scene may end its video by.
     public string Scene { get; init; } = VideoScenes.Play;
     public string SceneArgs { get; init; } = "";
+    public CourseBackground? Background { get; init; }
     public double SongSeconds { get; init; }
     // The interface's language, which a scene's words are in ("": as the drawer has it).
     public string Language { get; init; } = "";
@@ -60,6 +61,7 @@ public sealed record FrameRequest(string Text, int Block, string Title, string S
             job.Options.FromPlayhead, job.Options.HitSounds, job.Width, job.Height, job.Options.Fps, job.Source.Media, job.Source.Stage)
         {
             Scene = job.Options.Scene, SceneArgs = job.Options.SceneArgs, SongSeconds = job.Source.SongLength,
+            Background = job.Options.Background,
             Language = OurTaikoEdit.Core.Localization.Loc.Instance.Language,
         }
         : null;
@@ -73,7 +75,7 @@ public sealed record FrameRequest(string Text, int Block, string Title, string S
         var silent = new PcmAudio { SampleRate = 48000, Channels = 1, Samples = [] };
         var source = new VideoExportSource(chart, Title, Subtitle, Playhead, (BranchRoute)Route, null, silent, silent, 0, 0)
         { ChartText = Text, ChartBlock = Block, SongSeconds = SongSeconds, Media = Media, Stage = Stage };
-        var options = new VideoExportOptions("", Width, Height, Fps, FromPlayhead, HitSounds, "") { Scene = Scene, SceneArgs = SceneArgs };
+        var options = new VideoExportOptions("", Width, Height, Fps, FromPlayhead, HitSounds, "") { Scene = Scene, SceneArgs = SceneArgs, Background = Background };
         try { return (new VideoFrames(source, options, Width, Height), ""); }
         catch (VideoExportException e) { return (null, e.Message); }
     }

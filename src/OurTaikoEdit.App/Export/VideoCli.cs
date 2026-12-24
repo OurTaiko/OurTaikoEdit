@@ -57,6 +57,7 @@ public static class VideoCli
     {
         "--out", "--scene", "--scene-args", "--course", "--audio", "--size", "--fps", "--encoding", "--workers", "--audio-rate",
         "--song-volume", "--hit-volume", "--fade-out", "--ffmpeg", "--report", "--language", "--stills", "--stills-dir",
+        "--background-file", "--movie-offset", "--lane-opacity",
     };
 
     // The language a windowless run draws in: the one asked for on the command line or by the
@@ -305,6 +306,17 @@ public static class VideoCli
             AudioRate = (int)Number(asked, "--audio-rate", 48000, 0, 384000), FadeOut = Number(asked, "--fade-out", 0, 0, 60),
         };
         var scene = VideoScenes.Find(options.Scene);
+        if (asked["--background-file"] is { } background)
+        {
+            if (options.Scene != "all-courses") throw new UsageException("--background-file requires --scene all-courses.");
+            if (!File.Exists(background)) return Fail($"Background video missing: {background}", 1, report, about);
+            string decoder = Ffmpeg(asked, settings) ?? throw new UsageException("Background video requires FFmpeg.");
+            var spec = new CourseBackground(Path.GetFullPath(background), decoder,
+                Number(asked, "--movie-offset", 0, -86400, 86400), Number(asked, "--lane-opacity", 0.8, 0, 1));
+            // Interleaved workers would each decode all the intervening movie frames.
+            options = options with { Background = spec, Workers = asked["--workers"] is null or "auto" ? 1 : workers };
+            about["background"] = new JsonObject { ["file"] = spec.File, ["offset"] = spec.Offset, ["laneOpacity"] = spec.LaneOpacity };
+        }
         // Media and stage assets belong to standard Play only. CourseVideo never asks the store.
         if (options.Scene == VideoScenes.Play && !dry)
         {
